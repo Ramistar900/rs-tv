@@ -2,6 +2,7 @@ package com.sinjartv.rstv
 
 import org.json.JSONObject
 import java.net.HttpURLConnection
+import java.net.URI
 import java.net.URL
 
 internal data class RamiTvCloudVideo(
@@ -70,8 +71,12 @@ internal object RamiTvCloudCatalog {
                 val mediaUrl = item.optString("url").trim()
                 val duration = item.optDouble("duration", Double.NaN)
                 val type = item.optString("type", "mp4").lowercase()
-                require(mediaUrl.startsWith("https://archive.org/") ||
-                    mediaUrl.contains(".archive.org/")) { "Unsupported RAMI TV media host" }
+                val uri = runCatching { URI(mediaUrl) }.getOrNull()
+                    ?: throw IllegalArgumentException("Invalid RAMI TV media URL")
+                val host = uri.host?.lowercase().orEmpty()
+                require(uri.scheme.equals("https", true) &&
+                    (host == "archive.org" || host.endsWith(".archive.org")) &&
+                    uri.userInfo == null) { "Unsupported RAMI TV media host" }
                 require(duration.isFinite() && duration > 0.0) { "Invalid RAMI TV video duration" }
                 require(type == "mp4" || type == "hls") { "Unsupported RAMI TV media type" }
                 add(RamiTvCloudVideo(mediaUrl, duration, type, item.optString("title")))
