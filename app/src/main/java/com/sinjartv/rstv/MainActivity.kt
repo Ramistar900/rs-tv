@@ -554,7 +554,7 @@ private fun RSTVHome() {
             .onFailure { if (cloudRamiChannels.isEmpty()) status = "تعذر تحميل قنوات RAMİ TV المشتركة" }
         // One catalog refresh every two hours keeps free Worker request usage predictable.
         while (true) {
-            delay(2 * 60 * 60 * 1000L)
+            delay(4 * 60 * 60 * 1000L)
             runCatching { refreshCloudRamiChannels() }
                 .onFailure { /* Keep the last valid cloud channel snapshot. */ }
         }
