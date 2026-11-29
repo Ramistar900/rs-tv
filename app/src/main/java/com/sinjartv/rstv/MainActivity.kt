@@ -320,6 +320,7 @@ private fun RSTVHome() {
     var countryPackageSources by remember { mutableStateOf(RemotePlaylistSources.countryPackages(emptyList()) + RemotePlaylistSources.douboCountryPackages()) }
     var remoteCatalogSources by remember { mutableStateOf<List<RemoteCatalogSourceDefinition>>(emptyList()) }
     var remoteCatalogChannels by remember { mutableStateOf<List<RSTVChannel>>(emptyList()) }
+    var cloudRamiChannels by remember { mutableStateOf<List<RSTVChannel>>(emptyList()) }
     var remoteCatalogRevision by remember { mutableIntStateOf(0) }
     var remoteCatalogRefreshMinutes by remember { mutableIntStateOf(15) }
     val availablePlaylistSources = remember(countryPackageSources, remoteCatalogSources) {
@@ -358,7 +359,7 @@ private fun RSTVHome() {
                 sourceProviders = setOf("RS TV")
             )
         }
-        val sourceSnapshot = (sourceLibraryChannels.toList() + remoteCatalogChannels + localRamiSnapshot)
+        val sourceSnapshot = (sourceLibraryChannels.toList() + remoteCatalogChannels + cloudRamiChannels + localRamiSnapshot)
             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
         val (favoriteSnapshot, historySnapshot) = withContext(Dispatchers.IO) {
             LocalLibraryStore.favoriteStreams(context) to LocalLibraryStore.history(context)
@@ -533,6 +534,22 @@ private fun RSTVHome() {
             countryPackageSources = RemotePlaylistSources.countryPackages(countryCodes) + RemotePlaylistSources.douboCountryPackages()
         }.onFailure {
             countryPackageSources = RemotePlaylistSources.countryPackages(emptyList()) + RemotePlaylistSources.douboCountryPackages()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        suspend fun refreshCloudRamiChannels() {
+            val loaded = withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadChannels() }
+            cloudRamiChannels = loaded
+            remoteCatalogRevision++
+        }
+        runCatching { refreshCloudRamiChannels() }
+            .onFailure { if (cloudRamiChannels.isEmpty()) status = "تعذر تحميل قنوات RAMİ TV المشتركة" }
+        // One catalog refresh every two hours keeps free Worker request usage predictable.
+        while (true) {
+            delay(2 * 60 * 60 * 1000L)
+            runCatching { refreshCloudRamiChannels() }
+                .onFailure { /* Keep the last valid cloud channel snapshot. */ }
         }
     }
 
@@ -771,6 +788,38 @@ private fun RSTVHome() {
             status = "جارٍ تشغيل ${local.name}..."
             if (!RamiPlaybackCommands.playLocal(localPlaybackController, channelId, local.videoUris)) {
                 status = "مشغل القنوات المحلية غير جاهز بعد. حاول بعد لحظة."
+            }
+            return
+        }
+        if ("rami-cloud-tv" in channel.sourceIds) {
+            val channelId = channel.tvgId?.removePrefix("rami-cloud-")
+                ?.toIntOrNull()?.toString()
+            if (channelId == null) {
+                status = "معرّف قناة RAMİ TV المشتركة غير صالح."
+                return
+            }
+            RoyalUiSounds.play(context, RoyalUiSound.TV_CHANNEL_CHANGE)
+            selectedChannel = channel
+            selectedTab = RSTVTab.LIVE
+            activePlaybackType = "iptv"
+            status = "جارٍ مزامنة ${channel.name}..."
+            scope.launch {
+                runCatching {
+                    val playback = withContext(Dispatchers.IO) {
+                        RamiTvCloudCatalog.loadPlayback(channelId)
+                    }
+                    val orderedUrls = (playback.videos.drop(playback.itemIndex) +
+                        playback.videos.take(playback.itemIndex)).map { it.url }
+                    val started = RamiPlaybackCommands.playIptvPlaylist(
+                        exoPlayer,
+                        orderedUrls,
+                        (playback.offsetSeconds * 1000.0).toLong()
+                    )
+                    require(started) { "مشغل القنوات غير جاهز" }
+                    status = "متصل بقناة ${channel.name} • التوقيت الموحد UTC"
+                }.onFailure {
+                    status = "تعذر تشغيل ${channel.name}: ${it.message ?: "خطأ اتصال"}"
+                }
             }
             return
         }
