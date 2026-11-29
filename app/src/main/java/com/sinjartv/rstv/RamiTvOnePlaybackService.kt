@@ -157,20 +157,33 @@ class RamiTvOnePlaybackService : MediaSessionService() {
                 if (!key.isNullOrBlank() && value != null && value.isNotBlank()) put(key, value)
             }
         }
-        val httpFactory = DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers)
-        val sourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpFactory))
-        val mediaSource = sourceFactory.createMediaSource(MediaItem.fromUri(streamUrl))
         val playbackPlayer = iptvPlayer ?: throw IllegalStateException("IPTV player is unavailable")
+        val playlistUrls = args.getStringArrayList(KEY_STREAM_URLS).orEmpty()
+        val positionMs = args.getLong(KEY_POSITION_MS, 0L).coerceAtLeast(0L)
 
         // Keep the local RAMİ timeline running, but never mix its sound with IPTV.
         localPlayer?.volume = 0f
         playbackPlayer.volume = 1f
-        val liveMode = args.getBoolean(KEY_LIVE_MODE, true)
-        val positionMs = args.getLong(KEY_POSITION_MS, 0L).coerceAtLeast(0L)
 
-        playbackPlayer.repeatMode = Player.REPEAT_MODE_OFF
-        if (liveMode) playbackPlayer.setMediaSource(mediaSource)
-        else playbackPlayer.setMediaSource(mediaSource, positionMs)
+        if (playlistUrls.isNotEmpty()) {
+            require(playlistUrls.size <= 500 && playlistUrls.all { it.startsWith("https://") }) {
+                "Invalid cloud RAMİ TV playlist"
+            }
+            playbackPlayer.repeatMode = Player.REPEAT_MODE_ALL
+            playbackPlayer.setMediaItems(
+                playlistUrls.map { MediaItem.fromUri(it) },
+                0,
+                positionMs
+            )
+        } else {
+            val httpFactory = DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers)
+            val sourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpFactory))
+            val mediaSource = sourceFactory.createMediaSource(MediaItem.fromUri(streamUrl))
+            playbackPlayer.repeatMode = Player.REPEAT_MODE_OFF
+            if (liveMode) playbackPlayer.setMediaSource(mediaSource)
+            else playbackPlayer.setMediaSource(mediaSource, positionMs)
+        }
+
         playbackPreferences().edit().putString(KEY_ACTIVE_TYPE, TYPE_IPTV).apply()
         playbackPlayer.prepare()
         playbackPlayer.play()
@@ -402,6 +415,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         private const val KEY_ACTIVE_TYPE = "active_media_type"
         private const val KEY_ACTIVE_CHANNEL_ID = "active_local_channel_id"
         private const val KEY_STREAM_URL = "stream_url"
+        private const val KEY_STREAM_URLS = "stream_urls"
         private const val KEY_HEADERS = "headers"
         private const val KEY_LIVE_MODE = "live_mode"
         private const val KEY_POSITION_MS = "position_ms"
