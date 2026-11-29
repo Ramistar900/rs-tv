@@ -1,0 +1,29 @@
+name: RAMI TV Worker Candidate Tests
+
+on:
+  push:
+    paths:
+      - "worker/**"
+      - ".github/workflows/worker-candidate-tests.yml"
+  pull_request:
+    paths:
+      - "worker/**"
+      - ".github/workflows/worker-candidate-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  worker-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run Worker candidate tests
+        working-directory: worker
+        run: npm test
