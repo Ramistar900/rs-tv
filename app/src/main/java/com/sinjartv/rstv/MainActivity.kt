@@ -3093,7 +3093,7 @@ private fun LocalRamiAdminContent(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("لوحة إدارة قنوات RAMİ TV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                Text("عدد غير محدود من القنوات؛ إعدادات مستقلة لكل قناة", color = MutedText, fontSize = 11.sp)
+                Text("القنوات المشتركة مرقمة من 1 إلى 20؛ إعدادات مستقلة لكل قناة", color = MutedText, fontSize = 11.sp)
             }
             TextButton(onClick = onClose) { Text("إغلاق", color = AccentRed) }
         }
@@ -3125,7 +3125,7 @@ private fun LocalRamiAdminContent(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
                                 value = cloudChannelNumber,
-                                onValueChange = { cloudChannelNumber = it.filter(Char::isDigit).take(6) },
+                                onValueChange = { cloudChannelNumber = it.filter(Char::isDigit).take(2) },
                                 label = { Text("رقم القناة") },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -3151,7 +3151,7 @@ private fun LocalRamiAdminContent(
                         Button(
                             enabled = !cloudAdminBusy &&
                                 cloudAdminToken.length >= 32 &&
-                                cloudChannelNumber.toIntOrNull()?.let { it > 0 } == true &&
+                                cloudChannelNumber.toIntOrNull()?.let { it in 1..20 } == true &&
                                 cloudDuration.toDoubleOrNull()?.let { it > 0.0 } == true &&
                                 cloudMediaUrl.startsWith("https://"),
                             onClick = {
