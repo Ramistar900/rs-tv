@@ -180,8 +180,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
             val sourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpFactory))
             val mediaSource = sourceFactory.createMediaSource(MediaItem.fromUri(streamUrl))
             playbackPlayer.repeatMode = Player.REPEAT_MODE_OFF
-            if (liveMode) playbackPlayer.setMediaSource(mediaSource)
-            else playbackPlayer.setMediaSource(mediaSource, positionMs)
+            playbackPlayer.setMediaSource(mediaSource, positionMs)
         }
 
         playbackPreferences().edit().putString(KEY_ACTIVE_TYPE, TYPE_IPTV).apply()
