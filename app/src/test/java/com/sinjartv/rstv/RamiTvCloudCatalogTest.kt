@@ -25,6 +25,15 @@ class RamiTvCloudCatalogTest {
     }
 
     @Test
+    fun ignoresChannelNumbersOutsideOneThroughTwenty() {
+        val root = JSONObject(
+            """{"success":true,"channels":[{"channel":"1","videoCount":1},{"channel":"20","videoCount":2},{"channel":"21","videoCount":9},{"channel":"0","videoCount":3}]}"""
+        )
+
+        assertEquals(listOf("1", "20"), parseRamiTvCloudChannelIds(root))
+    }
+
+    @Test
     fun rejectsUnsuccessfulCatalogResponse() {
         val root = JSONObject("""{"success":false,"channels":[]}""")
 
