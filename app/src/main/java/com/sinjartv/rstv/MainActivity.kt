@@ -917,7 +917,19 @@ private fun RSTVHome() {
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Surface(modifier = Modifier.fillMaxSize(), color = ScreenBlack) {
-                LocalRamiAdminContent(onClose = { showLocalRamiAdmin = false; libraryRevision++ })
+                LocalRamiAdminContent(
+                    onClose = { showLocalRamiAdmin = false; libraryRevision++ },
+                    onCloudCatalogChanged = {
+                        scope.launch {
+                            runCatching {
+                                withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadChannels() }
+                            }.onSuccess {
+                                cloudRamiChannels = it
+                                remoteCatalogRevision++
+                            }
+                        }
+                    }
+                )
             }
         }
     }
@@ -3021,8 +3033,18 @@ private fun readBoundedDocument(context: Context, uri: Uri): String {
 }
 
 @Composable
-private fun LocalRamiAdminContent(onClose: () -> Unit) {
+private fun LocalRamiAdminContent(
+    onClose: () -> Unit,
+    onCloudCatalogChanged: () -> Unit
+) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var cloudAdminToken by remember { mutableStateOf("") }
+    var cloudChannelNumber by remember { mutableStateOf("1") }
+    var cloudMediaUrl by remember { mutableStateOf("") }
+    var cloudDuration by remember { mutableStateOf("") }
+    var cloudAdminStatus by remember { mutableStateOf("أدخل رمز Worker لإضافة فيديو مشترك.") }
+    var cloudAdminBusy by remember { mutableStateOf(false) }
     val channels = remember(context) {
         mutableStateListOf<LocalRamiChannelConfig>().apply { addAll(LocalRamiChannelStore.loadAll(context)) }
     }
@@ -3079,6 +3101,95 @@ private fun LocalRamiAdminContent(onClose: () -> Unit) {
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = PanelBlack)) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("نشر فيديو مشترك لجميع المستخدمين", color = Silver, fontWeight = FontWeight.Bold)
+                        Text(
+                            "هذا القسم يضيف رابط MP4 أو HLS إلى tv.json المركزي؛ لا تضع رمز Worker في أي مكان عام.",
+                            color = MutedText,
+                            fontSize = 10.sp
+                        )
+                        OutlinedTextField(
+                            value = cloudAdminToken,
+                            onValueChange = { cloudAdminToken = it.take(256) },
+                            label = { Text("رمز إدارة Worker") },
+                            singleLine = true,
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = cloudChannelNumber,
+                                onValueChange = { cloudChannelNumber = it.filter(Char::isDigit).take(6) },
+                                label = { Text("رقم القناة") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = cloudDuration,
+                                onValueChange = { cloudDuration = it.filter { ch -> ch.isDigit() || ch == '.' }.take(10) },
+                                label = { Text("المدة بالثواني") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        OutlinedTextField(
+                            value = cloudMediaUrl,
+                            onValueChange = { cloudMediaUrl = it.take(2048) },
+                            label = { Text("رابط MP4 أو M3U8 من Archive.org") },
+                            placeholder = { Text("https://archive.org/download/...") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            enabled = !cloudAdminBusy &&
+                                cloudAdminToken.length >= 32 &&
+                                cloudChannelNumber.toIntOrNull()?.let { it > 0 } == true &&
+                                cloudDuration.toDoubleOrNull()?.let { it > 0.0 } == true &&
+                                cloudMediaUrl.startsWith("https://"),
+                            onClick = {
+                                val channelId = cloudChannelNumber.trim()
+                                val duration = cloudDuration.toDoubleOrNull() ?: 0.0
+                                cloudAdminBusy = true
+                                cloudAdminStatus = "جارٍ نشر الفيديو..."
+                                scope.launch {
+                                    runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            RamiTvCloudCatalog.appendVideo(
+                                                cloudAdminToken,
+                                                channelId,
+                                                cloudMediaUrl.trim(),
+                                                duration
+                                            )
+                                        }
+                                    }.onSuccess { message ->
+                                        cloudAdminStatus = message
+                                        cloudMediaUrl = ""
+                                        cloudDuration = ""
+                                        onCloudCatalogChanged()
+                                    }.onFailure { error ->
+                                        cloudAdminStatus = error.message ?: "تعذر نشر الفيديو"
+                                    }
+                                    cloudAdminBusy = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = AccentRed,
+                                contentColor = ScreenBlack
+                            )
+                        ) { Text(if (cloudAdminBusy) "جارٍ النشر..." else "إضافة الفيديو إلى القناة المشتركة") }
+                        Text(cloudAdminStatus, color = MutedText, fontSize = 11.sp)
+                    }
+                }
+            }
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
