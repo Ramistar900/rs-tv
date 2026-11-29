@@ -86,12 +86,25 @@ function normalizeCatalog(input) {
   return out;
 }
 async function fetchCatalog(env) {
-  const response = await fetch(GIST_RAW + "?v=" + Date.now(), {
-    headers: { "accept": "application/json", "cache-control": "no-cache" },
-    cf: { cacheTtl: 0, cacheEverything: false }
+  const cacheKey = new Request(GIST_RAW, { method: "GET" });
+  const cache = globalThis.caches?.default;
+  if (cache) {
+    const cached = await cache.match(cacheKey);
+    if (cached) return normalizeCatalog(await cached.json());
+  }
+  const response = await fetch(GIST_RAW, {
+    headers: { "accept": "application/json" },
+    cf: { cacheTtl: CACHE_TTL_SECONDS, cacheEverything: true }
   });
   if (!response.ok) throw new Error("تعذر قراءة كتالوج القنوات (" + response.status + ")");
-  return normalizeCatalog(await response.json());
+  const raw = await response.json();
+  if (cache) {
+    const cacheResponse = new Response(JSON.stringify(raw), {
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=" + CACHE_TTL_SECONDS }
+    });
+    await cache.put(cacheKey, cacheResponse);
+  }
+  return normalizeCatalog(raw);
 }
 function channelMeta(catalog, id) {
   return catalog._meta?.[id] || { name: "RAMI TV " + id, logoUrl: null, enabled: true };
@@ -163,6 +176,8 @@ async function writeCatalog(env, catalog) {
     body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(catalog, null, 2) } } })
   });
   if (!response.ok) throw new Error("تعذر حفظ الكتالوج (" + response.status + ")");
+  const cache = globalThis.caches?.default;
+  if (cache) await cache.delete(new Request(GIST_RAW, { method: "GET" }));
 }
 async function readBody(request) {
   const text = await request.text();
