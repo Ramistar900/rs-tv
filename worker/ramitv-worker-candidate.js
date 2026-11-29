@@ -133,8 +133,8 @@ function playback(catalog, id, nowMs = Date.now()) {
   const videos = catalog[id] || [];
   if (!videos.length) return null;
   const totalDuration = videos.reduce((sum, item) => sum + item.duration, 0);
-  const epochSeconds = Math.floor(nowMs / 1000);
-  const playlistOffsetSeconds = totalDuration > 0 ? (epochSeconds % totalDuration) : 0;
+  const syncEpochSeconds = nowMs / 1000;
+  const playlistOffsetSeconds = totalDuration > 0 ? (syncEpochSeconds % totalDuration) : 0;
   let remaining = playlistOffsetSeconds;
   let itemIndex = 0;
   while (itemIndex < videos.length - 1 && remaining >= videos[itemIndex].duration) {
@@ -152,12 +152,13 @@ function playback(catalog, id, nowMs = Date.now()) {
     itemIndex,
     offsetSeconds,
     duration: videos[itemIndex].duration,
+    title: videos[itemIndex].title || ("RAMI TV " + id),
     videos,
     playbackItems: videos,
     playlistOffsetSeconds,
     totalDuration,
     serverTimeMs: nowMs,
-    syncEpochSeconds: epochSeconds,
+    syncEpochSeconds,
     nextItemIndex,
     nextItem: videos[nextItemIndex],
     videoCount: videos.length
