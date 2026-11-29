@@ -11,25 +11,27 @@ import java.net.URL
  * - array of channel summaries (currently deployed Worker)
  */
 internal fun parseRamiTvCloudChannelIds(root: JSONObject): List<String> {
+    fun validChannelId(raw: String): String? =
+        raw.toIntOrNull()?.takeIf { it in 1..20 }?.toString()
     require(root.optBoolean("success")) { "RAMI TV catalog request failed" }
     val objectChannels = root.optJSONObject("channels")
     val arrayChannels = root.optJSONArray("channels")
     val ids = when {
         objectChannels != null -> objectChannels.keys().asSequence()
             .filter { id ->
-                id.toIntOrNull()?.let { it > 0 } == true &&
+                validChannelId(id) != null &&
                     (objectChannels.optJSONObject(id)?.optInt("videoCount", 0) ?: 0) > 0
             }
             .toList()
         arrayChannels != null -> (0 until arrayChannels.length()).mapNotNull { index ->
             val item = arrayChannels.optJSONObject(index) ?: return@mapNotNull null
-            val numericId = item.optString("channel").toIntOrNull()
-                ?.takeIf { it > 0 } ?: return@mapNotNull null
+            val numericId = validChannelId(item.optString("channel"))
+                ?: return@mapNotNull null
             numericId.takeIf { item.optInt("videoCount", 0) > 0 }?.toString()
         }
         else -> emptyList()
     }
-    return ids.mapNotNull { it.toIntOrNull()?.takeIf { id -> id > 0 }?.toString() }
+    return ids.mapNotNull(::validChannelId)
         .distinct()
         .sortedBy { it.toInt() }
 }
@@ -76,7 +78,7 @@ internal object RamiTvCloudCatalog {
     }
 
     fun loadPlayback(channelId: String): RamiTvCloudPlayback {
-        require(channelId.matches(Regex("\\d{1,6}"))) { "Invalid RAMI TV channel ID" }
+        require(channelId.toIntOrNull() in 1..20) { "Invalid RAMI TV channel ID (allowed: 1-20)" }
         val startedAtMs = System.currentTimeMillis()
         val root = requestJson("$WORKER_BASE/api/channel/$channelId")
         val receivedAtMs = System.currentTimeMillis()
@@ -136,7 +138,7 @@ internal object RamiTvCloudCatalog {
         durationSeconds: Double
     ): String {
         require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
-        require(channelId.matches(Regex("\\d{1,6}"))) { "رقم القناة غير صالح" }
+        require(channelId.toIntOrNull() in 1..20) { "رقم القناة يجب أن يكون من 1 إلى 20" }
         val uri = runCatching { URI(mediaUrl) }.getOrNull()
             ?: throw IllegalArgumentException("رابط الفيديو غير صالح")
         val host = uri.host?.lowercase().orEmpty()
