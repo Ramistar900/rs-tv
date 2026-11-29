@@ -108,6 +108,60 @@ internal object RamiTvCloudCatalog {
         )
     }
 
+    fun appendVideo(
+        adminToken: String,
+        channelId: String,
+        mediaUrl: String,
+        durationSeconds: Double
+    ): String {
+        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(channelId.matches(Regex("\\d{1,6}"))) { "رقم القناة غير صالح" }
+        val uri = runCatching { URI(mediaUrl) }.getOrNull()
+            ?: throw IllegalArgumentException("رابط الفيديو غير صالح")
+        val host = uri.host?.lowercase().orEmpty()
+        require(uri.scheme.equals("https", true) &&
+            (host == "archive.org" || host.endsWith(".archive.org")) &&
+            uri.userInfo == null) { "استخدم رابط HTTPS مباشر من Archive.org" }
+        require(durationSeconds.isFinite() && durationSeconds > 0.0) {
+            "مدة الفيديو غير صالحة"
+        }
+
+        val payload = JSONObject().apply {
+            put("action", "append")
+            put("video", JSONObject().apply {
+                put("url", mediaUrl)
+                put("duration", durationSeconds)
+                put("type", if (uri.path.orEmpty().lowercase().endsWith(".m3u8")) "hls" else "mp4")
+            })
+        }
+        val connection = (URL("$WORKER_BASE/admin/channel/$channelId").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            doOutput = true
+            setRequestProperty("Authorization", "Bearer $adminToken")
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            connection.outputStream.use {
+                it.write(payload.toString().toByteArray(Charsets.UTF_8))
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            require(body.length <= 16_384) { "Worker response is too large" }
+            val result = runCatching { JSONObject(body) }.getOrNull()
+            if (status !in 200..299 || result?.optBoolean("success") != true) {
+                throw IllegalStateException(result?.optString("error")?.takeIf { it.isNotBlank() }
+                    ?: "Worker HTTP $status")
+            }
+            return "تمت إضافة الفيديو إلى RAMİ TV $channelId"
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun requestJson(address: String): JSONObject {
         val connection = (URL(address).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
