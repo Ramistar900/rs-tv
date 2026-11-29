@@ -410,7 +410,7 @@ async function handleRequest(request, env) {
     return response(request, null, 204);
   }
 
-  const adminMatch = url.pathname.match(/^\\/admin\\/channel\\/(\\d+)\\/?$/);
+  const adminMatch = url.pathname.match(/^\/admin\/channel\/(\d+)\/?$/);
   if (adminMatch && request.method === "POST") {
     try {
       return await handleAdmin(request, env, String(Number(adminMatch[1])));
@@ -465,9 +465,9 @@ async function handleRequest(request, env) {
       }, 200, "no-store");
     }
 
-    const apiMatch = url.pathname.match(/^\\/api\\/channel\\/(\\d+)\\/?$/);
-    const hlsMatch = url.pathname.match(/^\\/(?:stream\\/)?(\\d+)\\.m3u8$/i);
-    const numericMatch = url.pathname.match(/^\\/(?:stream\\/)?(\\d+)\\/?$/);
+    const apiMatch = url.pathname.match(/^\/api\/channel\/(\d+)\/?$/);
+    const hlsMatch = url.pathname.match(/^\/(?:stream\/)?(\d+)\.m3u8$/i);
+    const numericMatch = url.pathname.match(/^\/(?:stream\/)?(\d+)\/?$/);
 
     const channelNumber =
       (apiMatch && String(Number(apiMatch[1]))) ||
