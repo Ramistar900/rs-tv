@@ -32,12 +32,29 @@ internal object RamiTvCloudCatalog {
     fun loadChannels(): List<RSTVChannel> {
         val root = requestJson("$WORKER_BASE/api/channels")
         require(root.optBoolean("success")) { "RAMI TV catalog request failed" }
-        val channels = root.optJSONObject("channels") ?: JSONObject()
+        // Accept both the current Worker catalog contract (an object keyed by
+        // channel number) and the older deployed Worker response (an array of
+        // { channel, videoCount, totalDuration } summaries).
+        val objectChannels = root.optJSONObject("channels")
+        val arrayChannels = root.optJSONArray("channels")
+        val channelIds = when {
+            objectChannels != null -> objectChannels.keys().asSequence()
+                .filter { id ->
+                    id.toIntOrNull()?.let { it > 0 } == true &&
+                        (objectChannels.optJSONObject(id)?.optInt("videoCount", 0) ?: 0) > 0
+                }
+                .toList()
+            arrayChannels != null -> (0 until arrayChannels.length()).mapNotNull { index ->
+                val item = arrayChannels.optJSONObject(index) ?: return@mapNotNull null
+                val numericId = item.optString("channel").toIntOrNull()
+                    ?.takeIf { it > 0 } ?: return@mapNotNull null
+                numericId.takeIf { item.optInt("videoCount", 0) > 0 }?.toString()
+            }
+            else -> emptyList()
+        }
 
-        return channels.keys().asSequence()
+        return channelIds.distinct()
             .mapNotNull { id ->
-                val item = channels.optJSONObject(id) ?: return@mapNotNull null
-                if (item.optInt("videoCount", 0) <= 0) return@mapNotNull null
                 val numericId = id.toIntOrNull() ?: return@mapNotNull null
                 RSTVChannel(
                     name = "RAMİ TV $numericId",
