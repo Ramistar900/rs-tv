@@ -117,7 +117,7 @@ function normalizeChannels(data) {
       : data;
 
   const entries = Object.entries(source)
-    .filter(([key, value]) => /^\\d+$/.test(key) && Array.isArray(value))
+    .filter(([key, value]) => /^\d+$/.test(key) && Array.isArray(value))
     .sort((a, b) => Number(a[0]) - Number(b[0]));
 
   if (entries.length === 0) {
@@ -311,9 +311,9 @@ async function handleRequest(request) {
     }
   }
 
-  const apiMatch = url.pathname.match(/^\\/api\\/channel\\/(\\d+)\\/?$/);
-  const hlsMatch = url.pathname.match(/^\\/(?:stream\\/)?(\\d+)\\.m3u8$/i);
-  const numericMatch = url.pathname.match(/^\\/(?:stream\\/)?(\\d+)\\/?$/);
+  const apiMatch = url.pathname.match(/^\/api\/channel\/(\d+)\/?$/);
+  const hlsMatch = url.pathname.match(/^\/(?:stream\/)?(\d+)\.m3u8$/i);
+  const numericMatch = url.pathname.match(/^\/(?:stream\/)?(\d+)\/?$/);
 
   if (apiMatch) {
     channelNumber = apiMatch[1];
