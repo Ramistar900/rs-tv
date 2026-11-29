@@ -150,7 +150,7 @@ function normalizeChannels(data) {
 
   const channels = {};
   for (const [key, value] of Object.entries(source)) {
-    if (!/^\\d+$/.test(key)) continue;
+    if (!/^\d+$/.test(key)) continue;
     if (!Array.isArray(value)) {
       throw new HttpError(502, "Channel " + key + " must contain a video array");
     }
