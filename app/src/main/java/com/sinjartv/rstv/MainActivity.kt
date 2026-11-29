@@ -204,11 +204,18 @@ private fun deriveChannelCollections(
     }
 
     val adultKeys = knownByKey.filterValues(AdultContentPolicy::isAdult).keys
-    val regularUser = userChannels.filter { channel ->
-        RemotePlaylistMerger.canonicalStreamKey(channel.streamUrl, channel.httpHeaders) !in adultKeys
+    val integratedRamiChannels = sourceChannels.filter { channel ->
+        "local-rami-tv" in channel.sourceIds || "rami-cloud-tv" in channel.sourceIds
     }
+    val regularUser = (userChannels + integratedRamiChannels)
+        .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+        .filter { channel ->
+            RemotePlaylistMerger.canonicalStreamKey(channel.streamUrl, channel.httpHeaders) !in adultKeys
+        }
     val regularSources = sourceChannels.filter { channel ->
-        RemotePlaylistMerger.canonicalStreamKey(channel.streamUrl, channel.httpHeaders) !in adultKeys
+        "local-rami-tv" !in channel.sourceIds &&
+            "rami-cloud-tv" !in channel.sourceIds &&
+            RemotePlaylistMerger.canonicalStreamKey(channel.streamUrl, channel.httpHeaders) !in adultKeys
     }
     val knownByStreamUrl = knownByKey.values.associateBy { it.streamUrl }
     val favorites = knownByKey.values.filter { !AdultContentPolicy.isAdult(it) && it.streamUrl in favoriteUrls }
