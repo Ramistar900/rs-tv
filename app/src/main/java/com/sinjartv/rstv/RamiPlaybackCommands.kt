@@ -58,6 +58,24 @@ internal object RamiPlaybackCommands {
         return true
     }
 
+    fun playIptvPlaylist(
+        controller: MediaController?,
+        streamUrls: List<String>,
+        startPositionMs: Long
+    ): Boolean {
+        val validUrls = streamUrls.filter { it.startsWith("https://") }
+        if (controller == null || validUrls.isEmpty() || validUrls.size != streamUrls.size) return false
+        val args = Bundle().apply {
+            putString("stream_url", validUrls.first())
+            putStringArrayList("stream_urls", ArrayList(validUrls))
+            putBundle("headers", Bundle.EMPTY)
+            putBoolean("live_mode", false)
+            putLong("position_ms", startPositionMs.coerceAtLeast(0L))
+        }
+        controller.sendCustomCommand(PLAY_IPTV, args)
+        return true
+    }
+
     fun playLocal(controller: MediaController?, channelId: Int, videoUris: List<String>): Boolean {
         if (controller == null || channelId <= 0 || videoUris.isEmpty()) return false
         val args = Bundle().apply {
