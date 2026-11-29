@@ -1,0 +1,35 @@
+package com.sinjartv.rstv
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class RamiTvCloudCatalogTest {
+    @Test
+    fun parsesCurrentArrayCatalogResponse() {
+        val root = JSONObject(
+            """{"success":true,"channels":[{"channel":"1","videoCount":1,"totalDuration":22245},{"channel":"2","videoCount":0,"totalDuration":0},{"channel":"bad","videoCount":3}]}"""
+        )
+
+        assertEquals(listOf("1"), parseRamiTvCloudChannelIds(root))
+    }
+
+    @Test
+    fun parsesObjectCatalogResponseAndSortsChannelNumbers() {
+        val root = JSONObject(
+            """{"success":true,"channels":{"12":{"videoCount":2},"2":{"videoCount":1},"3":{"videoCount":0},"invalid":{"videoCount":4}}}"""
+        )
+
+        assertEquals(listOf("2", "12"), parseRamiTvCloudChannelIds(root))
+    }
+
+    @Test
+    fun rejectsUnsuccessfulCatalogResponse() {
+        val root = JSONObject("""{"success":false,"channels":[]}""")
+
+        assertThrows(IllegalArgumentException::class.java) {
+            parseRamiTvCloudChannelIds(root)
+        }
+    }
+}
