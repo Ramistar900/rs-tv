@@ -78,7 +78,7 @@ internal object RamiTvCloudCatalog {
     }
 
     fun loadPlayback(channelId: String): RamiTvCloudPlayback {
-        require(channelId.toIntOrNull() in 1..20) { "Invalid RAMI TV channel ID (allowed: 1-20)" }
+        require(channelId.toIntOrNull()?.let { it in 1..20 && channelId == it.toString() } == true) { "Invalid RAMI TV channel ID (allowed: 1-20)" }
         val startedAtMs = System.currentTimeMillis()
         val root = requestJson("$WORKER_BASE/api/channel/$channelId")
         val receivedAtMs = System.currentTimeMillis()
@@ -138,7 +138,7 @@ internal object RamiTvCloudCatalog {
         durationSeconds: Double
     ): String {
         require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
-        require(channelId.toIntOrNull() in 1..20) { "رقم القناة يجب أن يكون من 1 إلى 20" }
+        require(channelId.toIntOrNull()?.let { it in 1..20 && channelId == it.toString() } == true) { "رقم القناة يجب أن يكون من 1 إلى 20" }
         val uri = runCatching { URI(mediaUrl) }.getOrNull()
             ?: throw IllegalArgumentException("رابط الفيديو غير صالح")
         val host = uri.host?.lowercase().orEmpty()
