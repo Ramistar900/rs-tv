@@ -312,8 +312,11 @@ async function vcdnVideoLookup(env, videoId) {
   };
   candidates.push(...collectUrls(sources));
   const uniqueCandidates = [...new Set(candidates.filter(value => typeof value === "string" && /^https:\/\//i.test(value)))];
+  const legacyPlaybackUrl = typeof data.legacy_playback_url === "string" && /^https:\/\//i.test(data.legacy_playback_url)
+    ? data.legacy_playback_url : null;
   const playbackUrl = uniqueCandidates.find(value => /\.m3u8(?:[?#]|$)/i.test(value)) ||
-    uniqueCandidates.find(value => /stream|playback|manifest/i.test(value)) || null;
+    uniqueCandidates.find(value => /stream|playback|manifest/i.test(value)) ||
+    legacyPlaybackUrl || null;
   const embedUrl = data.embed_url || data.embedUrl || payload.embed_url || payload.embedUrl || null;
 
   if (!playbackUrl) {
