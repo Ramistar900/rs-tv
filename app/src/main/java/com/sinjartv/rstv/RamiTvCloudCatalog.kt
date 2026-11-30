@@ -57,7 +57,7 @@ internal data class RamiTvCloudPlayback(
  * Playback metadata is fetched once when a viewer opens a RAMI TV channel.
  */
 internal object RamiTvCloudCatalog {
-    private const val WORKER_BASE = "https://ramitv.taimd359.workers.dev"
+    private const val WORKER_BASE = "https://rami-tv-worker-test-20261129.taimd359.workers.dev"
     private const val MAX_RESPONSE_CHARS = 1_000_000
 
     fun loadChannels(): List<RSTVChannel> {
