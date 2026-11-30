@@ -338,7 +338,13 @@ async function vcdnVideoLookup(env, videoId) {
     videoId,
     videoStatus: data.status || payload.status || null,
     playbackUrl,
-    embedUrl
+    embedUrl,
+    diagnostic: {
+      playbackSources: sources,
+      legacyPlaybackUrl: data.legacy_playback_url || null,
+      playbackReady: data.playback_ready ?? null,
+      ingestHlsPreviewAvailable: data.ingest_hls_preview_available ?? null
+    }
   });
 }
 
