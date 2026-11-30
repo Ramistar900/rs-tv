@@ -1,3 +1,4 @@
+# Re-trigger isolated test deployment after configuring CLOUDFLARE_API_TOKEN.
 name: Deploy RAMI TV isolated Worker test
 
 on:
