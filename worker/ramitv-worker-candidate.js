@@ -257,9 +257,75 @@ async function adminRoute(request, env, url, parts) {
   }
   return json({ success: false, error: "مسار الإدارة غير موجود" }, 404);
 }
+async function vcdnVideoLookup(env, videoId) {
+  if (!env.VCDN_API_KEY) {
+    return json({ success: false, error: "VCDN_API_KEY secret is not configured" }, 503);
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(videoId)) {
+    return json({ success: false, error: "Invalid VCDN video ID" }, 400);
+  }
+
+  let upstream;
+  try {
+    upstream = await fetch("https://cdn.vcdn.me/api/v1/videos/" + encodeURIComponent(videoId), {
+      method: "GET",
+      headers: {
+        "X-API-Key": env.VCDN_API_KEY,
+        "Accept": "application/json"
+      }
+    });
+  } catch (_) {
+    return json({ success: false, error: "Unable to reach VCDN API" }, 502);
+  }
+
+  let payload;
+  try {
+    payload = await upstream.json();
+  } catch (_) {
+    return json({ success: false, error: "VCDN returned a non-JSON response", upstreamStatus: upstream.status }, 502);
+  }
+
+  if (!upstream.ok) {
+    return json({
+      success: false,
+      error: "VCDN API rejected the video lookup",
+      upstreamStatus: upstream.status,
+      upstreamMessage: typeof payload.message === "string" ? payload.message.slice(0, 240) : null
+    }, upstream.status === 404 ? 404 : 502);
+  }
+
+  const data = payload && typeof payload.data === "object" && payload.data ? payload.data : payload;
+  const playback = data && typeof data.playback === "object" && data.playback ? data.playback : {};
+  const playbackUrl = data.playback_url || data.playbackUrl || playback.hls || playback.url ||
+    payload.playback_url || payload.playbackUrl || null;
+  const embedUrl = data.embed_url || data.embedUrl || payload.embed_url || payload.embedUrl || null;
+
+  if (typeof playbackUrl !== "string" || !/^https:\/\//i.test(playbackUrl)) {
+    return json({
+      success: false,
+      error: "VCDN video was found but its response did not include a direct HLS playback URL",
+      upstreamStatus: upstream.status,
+      videoStatus: data.status || payload.status || null,
+      responseKeys: Object.keys(data || {}).slice(0, 30)
+    }, 422);
+  }
+
+  return json({
+    success: true,
+    videoId,
+    videoStatus: data.status || payload.status || null,
+    playbackUrl,
+    embedUrl
+  });
+}
+
 async function handleRequest(request, env) {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders() });
+  const vcdnMatch = url.pathname.match(/^\/vcdn\/video\/([^/]+)$/);
+  if (vcdnMatch && request.method === "GET") {
+    return vcdnVideoLookup(env, decodeURIComponent(vcdnMatch[1]));
+  }
   if (url.pathname === "/health" && request.method === "GET") {
     return json({ success: true, service: "RAMI TV Worker", status: "running", serverTimeMs: Date.now() });
   }
