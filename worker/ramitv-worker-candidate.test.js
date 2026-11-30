@@ -43,6 +43,64 @@ test("rejects non-Archive hosts and unsupported protocols", () => {
   assert.throws(() => safeVideo({ url: "http://archive.org/file.mp4", duration: 10 }));
 });
 
+test("VCDN lookup requires the Worker secret and never exposes it", async () => {
+  const response = await handleRequest(
+    new Request("https://worker.test/vcdn/video/15870cbf-2629-4eb5-b054-efbd6ed75f92"),
+    {}
+  );
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).error, "VCDN_API_KEY secret is not configured");
+});
+
+test("VCDN lookup returns the provider HLS URL using the secret server-side", async () => {
+  const originalFetch = globalThis.fetch;
+  let requestHeaders;
+  globalThis.fetch = async (input, init = {}) => {
+    assert.equal(String(input), "https://cdn.vcdn.me/api/v1/videos/15870cbf-2629-4eb5-b054-efbd6ed75f92");
+    requestHeaders = new Headers(init.headers);
+    return new Response(JSON.stringify({
+      id: "15870cbf-2629-4eb5-b054-efbd6ed75f92",
+      status: "ready",
+      playback_url: "https://stream.vcdn.me/demo/master.m3u8",
+      embed_url: "https://embed.vcdn.me/embed/demo"
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const response = await handleRequest(
+      new Request("https://worker.test/vcdn/video/15870cbf-2629-4eb5-b054-efbd6ed75f92"),
+      { VCDN_API_KEY: "unit-test-vcdn-secret" }
+    );
+    assert.equal(response.status, 200);
+    assert.equal(requestHeaders.get("X-API-Key"), "unit-test-vcdn-secret");
+    const body = await response.json();
+    assert.equal(body.playbackUrl, "https://stream.vcdn.me/demo/master.m3u8");
+    assert.equal(JSON.stringify(body).includes("unit-test-vcdn-secret"), false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("VCDN lookup rejects a successful API response without a direct playback URL", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    id: "15870cbf-2629-4eb5-b054-efbd6ed75f92",
+    status: "ready",
+    embed_url: "https://embed.vcdn.me/embed/demo"
+  }), { status: 200, headers: { "content-type": "application/json" } });
+  try {
+    const response = await handleRequest(
+      new Request("https://worker.test/vcdn/video/15870cbf-2629-4eb5-b054-efbd6ed75f92"),
+      { VCDN_API_KEY: "unit-test-vcdn-secret" }
+    );
+    assert.equal(response.status, 422);
+    const body = await response.json();
+    assert.equal(body.success, false);
+    assert.equal(body.error.includes("direct HLS"), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("admin endpoints reject unauthenticated requests before reading the Gist", async () => {
   const response = await handleRequest(
     new Request("https://worker.test/admin/channel/1", { method: "POST", body: "{}" }),
