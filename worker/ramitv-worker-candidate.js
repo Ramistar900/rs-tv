@@ -333,6 +333,26 @@ async function vcdnVideoLookup(env, videoId) {
     }, 422);
   }
 
+  let playbackProbe = null;
+  try {
+    const probeResponse = await fetch(playbackUrl, {
+      method: "GET",
+      headers: { "Range": "bytes=0-1023" }
+    });
+    playbackProbe = {
+      status: probeResponse.status,
+      ok: probeResponse.ok,
+      contentType: probeResponse.headers.get("content-type"),
+      contentLength: probeResponse.headers.get("content-length"),
+      acceptRanges: probeResponse.headers.get("accept-ranges"),
+      contentRange: probeResponse.headers.get("content-range"),
+      finalUrl: probeResponse.url || playbackUrl
+    };
+    if (probeResponse.body) await probeResponse.body.cancel();
+  } catch (error) {
+    playbackProbe = { error: String(error && error.message || error).slice(0, 240) };
+  }
+
   return json({
     success: true,
     videoId,
@@ -343,7 +363,8 @@ async function vcdnVideoLookup(env, videoId) {
       playbackSources: sources,
       legacyPlaybackUrl: data.legacy_playback_url || null,
       playbackReady: data.playback_ready ?? null,
-      ingestHlsPreviewAvailable: data.ingest_hls_preview_available ?? null
+      ingestHlsPreviewAvailable: data.ingest_hls_preview_available ?? null,
+      playbackProbe
     }
   });
 }
