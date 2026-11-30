@@ -296,16 +296,36 @@ async function vcdnVideoLookup(env, videoId) {
 
   const data = payload && typeof payload.data === "object" && payload.data ? payload.data : payload;
   const playback = data && typeof data.playback === "object" && data.playback ? data.playback : {};
-  const playbackUrl = data.playback_url || data.playbackUrl || playback.hls || playback.url ||
-    payload.playback_url || payload.playbackUrl || null;
+  const sources = data.playback_sources ?? payload.playback_sources ?? null;
+  const candidates = [
+    data.playback_url, data.playbackUrl, data.legacy_playback_url,
+    playback.hls, playback.url, playback.m3u8,
+    payload.playback_url, payload.playbackUrl, payload.legacy_playback_url
+  ];
+  const collectUrls = (value, depth = 0) => {
+    if (depth > 5 || value == null) return [];
+    if (typeof value === "string") return /^https:\/\//i.test(value) ? [value] : [];
+    if (Array.isArray(value)) return value.flatMap(item => collectUrls(item, depth + 1));
+    if (typeof value === "object") return Object.entries(value).flatMap(([key, item]) =>
+      /url|hls|m3u8|playback|source|manifest/i.test(key) ? collectUrls(item, depth + 1) : []);
+    return [];
+  };
+  candidates.push(...collectUrls(sources));
+  const uniqueCandidates = [...new Set(candidates.filter(value => typeof value === "string" && /^https:\/\//i.test(value)))];
+  const playbackUrl = uniqueCandidates.find(value => /\.m3u8(?:[?#]|$)/i.test(value)) ||
+    uniqueCandidates.find(value => /stream|playback|manifest/i.test(value)) || null;
   const embedUrl = data.embed_url || data.embedUrl || payload.embed_url || payload.embedUrl || null;
 
-  if (typeof playbackUrl !== "string" || !/^https:\/\//i.test(playbackUrl)) {
+  if (!playbackUrl) {
     return json({
       success: false,
-      error: "VCDN video was found but its response did not include a direct HLS playback URL",
+      error: "VCDN video is ready but no direct HLS URL was found in its playback fields",
       upstreamStatus: upstream.status,
       videoStatus: data.status || payload.status || null,
+      playbackSourcesType: Array.isArray(sources) ? "array" : typeof sources,
+      playbackSourcesKeys: sources && typeof sources === "object" ? Object.keys(sources).slice(0, 20) : [],
+      legacyPlaybackUrlPresent: Boolean(data.legacy_playback_url),
+      ingestHlsPreviewAvailable: Boolean(data.ingest_hls_preview_available),
       responseKeys: Object.keys(data || {}).slice(0, 30)
     }, 422);
   }
