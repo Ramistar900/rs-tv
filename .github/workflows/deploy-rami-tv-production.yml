@@ -19,6 +19,8 @@ concurrency:
 jobs:
   deploy-production:
     runs-on: ubuntu-latest
+    env:
+      ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
     steps:
       - name: Checkout approved main revision
         uses: actions/checkout@v4
@@ -55,9 +57,7 @@ jobs:
           }
 
       - name: Append test video to RAMI TV channel 20 when admin secret is configured
-        if: ${{ secrets.ADMIN_TOKEN != '' }}
-        env:
-          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+        if: ${{ env.ADMIN_TOKEN != '' }}
         run: |
           set -euo pipefail
           base='https://ramitv.taimd359.workers.dev'
@@ -84,5 +84,5 @@ jobs:
             --data "$(python -c 'import json,sys; print(json.dumps({"action":"append","video":{"url":sys.argv[1],"type":"hls","duration":30,"title":"VID_20261108_095910"}}))' "$video_url")"
 
       - name: Report catalog update prerequisite
-        if: ${{ secrets.ADMIN_TOKEN == '' }}
+        if: ${{ env.ADMIN_TOKEN == '' }}
         run: echo "Worker deployed and playback route verified. Channel 20 catalog append was skipped because the ADMIN_TOKEN repository secret is not configured."
