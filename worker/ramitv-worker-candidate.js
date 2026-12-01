@@ -360,7 +360,15 @@ async function vcdnVideoLookup(env, videoId) {
         status: pageResponse.status,
         contentType: pageResponse.headers.get("content-type"),
         htmlLength: html.length,
-        title: (html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i) || [])[1]?.replace(/<[^>]+>/g, "").slice(0, 160) || null,
+        title: (() => {
+          const start = html.toLowerCase().indexOf("<title");
+          if (start < 0) return null;
+          const openEnd = html.indexOf(">", start);
+          const close = html.toLowerCase().indexOf("</title>", openEnd + 1);
+          return openEnd >= 0 && close > openEnd
+            ? html.slice(openEnd + 1, close).replace(/<[^>]+>/g, "").slice(0, 160)
+            : null;
+        })(),
         scriptPaths,
         htmlMedia,
         scriptFindings
