@@ -109,9 +109,12 @@ jobs:
           before="$(curl --fail-with-body --silent --show-error "$base/admin/channel/20" "${auth[@]}")"
           count_before="$(printf '%s' "$before" | python -c 'import json,sys; print(len(json.load(sys.stdin)["videos"]))')"
           if ! printf '%s' "$before" | python -c 'import json,sys; u=sys.argv[1]; d=json.load(sys.stdin); sys.exit(0 if sum(v.get("url")==u for v in d["videos"])==1 else 1)' "$video_url"; then
+            # Write JSON to a file and send it as raw bytes; avoid shell command-substitution
+            # and curl form-encoding ambiguities for the production admin API.
+            python -c 'import json,sys; json.dump({"action":"append","video":{"url":sys.argv[1],"type":"hls","duration":30,"title":"VID_20261108_095910"}}, sys.stdout)' "$video_url" > /tmp/rami-channel20-append.json
+            python -c 'import json; d=json.load(open("/tmp/rami-channel20-append.json")); assert d["action"]=="append" and d["video"]["url"].endswith("/15870cbf-2629-4eb5-b054-efbd6ed75f92"); print("Validated channel 20 append payload.")'
             curl --fail-with-body --silent --show-error --request POST "$base/admin/channel/20" \
-              "${auth[@]}" \
-              --data "$(python -c 'import json,sys; print(json.dumps({"action":"append","video":{"url":sys.argv[1],"type":"hls","duration":30,"title":"VID_20261108_095910"}}))' "$video_url")"
+              "${auth[@]}" --data-binary @/tmp/rami-channel20-append.json
           fi
           after="$(curl --fail-with-body --silent --show-error "$base/admin/channel/20" "${auth[@]}")"
           printf '%s' "$after" | python -c '
