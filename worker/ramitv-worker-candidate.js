@@ -204,7 +204,7 @@ async function readBody(request) {
   }
   // Accept a UTF-8 BOM and harmless surrounding whitespace from mobile clients,
   // curl, and automation runners before parsing the JSON payload.
-  text = text.replace(/^\\uFEFF/, "").trim();
+  text = text.replace(/^\uFEFF/, "").trim();
   if (!text) return {};
   try { return JSON.parse(text); } catch {
     throw new Error("JSON غير صالح (Content-Type: " +
