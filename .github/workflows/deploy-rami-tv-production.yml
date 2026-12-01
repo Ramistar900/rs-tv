@@ -2,8 +2,6 @@ name: Deploy RAMI TV production Worker
 
 on:
   push:
-    branches:
-      - main
     paths:
       - "worker/ramitv-worker-candidate.js"
       - ".github/workflows/deploy-rami-tv-production.yml"
@@ -18,6 +16,7 @@ concurrency:
 
 jobs:
   deploy-production:
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     env:
       ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
