@@ -351,7 +351,7 @@ async function vcdnVideoLookup(env, videoId) {
             .map(value => value.replace(/\\\//g, "/").replace(/[),;]+$/, ""))
             .filter(value => /vcdn|m3u8|mp4|manifest|playback|stream/i.test(value)))].slice(0, 20);
           const mediaRefs = [...new Set((scriptText.match(/[^"'\\s<>]{0,120}(?:m3u8|mp4|masterUrl|playbackUrl|manifest)[^"'\\s<>]{0,180}/gi) || []))].slice(0, 20);
-          const contextTerms = ["Could not load playback manifest", "videoRef", "fetch(", "XMLHttpRequest", "manifestUrl", "playback_sources", "masterUrl", "sourceUrl"];
+          const contextTerms = ["Could not load playback manifest", "playbackPath", "playbackPath:", "playbackPath=", "videoRef", "fetch(", "XMLHttpRequest", "manifestUrl", "playback_sources", "masterUrl", "sourceUrl"];
           const contexts = [];
           for (const term of contextTerms) {
             let at = -1;
@@ -361,7 +361,12 @@ async function vcdnVideoLookup(env, videoId) {
             }
           }
           const routeRefs = [...new Set(scriptText.split(/["']/).filter(value => value.startsWith("/") || value.startsWith("http") || value.includes("manifest") || value.includes("playback") || value.includes("stream") || value.includes("api/")).map(value => value.slice(0, 260)))].slice(0, 50);
-          if (urls.length || mediaRefs.length || contexts.length || routeRefs.length) scriptFindings.push({ scriptUrl, status: scriptResponse.status, urls, mediaRefs, contexts: contexts.slice(0, 18), routeRefs });
+          const playbackPathContexts = [];
+          let playbackAt = -1;
+          while ((playbackAt = scriptText.indexOf("playbackPath", playbackAt + 1)) >= 0 && playbackPathContexts.length < 12) {
+            playbackPathContexts.push(scriptText.slice(Math.max(0, playbackAt - 900), Math.min(scriptText.length, playbackAt + 1500)));
+          }
+          if (urls.length || mediaRefs.length || contexts.length || routeRefs.length) scriptFindings.push({ scriptUrl, status: scriptResponse.status, urls, mediaRefs, contexts: contexts.slice(0, 18), playbackPathContexts, routeRefs });
         } catch (error) {
           scriptFindings.push({ scriptUrl, error: String(error && error.message || error).slice(0, 160) });
         }
