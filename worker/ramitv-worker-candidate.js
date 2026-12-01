@@ -90,9 +90,10 @@ function normalizeCatalog(input) {
     out._meta[id] = {
       ...legacyChannelMeta,
       ...(meta && typeof meta === "object" && !Array.isArray(meta) ? meta : {}),
-      name: String(meta?.name || ("RAMI TV " + id)).slice(0, 80),
-      logoUrl: meta?.logoUrl ? String(meta.logoUrl).slice(0, 2048) : null,
-      enabled: meta?.enabled !== false
+      name: String(meta?.name || legacyChannelMeta.name || ("RAMI TV " + id)).slice(0, 80),
+      logoUrl: meta?.logoUrl ? String(meta.logoUrl).slice(0, 2048) :
+        (legacyChannelMeta.logoUrl ? String(legacyChannelMeta.logoUrl).slice(0, 2048) : null),
+      enabled: meta?.enabled !== undefined ? meta.enabled !== false : legacyChannelMeta.enabled !== false
     };
   }
   return out;
