@@ -267,7 +267,7 @@ test("admin append accepts UTF-8 BOM and surrounding whitespace in JSON requests
     const response = await handleRequest(new Request("https://worker.test/admin/channel/1", {
       method: "POST",
       headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json; charset=utf-8" },
-      body: "\\uFEFF  " + JSON.stringify({
+      body: "\uFEFF  " + JSON.stringify({
         action: "append",
         video: { url: "https://archive.org/download/demo/bom.mp4", duration: 30, type: "mp4" }
       }) + "  "
