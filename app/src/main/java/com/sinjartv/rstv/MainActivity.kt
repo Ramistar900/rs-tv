@@ -3109,7 +3109,7 @@ private fun LocalRamiAdminContent(
                     ) {
                         Text("نشر فيديو مشترك لجميع المستخدمين", color = Silver, fontWeight = FontWeight.Bold)
                         Text(
-                            "هذا القسم يضيف رابط MP4 أو HLS إلى tv.json المركزي؛ لا تضع رمز Worker في أي مكان عام.",
+                            "يقبل MP4 وM3U8 (HLS) من Archive.org، وكذلك رابط VCDN الثابت. تتم الإضافة إلى الكتالوج المركزي دون حذف الفيديوهات السابقة.",
                             color = MutedText,
                             fontSize = 10.sp
                         )
@@ -3143,15 +3143,15 @@ private fun LocalRamiAdminContent(
                         OutlinedTextField(
                             value = cloudMediaUrl,
                             onValueChange = { cloudMediaUrl = it.take(2048) },
-                            label = { Text("رابط MP4 أو M3U8 من Archive.org") },
-                            placeholder = { Text("https://archive.org/download/...") },
+                            label = { Text("رابط الفيديو: MP4 أو M3U8 أو VCDN") },
+                            placeholder = { Text("Archive.org أو ramitv.taimd359.workers.dev/vcdn/play/...") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Button(
                             enabled = !cloudAdminBusy &&
                                 cloudAdminToken.length >= 32 &&
-                                cloudChannelNumber.toIntOrNull()?.let { it > 0 } == true &&
+                                cloudChannelNumber.toIntOrNull()?.let { it in 1..20 } == true &&
                                 cloudDuration.toDoubleOrNull()?.let { it > 0.0 } == true &&
                                 cloudMediaUrl.startsWith("https://"),
                             onClick = {
