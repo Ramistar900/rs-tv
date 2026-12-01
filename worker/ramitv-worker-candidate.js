@@ -194,9 +194,23 @@ async function writeCatalog(env, catalog) {
   if (cache) await cache.delete(new Request(GIST_RAW, { method: "GET" }));
 }
 async function readBody(request) {
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) throw new Error("حجم الطلب كبير جداً");
-  try { return JSON.parse(text || "{}"); } catch { throw new Error("JSON غير صالح"); }
+  const bytes = await request.arrayBuffer();
+  if (bytes.byteLength > MAX_BODY_BYTES) throw new Error("حجم الطلب كبير جداً");
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch (_) {
+    throw new Error("ترميز JSON غير صالح؛ أرسل UTF-8");
+  }
+  // Accept a UTF-8 BOM and harmless surrounding whitespace from mobile clients,
+  // curl, and automation runners before parsing the JSON payload.
+  text = text.replace(/^\\uFEFF/, "").trim();
+  if (!text) return {};
+  try { return JSON.parse(text); } catch {
+    throw new Error("JSON غير صالح (Content-Type: " +
+      (request.headers.get("content-type") || "غير محدد") +
+      "؛ حجم البيانات: " + bytes.byteLength + " بايت)");
+  }
 }
 function authorized(request, env) {
   const header = request.headers.get("authorization") || "";
@@ -280,15 +294,25 @@ async function adminRoute(request, env, url, parts) {
     // Backward-compatible contract used by current Android client.
     if (body.action !== "append" || !body.video) return json({ success: false, error: "إجراء الإدارة غير مدعوم" }, 400);
     if (videos.length >= MAX_VIDEOS_PER_CHANNEL) return json({ success: false, error: "وصلت القناة إلى الحد الأقصى للفيديوهات" }, 400);
-    videos.push(safeVideo(body.video));
+    const candidate = safeVideo(body.video);
+    const existingIndex = videos.findIndex(item => item.url === candidate.url);
+    if (existingIndex >= 0) {
+      return json({ success: true, channel: id, videoCount: videos.length, alreadyExists: true, videoIndex: existingIndex });
+    }
+    videos.push(candidate);
     await writeCatalog(env, catalog);
-    return json({ success: true, channel: id, videoCount: videos.length });
+    return json({ success: true, channel: id, videoCount: videos.length, alreadyExists: false });
   }
   if (method === "POST" && parts.length === 4 && parts[3] === "videos") {
     if (videos.length >= MAX_VIDEOS_PER_CHANNEL) return json({ success: false, error: "وصلت القناة إلى الحد الأقصى للفيديوهات" }, 400);
-    videos.push(safeVideo(body.video || body));
+    const candidate = safeVideo(body.video || body);
+    const existingIndex = videos.findIndex(item => item.url === candidate.url);
+    if (existingIndex >= 0) {
+      return json({ success: true, channel: id, videoIndex: existingIndex, videoCount: videos.length, alreadyExists: true });
+    }
+    videos.push(candidate);
     await writeCatalog(env, catalog);
-    return json({ success: true, channel: id, videoIndex: videos.length - 1, videoCount: videos.length });
+    return json({ success: true, channel: id, videoIndex: videos.length - 1, videoCount: videos.length, alreadyExists: false });
   }
   if (videoIndex !== null && Number.isInteger(videoIndex) && videoIndex >= 0 && videoIndex < videos.length) {
     if (method === "PATCH") {
