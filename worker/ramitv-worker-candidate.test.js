@@ -300,3 +300,27 @@ test("admin catalog initialization refuses to write when Gist cannot be read", a
     globalThis.fetch = originalFetch;
   }
 });
+
+test("round-trips legacy channel objects and extended video fields without dropping metadata", () => {
+  const legacy = {
+    "1": {
+      name: "Legacy channel title",
+      logo: "https://archive.org/logo.png",
+      videos: [{
+        url: "https://archive.org/download/demo/extended.mp4",
+        type: "mp4",
+        duration: 42,
+        title: "Extended",
+        poster: "https://archive.org/poster.jpg",
+        schedule: { weekdays: [1, 3], start: "10:00" },
+        providerMetadata: { sourceId: "abc123" }
+      }]
+    }
+  };
+  const catalog = normalizeCatalog(legacy);
+  assert.equal(catalog._meta["1"].name, "Legacy channel title");
+  assert.equal(catalog._meta["1"].logo, "https://archive.org/logo.png");
+  assert.deepEqual(catalog["1"][0].schedule, legacy["1"].videos[0].schedule);
+  assert.deepEqual(catalog["1"][0].providerMetadata, legacy["1"].videos[0].providerMetadata);
+  assert.equal(catalog["1"][0].poster, legacy["1"].videos[0].poster);
+});
