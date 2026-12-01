@@ -41,4 +41,18 @@ class RamiTvCloudCatalogTest {
             parseRamiTvCloudChannelIds(root)
         }
     }
+
+    @Test
+    fun acceptsStableVcdnWorkerLinksAndClassifiesThemAsHls() {
+        val url = "https://ramitv.taimd359.workers.dev/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92"
+        assertEquals(true, isSupportedRamiTvMediaUrl(url))
+        assertEquals("hls", ramiTvMediaType(url))
+    }
+
+    @Test
+    fun rejectsUntrustedVcdnHostsAndModifiedStableLinks() {
+        assertEquals(false, isSupportedRamiTvMediaUrl("https://example.com/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92"))
+        assertEquals(false, isSupportedRamiTvMediaUrl("https://ramitv.taimd359.workers.dev/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92?x=1"))
+        assertEquals(false, isSupportedRamiTvMediaUrl("http://ramitv.taimd359.workers.dev/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92"))
+    }
 }
