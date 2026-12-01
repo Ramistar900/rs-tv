@@ -266,6 +266,9 @@ async function adminRoute(request, env, url, parts) {
   }
   if (!catalog[id]) return json({ success: false, error: "القناة غير موجودة" }, 404);
   const videos = catalog[id];
+  if (method === "GET" && parts.length === 3) {
+    return json({ success: true, channel: id, metadata: channelMeta(catalog, id), videos, videoCount: videos.length });
+  }
   const videoIndex = parts.length >= 5 && parts[3] === "videos" ? Number(parts[4]) : null;
   if (method === "POST" && parts.length === 3) {
     // Backward-compatible contract used by current Android client.
