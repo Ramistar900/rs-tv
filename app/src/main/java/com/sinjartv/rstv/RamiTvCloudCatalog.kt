@@ -5,6 +5,29 @@ import java.net.HttpURLConnection
 import java.net.URI
 import java.net.URL
 
+internal fun isSupportedRamiTvMediaUrl(mediaUrl: String): Boolean {
+    val uri = runCatching { URI(mediaUrl) }.getOrNull() ?: return false
+    val host = uri.host?.lowercase().orEmpty()
+    val archiveHost = host == "archive.org" || host.endsWith(".archive.org")
+    val stableWorkerHosts = setOf(
+        "ramitv.taimd359.workers.dev",
+        "rami-tv-worker-test-20261129.taimd359.workers.dev"
+    )
+    val stableVcdnPath = Regex("^/vcdn/play/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", RegexOption.IGNORE_CASE)
+    val stableVcdn = host in stableWorkerHosts && stableVcdnPath.matches(uri.path.orEmpty()) &&
+        uri.rawQuery == null && uri.rawFragment == null
+    return uri.scheme.equals("https", true) && uri.userInfo == null && uri.port == -1 &&
+        (archiveHost || stableVcdn)
+}
+
+internal fun ramiTvMediaType(mediaUrl: String): String {
+    val uri = runCatching { URI(mediaUrl) }.getOrNull() ?: return "mp4"
+    val host = uri.host?.lowercase().orEmpty()
+    return if (uri.path.orEmpty().lowercase().endsWith(".m3u8") ||
+        host == "ramitv.taimd359.workers.dev" ||
+        host == "rami-tv-worker-test-20261129.taimd359.workers.dev") "hls" else "mp4"
+}
+
 /**
  * Parse both supported public Worker catalog response shapes:
  * - object keyed by channel number (new Worker)
@@ -57,7 +80,7 @@ internal data class RamiTvCloudPlayback(
  * Playback metadata is fetched once when a viewer opens a RAMI TV channel.
  */
 internal object RamiTvCloudCatalog {
-    private const val WORKER_BASE = "https://rami-tv-worker-test-20261129.taimd359.workers.dev"
+    private const val WORKER_BASE = "https://ramitv.taimd359.workers.dev"
     private const val MAX_RESPONSE_CHARS = 1_000_000
 
     fun loadChannels(): List<RSTVChannel> {
@@ -94,12 +117,7 @@ internal object RamiTvCloudCatalog {
                 val mediaUrl = item.optString("url").trim()
                 val duration = item.optDouble("duration", Double.NaN)
                 val type = item.optString("type", "mp4").lowercase()
-                val uri = runCatching { URI(mediaUrl) }.getOrNull()
-                    ?: throw IllegalArgumentException("Invalid RAMI TV media URL")
-                val host = uri.host?.lowercase().orEmpty()
-                require(uri.scheme.equals("https", true) &&
-                    (host == "archive.org" || host.endsWith(".archive.org")) &&
-                    uri.userInfo == null) { "Unsupported RAMI TV media host" }
+                require(isSupportedRamiTvMediaUrl(mediaUrl)) { "Unsupported RAMI TV media host" }
                 require(duration.isFinite() && duration > 0.0) { "Invalid RAMI TV video duration" }
                 require(type == "mp4" || type == "hls") { "Unsupported RAMI TV media type" }
                 add(RamiTvCloudVideo(mediaUrl, duration, type, item.optString("title")))
@@ -139,12 +157,9 @@ internal object RamiTvCloudCatalog {
     ): String {
         require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
         require(channelId.toIntOrNull()?.let { it in 1..20 && channelId == it.toString() } == true) { "رقم القناة يجب أن يكون من 1 إلى 20" }
-        val uri = runCatching { URI(mediaUrl) }.getOrNull()
-            ?: throw IllegalArgumentException("رابط الفيديو غير صالح")
-        val host = uri.host?.lowercase().orEmpty()
-        require(uri.scheme.equals("https", true) &&
-            (host == "archive.org" || host.endsWith(".archive.org")) &&
-            uri.userInfo == null) { "استخدم رابط HTTPS مباشر من Archive.org" }
+        require(isSupportedRamiTvMediaUrl(mediaUrl)) {
+            "استخدم رابط HTTPS من Archive.org أو رابط VCDN الثابت المعتمد"
+        }
         require(durationSeconds.isFinite() && durationSeconds > 0.0) {
             "مدة الفيديو غير صالحة"
         }
@@ -154,7 +169,7 @@ internal object RamiTvCloudCatalog {
             put("video", JSONObject().apply {
                 put("url", mediaUrl)
                 put("duration", durationSeconds)
-                put("type", if (uri.path.orEmpty().lowercase().endsWith(".m3u8")) "hls" else "mp4")
+                put("type", ramiTvMediaType(mediaUrl))
             })
         }
         val connection = (URL("$WORKER_BASE/admin/channel/$channelId").openConnection() as HttpURLConnection).apply {
