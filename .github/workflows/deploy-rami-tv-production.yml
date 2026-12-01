@@ -1,0 +1,88 @@
+name: Deploy RAMI TV production Worker
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "worker/ramitv-worker-candidate.js"
+      - ".github/workflows/deploy-rami-tv-production.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rami-tv-production-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy-production:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout approved main revision
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify Cloudflare deployment credential
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || {
+            echo "CLOUDFLARE_API_TOKEN is missing; production deployment stopped."
+            exit 1
+          }
+
+      - name: Deploy approved Worker to production
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npx --yes wrangler@4 deploy worker/ramitv-worker-candidate.js \
+            --name ramitv \
+            --compatibility-date 2026-11-30
+
+      - name: Verify production VCDN stable playback route
+        run: |
+          code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+            'https://ramitv.taimd359.workers.dev/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92')"
+          test "$code" = "302" || {
+            echo "Expected VCDN redirect 302, received HTTP $code"
+            exit 1
+          }
+
+      - name: Append test video to RAMI TV channel 20 when admin secret is configured
+        if: ${{ secrets.ADMIN_TOKEN != '' }}
+        env:
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+        run: |
+          set -euo pipefail
+          base='https://ramitv.taimd359.workers.dev'
+          video_url="$base/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92"
+          existing="$(curl --silent --show-error "$base/api/channel/20" || true)"
+          if printf '%s' "$existing" | python -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if any(v.get("url")==sys.argv[1] for v in d.get("videos",[])) else 1)' "$video_url"; then
+            echo "Video already exists in channel 20; no duplicate was added."
+            exit 0
+          fi
+          create_code="$(curl --silent --show-error --output /tmp/create-channel.json --write-out '%{http_code}' \
+            --request POST "$base/admin/channels" \
+            --header "Authorization: Bearer $ADMIN_TOKEN" \
+            --header 'Content-Type: application/json' \
+            --data '{"channel":20,"name":"RAMI TV 20"}')"
+          if [ "$create_code" != "200" ] && [ "$create_code" != "409" ]; then
+            cat /tmp/create-channel.json
+            echo "Could not ensure channel 20 exists (HTTP $create_code)."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            --request POST "$base/admin/channel/20" \
+            --header "Authorization: Bearer $ADMIN_TOKEN" \
+            --header 'Content-Type: application/json' \
+            --data "$(python -c 'import json,sys; print(json.dumps({"action":"append","video":{"url":sys.argv[1],"type":"hls","duration":30,"title":"VID_20261108_095910"}}))' "$video_url")"
+
+      - name: Report catalog update prerequisite
+        if: ${{ secrets.ADMIN_TOKEN == '' }}
+        run: echo "Worker deployed and playback route verified. Channel 20 catalog append was skipped because the ADMIN_TOKEN repository secret is not configured."
