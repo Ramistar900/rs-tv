@@ -166,7 +166,11 @@ internal object RamiTvCloudCatalog {
                 throw IllegalStateException(result?.optString("error")?.takeIf { it.isNotBlank() }
                     ?: "Worker HTTP $status")
             }
-            return "تمت إضافة الفيديو إلى RAMİ TV $channelId"
+            return if (result.optBoolean("alreadyExists")) {
+                "هذا الفيديو موجود مسبقاً في RAMİ TV $channelId؛ لم تتم إضافة نسخة مكررة"
+            } else {
+                "تمت إضافة الفيديو إلى RAMİ TV $channelId"
+            }
         } finally {
             connection.disconnect()
         }
