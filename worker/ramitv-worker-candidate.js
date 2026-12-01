@@ -257,6 +257,48 @@ async function adminRoute(request, env, url, parts) {
   }
   return json({ success: false, error: "مسار الإدارة غير موجود" }, 404);
 }
+async function vcdnStablePlayback(env, videoId) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(videoId)) {
+    return json({ success: false, error: "Invalid VCDN video ID" }, 400);
+  }
+  let response;
+  try {
+    response = await fetch("https://embed.vcdn.me/api/bff/player-config/" + encodeURIComponent(videoId), {
+      headers: { "Accept": "application/json" },
+      cf: { cacheTtl: 0, cacheEverything: false }
+    });
+  } catch (_) {
+    return json({ success: false, error: "Unable to reach VCDN playback configuration" }, 502);
+  }
+  let config;
+  try { config = await response.json(); } catch (_) {
+    return json({ success: false, error: "VCDN returned an invalid playback configuration", upstreamStatus: response.status }, 502);
+  }
+  if (!response.ok) {
+    return json({ success: false, error: "VCDN could not create a playback session", upstreamStatus: response.status }, response.status === 404 ? 404 : 502);
+  }
+  const streamUrl = config.streamUrl || config.playbackUrl ||
+    (Array.isArray(config.playbackSources) ? config.playbackSources.find(item => item && item.status === "ready" && item.streamUrl)?.streamUrl : null);
+  let parsed;
+  try { parsed = new URL(streamUrl); } catch (_) {
+    return json({ success: false, error: "VCDN did not return a valid stream URL" }, 502);
+  }
+  if (parsed.protocol !== "https:" || parsed.hostname !== "cdn.vcdn.me" ||
+      !parsed.pathname.startsWith("/stream/" + videoId + "/providers/") ||
+      !/\.m3u8$/i.test(parsed.pathname)) {
+    return json({ success: false, error: "VCDN returned an unexpected stream URL" }, 502);
+  }
+  return new Response(null, {
+    status: 302,
+    headers: {
+      "location": parsed.toString(),
+      "cache-control": "no-store, no-cache, must-revalidate",
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET,OPTIONS"
+    }
+  });
+}
+
 async function vcdnVideoLookup(env, videoId) {
   if (!env.VCDN_API_KEY) {
     return json({ success: false, error: "VCDN_API_KEY secret is not configured" }, 503);
@@ -473,6 +515,10 @@ async function vcdnVideoLookup(env, videoId) {
 async function handleRequest(request, env) {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders() });
+  const stableVcdnMatch = url.pathname.match(/^\/vcdn\/play\/([^/]+)$/);
+  if (stableVcdnMatch && request.method === "GET") {
+    return vcdnStablePlayback(env, decodeURIComponent(stableVcdnMatch[1]));
+  }
   const vcdnMatch = url.pathname.match(/^\/vcdn\/video\/([^/]+)$/);
   if (vcdnMatch && request.method === "GET") {
     return vcdnVideoLookup(env, decodeURIComponent(vcdnMatch[1]));
