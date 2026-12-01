@@ -1,0 +1,572 @@
+/**
+ * RAMI TV Worker candidate.
+ * Deploy only after isolated tests and explicit approval.
+ * Secrets expected at runtime: ADMIN_TOKEN, GITHUB_TOKEN.
+ * The existing Gist is read-only during tests; writes happen only on authenticated
+ * /admin routes when this candidate is deliberately deployed.
+ */
+const GIST_ID = "061b27eb6e7edb76a637021ae66e600e";
+const GIST_FILE = "tv.json";
+const GIST_RAW = "https://gist.githubusercontent.com/Ramistar900/" + GIST_ID + "/raw/tv.json";
+const GIST_API = "https://api.github.com/gists/" + GIST_ID;
+const MAX_BODY_BYTES = 64 * 1024;
+const MAX_VIDEOS_PER_CHANNEL = 500;
+const CHANNEL_MIN = 1;
+const CHANNEL_MAX = 20;
+const CACHE_TTL_SECONDS = 60;
+
+function json(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      ...corsHeaders(),
+      ...extraHeaders
+    }
+  });
+}
+function corsHeaders() {
+  return {
+    "access-control-allow-origin": "*",
+    "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
+    "access-control-allow-headers": "Authorization,Content-Type,Accept",
+    "access-control-max-age": "86400"
+  };
+}
+function channelId(value) {
+  if (!/^(?:[1-9]|1\d|20)$/.test(String(value))) return null;
+  return String(value);
+}
+function safeVideo(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("بيانات الفيديو غير صالحة");
+  const url = String(value.url || "").trim();
+  let parsed;
+  try { parsed = new URL(url); } catch { throw new Error("رابط الفيديو غير صالح"); }
+  const host = parsed.hostname.toLowerCase();
+  const archiveUrl = host === "archive.org" || host.endsWith(".archive.org");
+  const stableVcdnHosts = new Set([
+    "rami-tv-worker-test-20261129.taimd359.workers.dev",
+    "ramitv.taimd359.workers.dev"
+  ]);
+  const vcdnMatch = parsed.pathname.match(/^\/vcdn\/play\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+  const stableVcdnUrl = stableVcdnHosts.has(host) && Boolean(vcdnMatch) && !parsed.search && !parsed.hash;
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port ||
+      !(archiveUrl || stableVcdnUrl)) {
+    throw new Error("يجب استخدام رابط HTTPS مباشر من Archive.org أو رابط VCDN الثابت المعتمد");
+  }
+  const duration = Number(value.duration);
+  if (!Number.isFinite(duration) || duration <= 0 || duration > 7 * 24 * 60 * 60) throw new Error("مدة الفيديو غير صالحة");
+  const inferred = stableVcdnUrl || parsed.pathname.toLowerCase().endsWith(".m3u8") ? "hls" : "mp4";
+  const type = String(value.type || inferred).toLowerCase();
+  if (type !== "mp4" && type !== "hls") throw new Error("نوع الفيديو يجب أن يكون mp4 أو hls");
+  return {
+    url,
+    type,
+    duration,
+    ...(value.title ? { title: String(value.title).slice(0, 160) } : {})
+  };
+}
+function normalizeCatalog(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("صيغة كتالوج القنوات غير صالحة");
+  const out = {};
+  for (let n = CHANNEL_MIN; n <= CHANNEL_MAX; n++) {
+    const id = String(n);
+    const raw = input[id];
+    if (raw === undefined) continue;
+    const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.videos) ? raw.videos : null);
+    if (!list) throw new Error("قائمة فيديوهات القناة " + id + " غير صالحة");
+    if (list.length > MAX_VIDEOS_PER_CHANNEL) throw new Error("عدد فيديوهات القناة " + id + " تجاوز الحد");
+    out[id] = list.map(safeVideo);
+  }
+  if (input._meta && typeof input._meta === "object" && !Array.isArray(input._meta)) {
+    out._meta = {};
+    for (let n = CHANNEL_MIN; n <= CHANNEL_MAX; n++) {
+      const id = String(n), meta = input._meta[id];
+      if (!meta || typeof meta !== "object" || Array.isArray(meta)) continue;
+      out._meta[id] = {
+        name: String(meta.name || ("RAMI TV " + id)).slice(0, 80),
+        logoUrl: meta.logoUrl ? String(meta.logoUrl).slice(0, 2048) : null,
+        enabled: meta.enabled !== false
+      };
+    }
+  }
+  return out;
+}
+async function fetchCatalog(env) {
+  const cacheKey = new Request(GIST_RAW, { method: "GET" });
+  const cache = globalThis.caches?.default;
+  if (cache) {
+    const cached = await cache.match(cacheKey);
+    if (cached) return normalizeCatalog(await cached.json());
+  }
+  const response = await fetch(GIST_RAW, {
+    headers: { "accept": "application/json" },
+    cf: { cacheTtl: CACHE_TTL_SECONDS, cacheEverything: true }
+  });
+  if (!response.ok) throw new Error("تعذر قراءة كتالوج القنوات (" + response.status + ")");
+  const raw = await response.json();
+  if (cache) {
+    const cacheResponse = new Response(JSON.stringify(raw), {
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=" + CACHE_TTL_SECONDS }
+    });
+    await cache.put(cacheKey, cacheResponse);
+  }
+  return normalizeCatalog(raw);
+}
+function channelMeta(catalog, id) {
+  return catalog._meta?.[id] || { name: "RAMI TV " + id, logoUrl: null, enabled: true };
+}
+function summarize(catalog) {
+  const channels = [];
+  const invalidChannels = [];
+  for (let n = 1; n <= 20; n++) {
+    const id = String(n);
+    if (!catalog[id]) continue;
+    const videos = catalog[id];
+    if (!videos.length) continue;
+    const meta = channelMeta(catalog, id);
+    if (!meta.enabled) continue;
+    channels.push({
+      channel: id,
+      name: meta.name,
+      logoUrl: meta.logoUrl,
+      videoCount: videos.length,
+      totalDuration: videos.reduce((sum, item) => sum + item.duration, 0)
+    });
+  }
+  return { channels, invalidChannels };
+}
+function playback(catalog, id, nowMs = Date.now()) {
+  const videos = catalog[id] || [];
+  if (!videos.length) return null;
+  const totalDuration = videos.reduce((sum, item) => sum + item.duration, 0);
+  const syncEpochSeconds = nowMs / 1000;
+  const playlistOffsetSeconds = totalDuration > 0 ? (syncEpochSeconds % totalDuration) : 0;
+  let remaining = playlistOffsetSeconds;
+  let itemIndex = 0;
+  while (itemIndex < videos.length - 1 && remaining >= videos[itemIndex].duration) {
+    remaining -= videos[itemIndex].duration;
+    itemIndex++;
+  }
+  const offsetSeconds = remaining;
+  const nextItemIndex = (itemIndex + 1) % videos.length;
+  return {
+    success: true,
+    channel: id,
+    type: videos[itemIndex].type,
+    url: videos[itemIndex].url,
+    playbackUrl: videos[itemIndex].url,
+    itemIndex,
+    offsetSeconds,
+    duration: videos[itemIndex].duration,
+    title: videos[itemIndex].title || ("RAMI TV " + id),
+    videos,
+    playbackItems: videos,
+    playlistOffsetSeconds,
+    totalDuration,
+    serverTimeMs: nowMs,
+    syncEpochSeconds,
+    nextItemIndex,
+    nextItem: videos[nextItemIndex],
+    videoCount: videos.length
+  };
+}
+async function writeCatalog(env, catalog) {
+  if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN غير مضبوط في Worker");
+  const response = await fetch(GIST_API, {
+    method: "PATCH",
+    headers: {
+      "authorization": "Bearer " + env.GITHUB_TOKEN,
+      "accept": "application/vnd.github+json",
+      "content-type": "application/json",
+      "user-agent": "RAMI-TV-Worker"
+    },
+    body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(catalog, null, 2) } } })
+  });
+  if (!response.ok) throw new Error("تعذر حفظ الكتالوج (" + response.status + ")");
+  const cache = globalThis.caches?.default;
+  if (cache) await cache.delete(new Request(GIST_RAW, { method: "GET" }));
+}
+async function readBody(request) {
+  const text = await request.text();
+  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) throw new Error("حجم الطلب كبير جداً");
+  try { return JSON.parse(text || "{}"); } catch { throw new Error("JSON غير صالح"); }
+}
+function authorized(request, env) {
+  const header = request.headers.get("authorization") || "";
+  return Boolean(env.ADMIN_TOKEN) && header === "Bearer " + env.ADMIN_TOKEN;
+}
+async function adminRoute(request, env, url, parts) {
+  if (!authorized(request, env)) return json({ success: false, error: "Unauthorized" }, 401);
+  const body = await readBody(request);
+  const catalog = await fetchCatalog(env);
+  const method = request.method;
+  // POST /admin/channels { channel, name? }
+  if (parts.length === 2 && parts[1] === "channels" && method === "POST") {
+    const id = channelId(body.channel);
+    if (!id) return json({ success: false, error: "رقم القناة يجب أن يكون من 1 إلى 20" }, 400);
+    if (catalog[id]) return json({ success: false, error: "القناة موجودة بالفعل" }, 409);
+    catalog[id] = [];
+    catalog._meta ||= {};
+    catalog._meta[id] = { name: String(body.name || ("RAMI TV " + id)).slice(0, 80), logoUrl: null, enabled: true };
+    await writeCatalog(env, catalog);
+    return json({ success: true, channel: id });
+  }
+  const id = channelId(parts[2]);
+  if (!id) return json({ success: false, error: "رقم القناة يجب أن يكون من 1 إلى 20" }, 400);
+  if (method === "DELETE" && parts.length === 3) {
+    if (!catalog[id]) return json({ success: false, error: "القناة غير موجودة" }, 404);
+    delete catalog[id];
+    if (catalog._meta) delete catalog._meta[id];
+    await writeCatalog(env, catalog);
+    return json({ success: true, channel: id, deleted: true });
+  }
+  if (method === "PATCH" && parts.length === 3) {
+    if (!catalog[id]) return json({ success: false, error: "القناة غير موجودة" }, 404);
+    catalog._meta ||= {};
+    const old = channelMeta(catalog, id);
+    catalog._meta[id] = {
+      name: body.name === undefined ? old.name : String(body.name).trim().slice(0, 80),
+      logoUrl: body.logoUrl === undefined ? old.logoUrl : (body.logoUrl ? String(body.logoUrl).slice(0, 2048) : null),
+      enabled: body.enabled === undefined ? old.enabled : Boolean(body.enabled)
+    };
+    await writeCatalog(env, catalog);
+    return json({ success: true, channel: id, metadata: catalog._meta[id] });
+  }
+  if (!catalog[id]) return json({ success: false, error: "القناة غير موجودة" }, 404);
+  const videos = catalog[id];
+  const videoIndex = parts.length >= 5 && parts[3] === "videos" ? Number(parts[4]) : null;
+  if (method === "POST" && parts.length === 3) {
+    // Backward-compatible contract used by current Android client.
+    if (body.action !== "append" || !body.video) return json({ success: false, error: "إجراء الإدارة غير مدعوم" }, 400);
+    if (videos.length >= MAX_VIDEOS_PER_CHANNEL) return json({ success: false, error: "وصلت القناة إلى الحد الأقصى للفيديوهات" }, 400);
+    videos.push(safeVideo(body.video));
+    await writeCatalog(env, catalog);
+    return json({ success: true, channel: id, videoCount: videos.length });
+  }
+  if (method === "POST" && parts.length === 4 && parts[3] === "videos") {
+    if (videos.length >= MAX_VIDEOS_PER_CHANNEL) return json({ success: false, error: "وصلت القناة إلى الحد الأقصى للفيديوهات" }, 400);
+    videos.push(safeVideo(body.video || body));
+    await writeCatalog(env, catalog);
+    return json({ success: true, channel: id, videoIndex: videos.length - 1, videoCount: videos.length });
+  }
+  if (videoIndex !== null && Number.isInteger(videoIndex) && videoIndex >= 0 && videoIndex < videos.length) {
+    if (method === "PATCH") {
+      videos[videoIndex] = safeVideo({ ...videos[videoIndex], ...body });
+      await writeCatalog(env, catalog);
+      return json({ success: true, channel: id, videoIndex });
+    }
+    if (method === "DELETE") {
+      videos.splice(videoIndex, 1);
+      await writeCatalog(env, catalog);
+      return json({ success: true, channel: id, videoIndex, videoCount: videos.length });
+    }
+  }
+  return json({ success: false, error: "مسار الإدارة غير موجود" }, 404);
+}
+async function vcdnStablePlayback(env, videoId) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(videoId)) {
+    return json({ success: false, error: "Invalid VCDN video ID" }, 400);
+  }
+  let response;
+  try {
+    response = await fetch("https://embed.vcdn.me/api/bff/player-config/" + encodeURIComponent(videoId), {
+      headers: { "Accept": "application/json" },
+      cf: { cacheTtl: 0, cacheEverything: false }
+    });
+  } catch (_) {
+    return json({ success: false, error: "Unable to reach VCDN playback configuration" }, 502);
+  }
+  let config;
+  try { config = await response.json(); } catch (_) {
+    return json({ success: false, error: "VCDN returned an invalid playback configuration", upstreamStatus: response.status }, 502);
+  }
+  if (!response.ok) {
+    return json({ success: false, error: "VCDN could not create a playback session", upstreamStatus: response.status }, response.status === 404 ? 404 : 502);
+  }
+  const streamUrl = config.streamUrl || config.playbackUrl ||
+    (Array.isArray(config.playbackSources) ? config.playbackSources.find(item => item && item.status === "ready" && item.streamUrl)?.streamUrl : null);
+  let parsed;
+  try { parsed = new URL(streamUrl); } catch (_) {
+    return json({ success: false, error: "VCDN did not return a valid stream URL" }, 502);
+  }
+  if (parsed.protocol !== "https:" || parsed.hostname !== "cdn.vcdn.me" ||
+      !parsed.pathname.startsWith("/stream/" + videoId + "/providers/") ||
+      !/\.m3u8$/i.test(parsed.pathname)) {
+    return json({ success: false, error: "VCDN returned an unexpected stream URL" }, 502);
+  }
+  return new Response(null, {
+    status: 302,
+    headers: {
+      "location": parsed.toString(),
+      "cache-control": "no-store, no-cache, must-revalidate",
+      "access-control-allow-origin": "*",
+      "access-control-allow-methods": "GET,OPTIONS"
+    }
+  });
+}
+
+async function vcdnVideoLookup(env, videoId) {
+  if (!env.VCDN_API_KEY) {
+    return json({ success: false, error: "VCDN_API_KEY secret is not configured" }, 503);
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(videoId)) {
+    return json({ success: false, error: "Invalid VCDN video ID" }, 400);
+  }
+
+  let upstream;
+  try {
+    upstream = await fetch("https://cdn.vcdn.me/api/v1/videos/" + encodeURIComponent(videoId), {
+      method: "GET",
+      headers: {
+        "X-API-Key": env.VCDN_API_KEY,
+        "Accept": "application/json"
+      }
+    });
+  } catch (_) {
+    return json({ success: false, error: "Unable to reach VCDN API" }, 502);
+  }
+
+  let payload;
+  try {
+    payload = await upstream.json();
+  } catch (_) {
+    return json({ success: false, error: "VCDN returned a non-JSON response", upstreamStatus: upstream.status }, 502);
+  }
+
+  if (!upstream.ok) {
+    return json({
+      success: false,
+      error: "VCDN API rejected the video lookup",
+      upstreamStatus: upstream.status,
+      upstreamMessage: typeof payload.message === "string" ? payload.message.slice(0, 240) : null
+    }, upstream.status === 404 ? 404 : 502);
+  }
+
+  const data = payload && typeof payload.data === "object" && payload.data ? payload.data : payload;
+  const playback = data && typeof data.playback === "object" && data.playback ? data.playback : {};
+  const sources = data.playback_sources ?? payload.playback_sources ?? null;
+  const candidates = [
+    data.playback_url, data.playbackUrl, data.legacy_playback_url,
+    playback.hls, playback.url, playback.m3u8,
+    payload.playback_url, payload.playbackUrl, payload.legacy_playback_url
+  ];
+  const collectUrls = (value, depth = 0) => {
+    if (depth > 5 || value == null) return [];
+    if (typeof value === "string") return /^https:\/\//i.test(value) ? [value] : [];
+    if (Array.isArray(value)) return value.flatMap(item => collectUrls(item, depth + 1));
+    if (typeof value === "object") return Object.entries(value).flatMap(([key, item]) =>
+      /url|hls|m3u8|playback|source|manifest/i.test(key) ? collectUrls(item, depth + 1) : []);
+    return [];
+  };
+  candidates.push(...collectUrls(sources));
+  const uniqueCandidates = [...new Set(candidates.filter(value => typeof value === "string" && /^https:\/\//i.test(value)))];
+  const legacyPlaybackUrl = typeof data.legacy_playback_url === "string" && /^https:\/\//i.test(data.legacy_playback_url)
+    ? data.legacy_playback_url : null;
+  const playbackUrl = uniqueCandidates.find(value => /\.m3u8(?:[?#]|$)/i.test(value)) ||
+    uniqueCandidates.find(value => /stream|playback|manifest/i.test(value)) ||
+    legacyPlaybackUrl || null;
+  const embedUrl = data.embed_url || data.embedUrl || payload.embed_url || payload.embedUrl || null;
+
+  if (!playbackUrl) {
+    return json({
+      success: false,
+      error: "VCDN video is ready but no direct HLS URL was found in its playback fields",
+      upstreamStatus: upstream.status,
+      videoStatus: data.status || payload.status || null,
+      playbackSourcesType: Array.isArray(sources) ? "array" : typeof sources,
+      playbackSourcesKeys: sources && typeof sources === "object" ? Object.keys(sources).slice(0, 20) : [],
+      legacyPlaybackUrlPresent: Boolean(data.legacy_playback_url),
+      ingestHlsPreviewAvailable: Boolean(data.ingest_hls_preview_available),
+      responseKeys: Object.keys(data || {}).slice(0, 30)
+    }, 422);
+  }
+
+  let embedInspection = null;
+  if (typeof embedUrl === "string" && /^https:\/\/embed\.vcdn\.me\//i.test(embedUrl)) {
+    try {
+      const pageResponse = await fetch(embedUrl, { headers: { "Accept": "text/html" } });
+      const html = await pageResponse.text();
+      const scriptPaths = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)]
+        .map(match => new URL(match[1], embedUrl).toString()).slice(0, 8);
+      const htmlMedia = [...html.matchAll(/(?:src|href)=["']([^"']+\.(?:m3u8|mp4|mpd)(?:\?[^"']*)?)["']/gi)]
+        .map(match => new URL(match[1], embedUrl).toString()).slice(0, 20);
+      const bffPaths = {
+        config: "/api/bff/player-config/" + encodeURIComponent(videoId),
+        playback: "/api/bff/playback/" + encodeURIComponent(videoId)
+      };
+      const bffResults = {};
+      for (const [name, path] of Object.entries(bffPaths)) {
+        try {
+          const response = await fetch(new URL(path, "https://embed.vcdn.me").toString(), {
+            headers: { "Accept": "application/json, */*" }
+          });
+          const bodyText = await response.text();
+          let body = null;
+          try { body = JSON.parse(bodyText); } catch (_) {}
+          bffResults[name] = { status: response.status, contentType: response.headers.get("content-type"), body: body ?? bodyText.slice(0, 6000) };
+        } catch (error) {
+          bffResults[name] = { error: String(error && error.message || error).slice(0, 240) };
+        }
+      }
+      const htmlContextTerms = ["playbackPath", "configUrl", "videoRef", "playback", "manifest", "__next_f.push"];
+      const htmlContexts = [];
+      for (const term of htmlContextTerms) {
+        let at = -1;
+        let count = 0;
+        while ((at = html.indexOf(term, at + 1)) >= 0 && count++ < 5) {
+          htmlContexts.push({ term, text: html.slice(Math.max(0, at - 350), Math.min(html.length, at + 900)) });
+        }
+      }
+      const inlineScripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)]
+        .map(match => match[1]).filter(value => value && value.length > 0).map(value => value.slice(0, 120000));
+      const inlinePlaybackRefs = [];
+      for (const script of inlineScripts) {
+        for (const value of script.split(/["']/)) {
+          if (value.startsWith("/") || value.includes("playback") || value.includes("manifest") || value.includes("configUrl")) {
+            inlinePlaybackRefs.push(value.slice(0, 260));
+          }
+        }
+      }
+      const scriptFindings = [];
+      for (const scriptUrl of scriptPaths.slice(0, 8)) {
+        try {
+          const scriptResponse = await fetch(scriptUrl);
+          const scriptText = (await scriptResponse.text()).slice(0, 800000);
+          const urls = [...new Set((scriptText.match(/https?:\\?\/\\?\/[^"'\\s<>]+/g) || [])
+            .map(value => value.replace(/\\\//g, "/").replace(/[),;]+$/, ""))
+            .filter(value => /vcdn|m3u8|mp4|manifest|playback|stream/i.test(value)))].slice(0, 20);
+          const mediaRefs = [...new Set((scriptText.match(/[^"'\\s<>]{0,120}(?:m3u8|mp4|masterUrl|playbackUrl|manifest)[^"'\\s<>]{0,180}/gi) || []))].slice(0, 20);
+          const contextTerms = ["Could not load playback manifest", "playbackPath", "playbackPath:", "playbackPath=", "videoRef", "fetch(", "XMLHttpRequest", "manifestUrl", "playback_sources", "masterUrl", "sourceUrl"];
+          const contexts = [];
+          for (const term of contextTerms) {
+            let at = -1;
+            let count = 0;
+            while ((at = scriptText.indexOf(term, at + 1)) >= 0 && count++ < 3) {
+              contexts.push({ term, text: scriptText.slice(Math.max(0, at - 260), Math.min(scriptText.length, at + 520)) });
+            }
+          }
+          const routeRefs = [...new Set(scriptText.split(/["']/).filter(value => value.startsWith("/") || value.startsWith("http") || value.includes("manifest") || value.includes("playback") || value.includes("stream") || value.includes("api/")).map(value => value.slice(0, 260)))].slice(0, 50);
+          const playbackPathContexts = [];
+          let playbackAt = -1;
+          while ((playbackAt = scriptText.indexOf("playbackPath", playbackAt + 1)) >= 0 && playbackPathContexts.length < 12) {
+            playbackPathContexts.push(scriptText.slice(Math.max(0, playbackAt - 900), Math.min(scriptText.length, playbackAt + 1500)));
+          }
+          if (urls.length || mediaRefs.length || contexts.length || routeRefs.length) scriptFindings.push({ scriptUrl, status: scriptResponse.status, urls, mediaRefs, contexts: contexts.slice(0, 18), playbackPathContexts, routeRefs });
+        } catch (error) {
+          scriptFindings.push({ scriptUrl, error: String(error && error.message || error).slice(0, 160) });
+        }
+      }
+      embedInspection = {
+        status: pageResponse.status,
+        contentType: pageResponse.headers.get("content-type"),
+        htmlLength: html.length,
+        title: (() => {
+          const start = html.toLowerCase().indexOf("<title");
+          if (start < 0) return null;
+          const openEnd = html.indexOf(">", start);
+          const close = html.toLowerCase().indexOf("</title>", openEnd + 1);
+          return openEnd >= 0 && close > openEnd
+            ? html.slice(openEnd + 1, close).replace(/<[^>]+>/g, "").slice(0, 160)
+            : null;
+        })(),
+        scriptPaths,
+        htmlMedia,
+        bffResults,
+        htmlContexts,
+        inlinePlaybackRefs: [...new Set(inlinePlaybackRefs)].slice(0, 60),
+        scriptFindings
+      };
+    } catch (error) {
+      embedInspection = { error: String(error && error.message || error).slice(0, 240) };
+    }
+  }
+
+  let playbackProbe = null;
+  try {
+    const probeResponse = await fetch(playbackUrl, {
+      method: "GET",
+      headers: { "Range": "bytes=0-1023" }
+    });
+    playbackProbe = {
+      status: probeResponse.status,
+      ok: probeResponse.ok,
+      contentType: probeResponse.headers.get("content-type"),
+      contentLength: probeResponse.headers.get("content-length"),
+      acceptRanges: probeResponse.headers.get("accept-ranges"),
+      contentRange: probeResponse.headers.get("content-range"),
+      finalUrl: probeResponse.url || playbackUrl
+    };
+    if (probeResponse.body) await probeResponse.body.cancel();
+  } catch (error) {
+    playbackProbe = { error: String(error && error.message || error).slice(0, 240) };
+  }
+
+  return json({
+    success: true,
+    videoId,
+    videoStatus: data.status || payload.status || null,
+    playbackUrl,
+    embedUrl,
+    diagnostic: {
+      playbackSources: sources,
+      legacyPlaybackUrl: data.legacy_playback_url || null,
+      playbackReady: data.playback_ready ?? null,
+      ingestHlsPreviewAvailable: data.ingest_hls_preview_available ?? null,
+      playbackProbe,
+      embedInspection
+    }
+  });
+}
+
+async function handleRequest(request, env) {
+  const url = new URL(request.url);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders() });
+  const stableVcdnMatch = url.pathname.match(/^\/vcdn\/play\/([^/]+)$/);
+  if (stableVcdnMatch && request.method === "GET") {
+    return vcdnStablePlayback(env, decodeURIComponent(stableVcdnMatch[1]));
+  }
+  const vcdnMatch = url.pathname.match(/^\/vcdn\/video\/([^/]+)$/);
+  if (vcdnMatch && request.method === "GET") {
+    return vcdnVideoLookup(env, decodeURIComponent(vcdnMatch[1]));
+  }
+  if (url.pathname === "/health" && request.method === "GET") {
+    return json({ success: true, service: "RAMI TV Worker", status: "running", serverTimeMs: Date.now() });
+  }
+  if (url.pathname === "/api/channels" && request.method === "GET") {
+    try {
+      const catalog = await fetchCatalog(env);
+      const result = summarize(catalog);
+      return json({ success: true, ...result, channelCount: result.channels.length, serverTimeMs: Date.now() }, 200, {
+        "cache-control": "public, max-age=" + CACHE_TTL_SECONDS
+      });
+    } catch (error) {
+      return json({ success: false, error: error.message || "Catalog unavailable" }, 502);
+    }
+  }
+  const playbackMatch = url.pathname.match(/^\/api\/channel\/([^/]+)$/);
+  if (playbackMatch && request.method === "GET") {
+    const id = channelId(playbackMatch[1]);
+    if (!id) return json({ success: false, error: "Invalid channel" }, 400);
+    try {
+      const catalog = await fetchCatalog(env);
+      if (!catalog[id] || !catalog[id].length || !channelMeta(catalog, id).enabled) {
+        return json({ success: false, error: "Channel unavailable" }, 404);
+      }
+      return json(playback(catalog, id));
+    } catch (error) {
+      return json({ success: false, error: error.message || "Playback unavailable" }, 502);
+    }
+  }
+  if (url.pathname.startsWith("/admin/")) {
+    try {
+      return await adminRoute(request, env, url, url.pathname.split("/").filter(Boolean));
+    } catch (error) {
+      return json({ success: false, error: error.message || "Admin operation failed" }, 400);
+    }
+  }
+  return json({ success: false, error: "Not Found" }, 404);
+}
+export default { fetch: handleRequest };
+export { handleRequest, normalizeCatalog, summarize, playback, safeVideo };
