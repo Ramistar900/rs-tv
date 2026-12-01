@@ -69,27 +69,26 @@ function safeVideo(value) {
 }
 function normalizeCatalog(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("صيغة كتالوج القنوات غير صالحة");
-  const out = {};
+  // Preserve unrelated catalog fields so an admin write cannot erase legacy metadata.
+  const out = JSON.parse(JSON.stringify(input));
+  out._meta = input._meta && typeof input._meta === "object" && !Array.isArray(input._meta)
+    ? { ...input._meta }
+    : {};
   for (let n = CHANNEL_MIN; n <= CHANNEL_MAX; n++) {
     const id = String(n);
     const raw = input[id];
-    if (raw === undefined) continue;
-    const list = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.videos) ? raw.videos : null);
+    const list = raw === undefined ? [] :
+      (Array.isArray(raw) ? raw : (raw && Array.isArray(raw.videos) ? raw.videos : null));
     if (!list) throw new Error("قائمة فيديوهات القناة " + id + " غير صالحة");
     if (list.length > MAX_VIDEOS_PER_CHANNEL) throw new Error("عدد فيديوهات القناة " + id + " تجاوز الحد");
     out[id] = list.map(safeVideo);
-  }
-  if (input._meta && typeof input._meta === "object" && !Array.isArray(input._meta)) {
-    out._meta = {};
-    for (let n = CHANNEL_MIN; n <= CHANNEL_MAX; n++) {
-      const id = String(n), meta = input._meta[id];
-      if (!meta || typeof meta !== "object" || Array.isArray(meta)) continue;
-      out._meta[id] = {
-        name: String(meta.name || ("RAMI TV " + id)).slice(0, 80),
-        logoUrl: meta.logoUrl ? String(meta.logoUrl).slice(0, 2048) : null,
-        enabled: meta.enabled !== false
-      };
-    }
+    const meta = out._meta[id];
+    out._meta[id] = {
+      ...(meta && typeof meta === "object" && !Array.isArray(meta) ? meta : {}),
+      name: String(meta?.name || ("RAMI TV " + id)).slice(0, 80),
+      logoUrl: meta?.logoUrl ? String(meta.logoUrl).slice(0, 2048) : null,
+      enabled: meta?.enabled !== false
+    };
   }
   return out;
 }
@@ -202,6 +201,37 @@ async function adminRoute(request, env, url, parts) {
   const body = await readBody(request);
   const catalog = await fetchCatalog(env);
   const method = request.method;
+  // GET /admin/catalog returns all 20 provisioned slots, including empty channels.
+  if (parts.length === 2 && parts[1] === "catalog" && method === "GET") {
+    const channels = [];
+    for (let n = CHANNEL_MIN; n <= CHANNEL_MAX; n++) {
+      const id = String(n), meta = channelMeta(catalog, id);
+      channels.push({
+        channel: id,
+        name: meta.name,
+        logoUrl: meta.logoUrl,
+        enabled: meta.enabled !== false,
+        videoCount: catalog[id].length,
+        ready: true
+      });
+    }
+    return json({ success: true, channelCount: channels.length, channels });
+  }
+  // POST /admin/catalog/initialize provisions channels 1..20 without replacing existing videos.
+  if (parts.length === 3 && parts[1] === "catalog" && parts[2] === "initialize" && method === "POST") {
+    await writeCatalog(env, catalog);
+    return json({
+      success: true,
+      initialized: true,
+      channelCount: CHANNEL_MAX,
+      preservedExistingContent: true,
+      channels: Array.from({ length: CHANNEL_MAX }, (_, index) => {
+        const id = String(index + 1);
+        const meta = channelMeta(catalog, id);
+        return { channel: id, name: meta.name, enabled: meta.enabled !== false, videoCount: catalog[id].length, ready: true };
+      })
+    });
+  }
   // POST /admin/channels { channel, name? }
   if (parts.length === 2 && parts[1] === "channels" && method === "POST") {
     const id = channelId(body.channel);
