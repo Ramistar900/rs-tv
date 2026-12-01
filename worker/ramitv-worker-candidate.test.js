@@ -139,7 +139,7 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     new Request("https://worker.test" + path, {
       method,
       headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
-      body: method === "DELETE" ? undefined : JSON.stringify(body)
+      body: method === "GET" || method === "HEAD" || method === "DELETE" ? undefined : JSON.stringify(body)
     }),
     env
   );
