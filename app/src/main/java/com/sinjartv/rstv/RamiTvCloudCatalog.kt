@@ -29,6 +29,23 @@ internal object RamiTvCloudCatalog {
     private const val WORKER_BASE = "https://ramitv.taimd359.workers.dev"
     private const val MAX_RESPONSE_CHARS = 1_000_000
 
+    private fun isStableVcdnUri(uri: URI): Boolean {
+        val host = uri.host?.lowercase().orEmpty()
+        val stablePath = Regex(
+            "^/vcdn/play/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            RegexOption.IGNORE_CASE
+        ).matches(uri.path.orEmpty())
+        return host == "ramitv.taimd359.workers.dev" && stablePath &&
+            uri.rawQuery == null && uri.rawFragment == null && uri.port == -1
+    }
+
+    private fun isSupportedMediaUri(uri: URI): Boolean {
+        val host = uri.host?.lowercase().orEmpty()
+        val archiveUrl = host == "archive.org" || host.endsWith(".archive.org")
+        return uri.scheme.equals("https", true) && uri.userInfo == null &&
+            (archiveUrl || isStableVcdnUri(uri))
+    }
+
     fun loadChannels(): List<RSTVChannel> {
         val root = requestJson("$WORKER_BASE/api/channels")
         require(root.optBoolean("success")) { "RAMI TV catalog request failed" }
@@ -73,10 +90,7 @@ internal object RamiTvCloudCatalog {
                 val type = item.optString("type", "mp4").lowercase()
                 val uri = runCatching { URI(mediaUrl) }.getOrNull()
                     ?: throw IllegalArgumentException("Invalid RAMI TV media URL")
-                val host = uri.host?.lowercase().orEmpty()
-                require(uri.scheme.equals("https", true) &&
-                    (host == "archive.org" || host.endsWith(".archive.org")) &&
-                    uri.userInfo == null) { "Unsupported RAMI TV media host" }
+                require(isSupportedMediaUri(uri)) { "Unsupported RAMI TV media host" }
                 require(duration.isFinite() && duration > 0.0) { "Invalid RAMI TV video duration" }
                 require(type == "mp4" || type == "hls") { "Unsupported RAMI TV media type" }
                 add(RamiTvCloudVideo(mediaUrl, duration, type, item.optString("title")))
@@ -115,20 +129,11 @@ internal object RamiTvCloudCatalog {
         durationSeconds: Double
     ): String {
         require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
-        require(channelId.matches(Regex("\\d{1,6}"))) { "رقم القناة غير صالح" }
+        require(channelId.matches(Regex("(?:[1-9]|1\\d|20)"))) { "رقم القناة يجب أن يكون من 1 إلى 20" }
         val uri = runCatching { URI(mediaUrl) }.getOrNull()
             ?: throw IllegalArgumentException("رابط الفيديو غير صالح")
-        val host = uri.host?.lowercase().orEmpty()
-        val archiveUrl = host == "archive.org" || host.endsWith(".archive.org")
-        val vcdnHosts = setOf("ramitv.taimd359.workers.dev")
-        val vcdnStablePath = Regex(
-            "^/vcdn/play/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
-            RegexOption.IGNORE_CASE
-        ).matches(uri.path.orEmpty())
-        val stableVcdnUrl = host in vcdnHosts && vcdnStablePath &&
-            uri.rawQuery == null && uri.rawFragment == null && uri.port == -1
-        require(uri.scheme.equals("https", true) && uri.userInfo == null &&
-            (archiveUrl || stableVcdnUrl)) {
+        val stableVcdnUrl = isStableVcdnUri(uri)
+        require(isSupportedMediaUri(uri)) {
             "استخدم رابط MP4 أو M3U8 من Archive.org أو رابط VCDN الثابت المعتمد"
         }
         require(durationSeconds.isFinite() && durationSeconds > 0.0) {
