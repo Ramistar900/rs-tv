@@ -139,7 +139,13 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     env
   );
   try {
-    let response = await call("/admin/channel/1", "POST", {
+    let response = await call("/admin/channel/1", "GET");
+    assert.equal(response.status, 200);
+    let channelBody = await response.json();
+    assert.equal(channelBody.videoCount, 2);
+    assert.equal(channelBody.videos[0].url, sample["1"][0].url);
+
+    response = await call("/admin/channel/1", "POST", {
       action: "append",
       video: { url: "https://archive.org/download/demo/third.mp4", duration: 30, type: "mp4" }
     });
