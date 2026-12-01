@@ -343,7 +343,7 @@ async function vcdnVideoLookup(env, videoId) {
       const htmlMedia = [...html.matchAll(/(?:src|href)=["']([^"']+\.(?:m3u8|mp4|mpd)(?:\?[^"']*)?)["']/gi)]
         .map(match => new URL(match[1], embedUrl).toString()).slice(0, 20);
       const scriptFindings = [];
-      for (const scriptUrl of scriptPaths.slice(0, 6)) {
+      for (const scriptUrl of scriptPaths.slice(0, 8)) {
         try {
           const scriptResponse = await fetch(scriptUrl);
           const scriptText = (await scriptResponse.text()).slice(0, 800000);
