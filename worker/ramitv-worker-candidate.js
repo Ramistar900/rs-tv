@@ -49,7 +49,7 @@ function safeVideo(value) {
     "rami-tv-worker-test-20261129.taimd359.workers.dev",
     "ramitv.taimd359.workers.dev"
   ]);
-  const vcdnMatch = parsed.pathname.match(/^\\/vcdn\\/play\\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+  const vcdnMatch = parsed.pathname.match(/^\/vcdn\/play\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
   const stableVcdnUrl = stableVcdnHosts.has(host) && Boolean(vcdnMatch) && !parsed.search && !parsed.hash;
   if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port ||
       !(archiveUrl || stableVcdnUrl)) {
