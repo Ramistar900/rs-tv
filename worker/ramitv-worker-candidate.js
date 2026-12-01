@@ -246,11 +246,7 @@ async function adminRoute(request, env, url, parts) {
   const id = channelId(parts[2]);
   if (!id) return json({ success: false, error: "رقم القناة يجب أن يكون من 1 إلى 20" }, 400);
   if (method === "DELETE" && parts.length === 3) {
-    if (!catalog[id]) return json({ success: false, error: "القناة غير موجودة" }, 404);
-    delete catalog[id];
-    if (catalog._meta) delete catalog._meta[id];
-    await writeCatalog(env, catalog);
-    return json({ success: true, channel: id, deleted: true });
+    return json({ success: false, error: "خانة القناة ثابتة من 1 إلى 20؛ احذف الفيديوهات منفردة مع إبقاء الخانة جاهزة" }, 405);
   }
   if (method === "PATCH" && parts.length === 3) {
     if (!catalog[id]) return json({ success: false, error: "القناة غير موجودة" }, 404);
