@@ -204,11 +204,12 @@ function authorized(request, env) {
 }
 async function adminRoute(request, env, url, parts) {
   if (!authorized(request, env)) return json({ success: false, error: "Unauthorized" }, 401);
-  const body = await readBody(request);
-  const catalog = await fetchCatalog(env);
   const method = request.method;
-  // GET /admin/catalog returns all 20 provisioned slots, including empty channels.
+
+  // These catalog endpoints have no payload. Avoid parsing an empty POST body,
+  // which can be stripped by clients or intermediaries.
   if (parts.length === 2 && parts[1] === "catalog" && method === "GET") {
+    const catalog = await fetchCatalog(env);
     const channels = [];
     for (let n = CHANNEL_MIN; n <= CHANNEL_MAX; n++) {
       const id = String(n), meta = channelMeta(catalog, id);
@@ -223,8 +224,8 @@ async function adminRoute(request, env, url, parts) {
     }
     return json({ success: true, channelCount: channels.length, channels });
   }
-  // POST /admin/catalog/initialize provisions channels 1..20 without replacing existing videos.
   if (parts.length === 3 && parts[1] === "catalog" && parts[2] === "initialize" && method === "POST") {
+    const catalog = await fetchCatalog(env);
     await writeCatalog(env, catalog);
     return json({
       success: true,
@@ -238,6 +239,9 @@ async function adminRoute(request, env, url, parts) {
       })
     });
   }
+
+  const body = await readBody(request);
+  const catalog = await fetchCatalog(env);
   // POST /admin/channels { channel, name? }
   if (parts.length === 2 && parts[1] === "channels" && method === "POST") {
     const id = channelId(body.channel);
