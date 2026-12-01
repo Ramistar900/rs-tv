@@ -275,6 +275,40 @@ test("admin catalog initialization creates 20 ready slots and preserves all prio
   }
 });
 
+test("admin catalog initialization accepts a genuinely empty POST body", async () => {
+  const originalFetch = globalThis.fetch;
+  const existingVideo = { url: "https://archive.org/download/demo/kept.mp4", type: "mp4", duration: 90 };
+  let gist = { "1": [existingVideo] };
+  let writes = 0;
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      writes++;
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected test fetch: " + address);
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/admin/catalog/initialize", {
+      method: "POST",
+      headers: { authorization: "Bearer unit-test-admin-token" }
+    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.channelCount, 20);
+    assert.equal(body.preservedExistingContent, true);
+    assert.equal(gist["1"][0].url, existingVideo.url);
+    assert.equal(gist["20"].length, 0);
+    assert.equal(writes, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("admin catalog initialization refuses to write when Gist cannot be read", async () => {
   const originalFetch = globalThis.fetch;
   let writes = 0;
