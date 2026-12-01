@@ -333,6 +333,43 @@ async function vcdnVideoLookup(env, videoId) {
     }, 422);
   }
 
+  let embedInspection = null;
+  if (typeof embedUrl === "string" && /^https:\/\/embed\.vcdn\.me\//i.test(embedUrl)) {
+    try {
+      const pageResponse = await fetch(embedUrl, { headers: { "Accept": "text/html" } });
+      const html = await pageResponse.text();
+      const scriptPaths = [...html.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)]
+        .map(match => new URL(match[1], embedUrl).toString()).slice(0, 8);
+      const htmlMedia = [...html.matchAll(/(?:src|href)=["']([^"']+\.(?:m3u8|mp4|mpd)(?:\?[^"']*)?)["']/gi)]
+        .map(match => new URL(match[1], embedUrl).toString()).slice(0, 20);
+      const scriptFindings = [];
+      for (const scriptUrl of scriptPaths.slice(0, 6)) {
+        try {
+          const scriptResponse = await fetch(scriptUrl);
+          const scriptText = (await scriptResponse.text()).slice(0, 800000);
+          const urls = [...new Set((scriptText.match(/https?:\\?\/\\?\/[^"'\\s<>]+/g) || [])
+            .map(value => value.replace(/\\\//g, "/").replace(/[),;]+$/, ""))
+            .filter(value => /vcdn|m3u8|mp4|manifest|playback|stream/i.test(value)))].slice(0, 20);
+          const mediaRefs = [...new Set((scriptText.match(/[^"'\\s<>]{0,120}(?:m3u8|mp4|masterUrl|playbackUrl|manifest)[^"'\\s<>]{0,180}/gi) || []))].slice(0, 20);
+          if (urls.length || mediaRefs.length) scriptFindings.push({ scriptUrl, status: scriptResponse.status, urls, mediaRefs });
+        } catch (error) {
+          scriptFindings.push({ scriptUrl, error: String(error && error.message || error).slice(0, 160) });
+        }
+      }
+      embedInspection = {
+        status: pageResponse.status,
+        contentType: pageResponse.headers.get("content-type"),
+        htmlLength: html.length,
+        title: (html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i) || [])[1]?.replace(/<[^>]+>/g, "").slice(0, 160) || null,
+        scriptPaths,
+        htmlMedia,
+        scriptFindings
+      };
+    } catch (error) {
+      embedInspection = { error: String(error && error.message || error).slice(0, 240) };
+    }
+  }
+
   let playbackProbe = null;
   try {
     const probeResponse = await fetch(playbackUrl, {
@@ -364,7 +401,8 @@ async function vcdnVideoLookup(env, videoId) {
       legacyPlaybackUrl: data.legacy_playback_url || null,
       playbackReady: data.playback_ready ?? null,
       ingestHlsPreviewAvailable: data.ingest_hls_preview_available ?? null,
-      playbackProbe
+      playbackProbe,
+      embedInspection
     }
   });
 }
