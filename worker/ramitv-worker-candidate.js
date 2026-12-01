@@ -342,6 +342,24 @@ async function vcdnVideoLookup(env, videoId) {
         .map(match => new URL(match[1], embedUrl).toString()).slice(0, 8);
       const htmlMedia = [...html.matchAll(/(?:src|href)=["']([^"']+\.(?:m3u8|mp4|mpd)(?:\?[^"']*)?)["']/gi)]
         .map(match => new URL(match[1], embedUrl).toString()).slice(0, 20);
+      const bffPaths = {
+        config: "/api/bff/player-config/" + encodeURIComponent(videoId),
+        playback: "/api/bff/playback/" + encodeURIComponent(videoId)
+      };
+      const bffResults = {};
+      for (const [name, path] of Object.entries(bffPaths)) {
+        try {
+          const response = await fetch(new URL(path, "https://embed.vcdn.me").toString(), {
+            headers: { "Accept": "application/json, */*" }
+          });
+          const bodyText = await response.text();
+          let body = null;
+          try { body = JSON.parse(bodyText); } catch (_) {}
+          bffResults[name] = { status: response.status, contentType: response.headers.get("content-type"), body: body ?? bodyText.slice(0, 6000) };
+        } catch (error) {
+          bffResults[name] = { error: String(error && error.message || error).slice(0, 240) };
+        }
+      }
       const htmlContextTerms = ["playbackPath", "configUrl", "videoRef", "playback", "manifest", "__next_f.push"];
       const htmlContexts = [];
       for (const term of htmlContextTerms) {
@@ -405,6 +423,7 @@ async function vcdnVideoLookup(env, videoId) {
         })(),
         scriptPaths,
         htmlMedia,
+        bffResults,
         htmlContexts,
         inlinePlaybackRefs: [...new Set(inlinePlaybackRefs)].slice(0, 60),
         scriptFindings
