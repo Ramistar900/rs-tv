@@ -61,6 +61,7 @@ function safeVideo(value) {
   const type = String(value.type || inferred).toLowerCase();
   if (type !== "mp4" && type !== "hls") throw new Error("نوع الفيديو يجب أن يكون mp4 أو hls");
   return {
+    ...value,
     url,
     type,
     duration,
@@ -83,7 +84,11 @@ function normalizeCatalog(input) {
     if (list.length > MAX_VIDEOS_PER_CHANNEL) throw new Error("عدد فيديوهات القناة " + id + " تجاوز الحد");
     out[id] = list.map(safeVideo);
     const meta = out._meta[id];
+    const legacyChannelMeta = raw && typeof raw === "object" && !Array.isArray(raw)
+      ? Object.fromEntries(Object.entries(raw).filter(([key]) => key !== "videos"))
+      : {};
     out._meta[id] = {
+      ...legacyChannelMeta,
       ...(meta && typeof meta === "object" && !Array.isArray(meta) ? meta : {}),
       name: String(meta?.name || ("RAMI TV " + id)).slice(0, 80),
       logoUrl: meta?.logoUrl ? String(meta.logoUrl).slice(0, 2048) : null,
