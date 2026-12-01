@@ -48,6 +48,21 @@ test("rejects non-Archive hosts and unsupported protocols", () => {
   assert.throws(() => safeVideo({ url: "http://archive.org/file.mp4", duration: 10 }));
 });
 
+test("accepts both direct Archive MP4/HLS links and the stable VCDN HLS link", () => {
+  assert.equal(safeVideo({
+    url: "https://archive.org/download/demo/movie.mp4",
+    duration: 60
+  }).type, "mp4");
+  assert.equal(safeVideo({
+    url: "https://archive.org/download/demo/live.m3u8",
+    duration: 60
+  }).type, "hls");
+  assert.equal(safeVideo({
+    url: "https://ramitv.taimd359.workers.dev/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92",
+    duration: 60
+  }).type, "hls");
+});
+
 
 test("VCDN stable playback resolves a fresh signed HLS URL through a no-cache redirect", async () => {
   const originalFetch = globalThis.fetch;
@@ -198,6 +213,15 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
       video: { url: "https://archive.org/download/demo/third.mp4", duration: 30, type: "mp4" }
     });
     assert.equal(response.status, 200);
+    assert.equal(gist["1"].length, 3);
+
+    // Retrying the same app request must not create a duplicate video.
+    response = await call("/admin/channel/1", "POST", {
+      action: "append",
+      video: { url: "https://archive.org/download/demo/third.mp4", duration: 30, type: "mp4" }
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).alreadyExists, true);
     assert.equal(gist["1"].length, 3);
 
     response = await call("/admin/channel/1/videos/0", "PATCH", { title: "edited title" });
