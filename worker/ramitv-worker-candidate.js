@@ -351,7 +351,17 @@ async function vcdnVideoLookup(env, videoId) {
             .map(value => value.replace(/\\\//g, "/").replace(/[),;]+$/, ""))
             .filter(value => /vcdn|m3u8|mp4|manifest|playback|stream/i.test(value)))].slice(0, 20);
           const mediaRefs = [...new Set((scriptText.match(/[^"'\\s<>]{0,120}(?:m3u8|mp4|masterUrl|playbackUrl|manifest)[^"'\\s<>]{0,180}/gi) || []))].slice(0, 20);
-          if (urls.length || mediaRefs.length) scriptFindings.push({ scriptUrl, status: scriptResponse.status, urls, mediaRefs });
+          const contextTerms = ["Could not load playback manifest", "videoRef", "fetch(", "XMLHttpRequest", "manifestUrl", "playback_sources", "masterUrl", "sourceUrl"];
+          const contexts = [];
+          for (const term of contextTerms) {
+            let at = -1;
+            let count = 0;
+            while ((at = scriptText.indexOf(term, at + 1)) >= 0 && count++ < 3) {
+              contexts.push({ term, text: scriptText.slice(Math.max(0, at - 260), Math.min(scriptText.length, at + 520)) });
+            }
+          }
+          const routeRefs = [...new Set((scriptText.match(/["'`](?:\\/|https?:)[^"'` ]{2,260}["'`]/g) || []))].slice(0, 50);
+          if (urls.length || mediaRefs.length || contexts.length || routeRefs.length) scriptFindings.push({ scriptUrl, status: scriptResponse.status, urls, mediaRefs, contexts: contexts.slice(0, 18), routeRefs });
         } catch (error) {
           scriptFindings.push({ scriptUrl, error: String(error && error.message || error).slice(0, 160) });
         }
