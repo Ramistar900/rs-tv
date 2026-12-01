@@ -249,6 +249,37 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
   }
 });
 
+test("admin append accepts UTF-8 BOM and surrounding whitespace in JSON requests", async () => {
+  const originalFetch = globalThis.fetch;
+  let gist = { "1": [] };
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected test fetch: " + address);
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/admin/channel/1", {
+      method: "POST",
+      headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json; charset=utf-8" },
+      body: "\\uFEFF  " + JSON.stringify({
+        action: "append",
+        video: { url: "https://archive.org/download/demo/bom.mp4", duration: 30, type: "mp4" }
+      }) + "  "
+    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+    assert.equal(response.status, 200);
+    assert.equal(gist["1"].length, 1);
+    assert.equal(gist["1"][0].url, "https://archive.org/download/demo/bom.mp4");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("admin catalog initialization creates 20 ready slots and preserves all prior channel data", async () => {
   const originalFetch = globalThis.fetch;
   const existingVideo = { url: "https://archive.org/download/demo/kept.mp4", type: "mp4", duration: 90 };
