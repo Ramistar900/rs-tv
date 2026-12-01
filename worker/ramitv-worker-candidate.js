@@ -44,12 +44,20 @@ function safeVideo(value) {
   let parsed;
   try { parsed = new URL(url); } catch { throw new Error("رابط الفيديو غير صالح"); }
   const host = parsed.hostname.toLowerCase();
-  if (parsed.protocol !== "https:" || !(host === "archive.org" || host.endsWith(".archive.org")) || parsed.username || parsed.password) {
-    throw new Error("يجب استخدام رابط HTTPS مباشر من Archive.org");
+  const archiveUrl = host === "archive.org" || host.endsWith(".archive.org");
+  const stableVcdnHosts = new Set([
+    "rami-tv-worker-test-20261129.taimd359.workers.dev",
+    "ramitv.taimd359.workers.dev"
+  ]);
+  const vcdnMatch = parsed.pathname.match(/^\\/vcdn\\/play\\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
+  const stableVcdnUrl = stableVcdnHosts.has(host) && Boolean(vcdnMatch) && !parsed.search && !parsed.hash;
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port ||
+      !(archiveUrl || stableVcdnUrl)) {
+    throw new Error("يجب استخدام رابط HTTPS مباشر من Archive.org أو رابط VCDN الثابت المعتمد");
   }
   const duration = Number(value.duration);
   if (!Number.isFinite(duration) || duration <= 0 || duration > 7 * 24 * 60 * 60) throw new Error("مدة الفيديو غير صالحة");
-  const inferred = parsed.pathname.toLowerCase().endsWith(".m3u8") ? "hls" : "mp4";
+  const inferred = stableVcdnUrl || parsed.pathname.toLowerCase().endsWith(".m3u8") ? "hls" : "mp4";
   const type = String(value.type || inferred).toLowerCase();
   if (type !== "mp4" && type !== "hls") throw new Error("نوع الفيديو يجب أن يكون mp4 أو hls");
   return {
