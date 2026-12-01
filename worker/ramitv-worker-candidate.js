@@ -342,6 +342,25 @@ async function vcdnVideoLookup(env, videoId) {
         .map(match => new URL(match[1], embedUrl).toString()).slice(0, 8);
       const htmlMedia = [...html.matchAll(/(?:src|href)=["']([^"']+\.(?:m3u8|mp4|mpd)(?:\?[^"']*)?)["']/gi)]
         .map(match => new URL(match[1], embedUrl).toString()).slice(0, 20);
+      const htmlContextTerms = ["playbackPath", "configUrl", "videoRef", "playback", "manifest", "__next_f.push"];
+      const htmlContexts = [];
+      for (const term of htmlContextTerms) {
+        let at = -1;
+        let count = 0;
+        while ((at = html.indexOf(term, at + 1)) >= 0 && count++ < 5) {
+          htmlContexts.push({ term, text: html.slice(Math.max(0, at - 350), Math.min(html.length, at + 900)) });
+        }
+      }
+      const inlineScripts = [...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+        .map(match => match[1]).filter(value => value && value.length > 0).map(value => value.slice(0, 120000));
+      const inlinePlaybackRefs = [];
+      for (const script of inlineScripts) {
+        for (const value of script.split(/["']/)) {
+          if (value.startsWith("/") || value.includes("playback") || value.includes("manifest") || value.includes("configUrl")) {
+            inlinePlaybackRefs.push(value.slice(0, 260));
+          }
+        }
+      }
       const scriptFindings = [];
       for (const scriptUrl of scriptPaths.slice(0, 8)) {
         try {
@@ -386,6 +405,8 @@ async function vcdnVideoLookup(env, videoId) {
         })(),
         scriptPaths,
         htmlMedia,
+        htmlContexts,
+        inlinePlaybackRefs: [...new Set(inlinePlaybackRefs)].slice(0, 60),
         scriptFindings
       };
     } catch (error) {
