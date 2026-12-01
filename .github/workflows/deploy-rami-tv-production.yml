@@ -36,6 +36,38 @@ jobs:
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "CLOUDFLARE_API_TOKEN is missing."; exit 1; }
           test -n "$ADMIN_TOKEN" || { echo "ADMIN_TOKEN is missing; refusing a partial production setup."; exit 1; }
 
+      - name: Preflight the live catalog before any production deployment
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location \
+            'https://gist.githubusercontent.com/Ramistar900/061b27eb6e7edb76a637021ae66e600e/raw/tv.json' \
+            --output /tmp/rami-tv-live-catalog.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { normalizeCatalog } from './worker/ramitv-worker-candidate.js';
+          const raw = JSON.parse(fs.readFileSync('/tmp/rami-tv-live-catalog.json', 'utf8'));
+          const normalized = normalizeCatalog(raw);
+          for (let n = 1; n <= 20; n++) {
+            const id = String(n);
+            const rawEntry = raw[id];
+            const rawVideos = rawEntry === undefined ? [] : Array.isArray(rawEntry) ? rawEntry : rawEntry?.videos;
+            if (!Array.isArray(rawVideos) || rawVideos.length !== normalized[id].length) {
+              throw new Error('Existing channel ' + id + ' is not safely normalizable; deployment blocked.');
+            }
+            for (let i = 0; i < rawVideos.length; i++) {
+              if (rawVideos[i]?.url !== normalized[id][i]?.url) {
+                throw new Error('Existing video URL changed in channel ' + id + '; deployment blocked.');
+              }
+            }
+          }
+          for (const key of Object.keys(raw)) {
+            if (!Object.hasOwn(normalized, key) || JSON.stringify(normalized[key]) === undefined) {
+              throw new Error('Catalog field ' + key + ' would be lost; deployment blocked.');
+            }
+          }
+          console.log('Live catalog is readable and all existing channel video URLs are preserved.');
+          NODE
+
       - name: Deploy approved Worker to production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
