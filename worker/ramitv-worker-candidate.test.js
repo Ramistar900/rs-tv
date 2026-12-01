@@ -48,6 +48,49 @@ test("rejects non-Archive hosts and unsupported protocols", () => {
   assert.throws(() => safeVideo({ url: "http://archive.org/file.mp4", duration: 10 }));
 });
 
+
+test("VCDN stable playback resolves a fresh signed HLS URL through a no-cache redirect", async () => {
+  const originalFetch = globalThis.fetch;
+  const videoId = "15870cbf-2629-4eb5-b054-efbd6ed75f92";
+  const signedUrl = "https://cdn.vcdn.me/stream/" + videoId + "/providers/provider/master.m3u8?token=temporary";
+  let requestedUrl = null;
+  let cacheOptions = null;
+  globalThis.fetch = async (input, init = {}) => {
+    requestedUrl = String(input);
+    cacheOptions = init.cf;
+    return new Response(JSON.stringify({ streamUrl: signedUrl }), {
+      status: 200,
+      headers: { "content-type": "application/json" }
+    });
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/vcdn/play/" + videoId), {});
+    assert.equal(requestedUrl, "https://embed.vcdn.me/api/bff/player-config/" + videoId);
+    assert.equal(cacheOptions.cacheTtl, 0);
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get("location"), signedUrl);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("VCDN stable playback rejects a stream URL outside the approved CDN path", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    streamUrl: "https://evil.example/stream/15870cbf-2629-4eb5-b054-efbd6ed75f92/master.m3u8"
+  }), { status: 200, headers: { "content-type": "application/json" } });
+  try {
+    const response = await handleRequest(
+      new Request("https://worker.test/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92"),
+      {}
+    );
+    assert.equal(response.status, 502);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("VCDN lookup requires the Worker secret and never exposes it", async () => {
   const response = await handleRequest(
     new Request("https://worker.test/vcdn/video/15870cbf-2629-4eb5-b054-efbd6ed75f92"),
