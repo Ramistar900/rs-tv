@@ -351,7 +351,7 @@ async function vcdnVideoLookup(env, videoId) {
           htmlContexts.push({ term, text: html.slice(Math.max(0, at - 350), Math.min(html.length, at + 900)) });
         }
       }
-      const inlineScripts = [...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+      const inlineScripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)]
         .map(match => match[1]).filter(value => value && value.length > 0).map(value => value.slice(0, 120000));
       const inlinePlaybackRefs = [];
       for (const script of inlineScripts) {
