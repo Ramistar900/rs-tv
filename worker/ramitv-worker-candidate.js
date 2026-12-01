@@ -360,7 +360,7 @@ async function vcdnVideoLookup(env, videoId) {
               contexts.push({ term, text: scriptText.slice(Math.max(0, at - 260), Math.min(scriptText.length, at + 520)) });
             }
           }
-          const routeRefs = [...new Set((scriptText.match(/["'`](?:\\/|https?:)[^"'` ]{2,260}["'`]/g) || []))].slice(0, 50);
+          const routeRefs = [...new Set(scriptText.split(/["']/).filter(value => /(?:^\\/|^https?:|api\\/|manifest|playback|stream)/i.test(value)).map(value => value.slice(0, 260)))].slice(0, 50);
           if (urls.length || mediaRefs.length || contexts.length || routeRefs.length) scriptFindings.push({ scriptUrl, status: scriptResponse.status, urls, mediaRefs, contexts: contexts.slice(0, 18), routeRefs });
         } catch (error) {
           scriptFindings.push({ scriptUrl, error: String(error && error.message || error).slice(0, 160) });
