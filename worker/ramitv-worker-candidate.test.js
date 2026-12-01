@@ -166,16 +166,16 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     assert.equal(gist["1"].length, 2);
 
     response = await call("/admin/channel/2", "PATCH", { name: "New channel" });
-    assert.equal(response.status, 404);
-
-    response = await call("/admin/channels", "POST", { channel: 2, name: "New channel" });
     assert.equal(response.status, 200);
     assert.equal(gist._meta["2"].name, "New channel");
 
+    response = await call("/admin/channels", "POST", { channel: 2, name: "Duplicate channel" });
+    assert.equal(response.status, 409);
+
     response = await call("/admin/channel/2", "DELETE");
-    assert.equal(response.status, 200);
-    assert.equal(gist["2"], undefined);
-    assert.equal(writes.length, 5);
+    assert.equal(response.status, 405);
+    assert.deepEqual(gist["2"], []);
+    assert.equal(writes.length, 4);
     assert.ok(writes.every(write => write.authorization === "Bearer unit-test-github-token"));
   } finally {
     globalThis.fetch = originalFetch;
