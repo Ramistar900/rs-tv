@@ -16,9 +16,14 @@ test("normalizes the existing numeric-key Gist format and keeps metadata", () =>
   assert.equal(catalog._meta["1"].name, "قناة تجريبية");
 });
 
-test("ignores channel IDs outside 1..20", () => {
-  const catalog = normalizeCatalog({ "1": [], "21": [{ url: "https://archive.org/a.mp4", duration: 2 }] });
-  assert.deepEqual(Object.keys(catalog), ["1"]);
+test("preserves unknown legacy catalog fields while provisioning channels 1..20", () => {
+  const legacy = { url: "https://archive.org/a.mp4", duration: 2, type: "mp4" };
+  const catalog = normalizeCatalog({ "1": [], "21": [legacy], "legacy_note": { keep: true } });
+  for (let n = 1; n <= 20; n++) {
+    assert.ok(Array.isArray(catalog[String(n)]), "channel " + n + " must be ready");
+  }
+  assert.deepEqual(catalog["21"], [legacy]);
+  assert.deepEqual(catalog.legacy_note, { keep: true });
 });
 
 test("summarizes active shared channels in the existing array response shape", () => {
@@ -172,6 +177,82 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     assert.equal(gist["2"], undefined);
     assert.equal(writes.length, 5);
     assert.ok(writes.every(write => write.authorization === "Bearer unit-test-github-token"));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("admin catalog initialization creates 20 ready slots and preserves all prior channel data", async () => {
+  const originalFetch = globalThis.fetch;
+  const existingVideo = { url: "https://archive.org/download/demo/kept.mp4", type: "mp4", duration: 90 };
+  let gist = { "1": [existingVideo], "_meta": { "1": { name: "Existing One", enabled: true, customFlag: "keep" } }, "legacy_note": "preserve me" };
+  let writes = 0;
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      writes++;
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected test fetch: " + address);
+  };
+  const env = { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" };
+  const call = (path, method) => handleRequest(new Request("https://worker.test" + path, {
+    method,
+    headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+    body: method === "GET" ? undefined : "{}"
+  }), env);
+  try {
+    let response = await call("/admin/catalog", "GET");
+    assert.equal(response.status, 200);
+    let body = await response.json();
+    assert.equal(body.channelCount, 20);
+    assert.deepEqual(body.channels.map(item => item.channel), Array.from({length:20}, (_,i)=>String(i+1)));
+    assert.ok(body.channels.every(item => item.ready && item.videoCount === (item.channel === "1" ? 1 : 0)));
+
+    response = await call("/admin/catalog/initialize", "POST");
+    assert.equal(response.status, 200);
+    body = await response.json();
+    assert.equal(body.initialized, true);
+    assert.equal(body.preservedExistingContent, true);
+    assert.equal(body.channels.length, 20);
+    assert.equal(gist["1"].length, 1);
+    assert.equal(gist["1"][0].url, existingVideo.url);
+    assert.equal(gist["2"].length, 0);
+    assert.equal(gist["20"].length, 0);
+    assert.equal(gist.legacy_note, "preserve me");
+    assert.equal(gist._meta["1"].name, "Existing One");
+    assert.equal(gist._meta["1"].customFlag, "keep");
+    assert.equal(writes, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("admin catalog initialization refuses to write when Gist cannot be read", async () => {
+  const originalFetch = globalThis.fetch;
+  let writes = 0;
+  globalThis.fetch = async (input, init = {}) => {
+    if (String(input).startsWith("https://gist.githubusercontent.com/")) {
+      return new Response("not found", { status: 404 });
+    }
+    if (String(input) === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      writes++;
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected test fetch");
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/admin/catalog/initialize", {
+      method: "POST",
+      headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+      body: "{}"
+    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+    assert.equal(response.status, 400);
+    assert.equal(writes, 0);
   } finally {
     globalThis.fetch = originalFetch;
   }
