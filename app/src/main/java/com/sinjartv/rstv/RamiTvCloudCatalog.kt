@@ -119,19 +119,29 @@ internal object RamiTvCloudCatalog {
         val uri = runCatching { URI(mediaUrl) }.getOrNull()
             ?: throw IllegalArgumentException("رابط الفيديو غير صالح")
         val host = uri.host?.lowercase().orEmpty()
-        require(uri.scheme.equals("https", true) &&
-            (host == "archive.org" || host.endsWith(".archive.org")) &&
-            uri.userInfo == null) { "استخدم رابط HTTPS مباشر من Archive.org" }
+        val archiveUrl = host == "archive.org" || host.endsWith(".archive.org")
+        val vcdnHosts = setOf("ramitv.taimd359.workers.dev")
+        val vcdnStablePath = Regex(
+            "^/vcdn/play/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            RegexOption.IGNORE_CASE
+        ).matches(uri.path.orEmpty())
+        val stableVcdnUrl = host in vcdnHosts && vcdnStablePath &&
+            uri.rawQuery == null && uri.rawFragment == null && uri.port == -1
+        require(uri.scheme.equals("https", true) && uri.userInfo == null &&
+            (archiveUrl || stableVcdnUrl)) {
+            "استخدم رابط MP4 أو M3U8 من Archive.org أو رابط VCDN الثابت المعتمد"
+        }
         require(durationSeconds.isFinite() && durationSeconds > 0.0) {
             "مدة الفيديو غير صالحة"
         }
 
+        val mediaType = if (stableVcdnUrl || uri.path.orEmpty().lowercase().endsWith(".m3u8")) "hls" else "mp4"
         val payload = JSONObject().apply {
             put("action", "append")
             put("video", JSONObject().apply {
                 put("url", mediaUrl)
                 put("duration", durationSeconds)
-                put("type", if (uri.path.orEmpty().lowercase().endsWith(".m3u8")) "hls" else "mp4")
+                put("type", mediaType)
             })
         }
         val connection = (URL("$WORKER_BASE/admin/channel/$channelId").openConnection() as HttpURLConnection).apply {
