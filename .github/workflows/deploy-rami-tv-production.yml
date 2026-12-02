@@ -47,10 +47,10 @@ jobs:
           import { normalizeCatalog } from './worker/ramitv-worker-candidate.js';
           const raw = JSON.parse(fs.readFileSync('/tmp/rami-tv-live-catalog.json', 'utf8'));
           const normalized = normalizeCatalog(raw);
-          for (let n = 1; n <= 20; n++) {
-            const id = String(n);
+          const ids = Object.keys(raw).filter(key => /^[1-9]\\d{0,5}$/.test(key)).sort((a,b) => Number(a)-Number(b));
+          for (const id of ids) {
             const rawEntry = raw[id];
-            const rawVideos = rawEntry === undefined ? [] : Array.isArray(rawEntry) ? rawEntry : rawEntry?.videos;
+            const rawVideos = Array.isArray(rawEntry) ? rawEntry : rawEntry?.videos;
             if (!Array.isArray(rawVideos) || rawVideos.length !== normalized[id].length) {
               throw new Error('Existing channel ' + id + ' is not safely normalizable; deployment blocked.');
             }
@@ -59,6 +59,9 @@ jobs:
                 throw new Error('Existing video URL changed in channel ' + id + '; deployment blocked.');
               }
             }
+          }
+          for (const id of Object.keys(raw._meta || {}).filter(key => /^[1-9]\\d{0,5}$/.test(key))) {
+            if (!Object.hasOwn(normalized, id)) throw new Error('Channel metadata ' + id + ' would be lost; deployment blocked.');
           }
           for (const key of Object.keys(raw)) {
             if (!Object.hasOwn(normalized, key) || JSON.stringify(normalized[key]) === undefined) {
@@ -82,7 +85,7 @@ jobs:
             'https://ramitv.taimd359.workers.dev/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92')"
           test "$code" = "302" || { echo "Expected HTTP 302; received $code."; exit 1; }
 
-      - name: Initialize and verify all 20 catalog channels
+      - name: Initialize and verify the existing dynamic channel catalogue
         run: |
           set -euo pipefail
           base='https://ramitv.taimd359.workers.dev'
@@ -94,33 +97,8 @@ jobs:
           import json,sys
           d=json.load(sys.stdin); channels=d.get("channels",[])
           ids=[str(c.get("channel")) for c in channels]
-          assert d.get("success") is True and d.get("channelCount")==20 and len(channels)==20
-          assert ids==[str(i) for i in range(1,21)], ids
+          assert d.get("success") is True and d.get("channelCount")==len(channels)
+          assert ids==sorted(ids,key=int), ids
           assert all(c.get("ready") is True for c in channels)
-          print("Verified all 20 channels are provisioned.")
+          print("Verified all existing dynamic channel slots; no test videos or extra channels were added.")
           '
-
-      - name: Append test video to channel 20 without replacing existing videos
-        run: |
-          set -euo pipefail
-          base='https://ramitv.taimd359.workers.dev'
-          video_url="$base/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92"
-          auth=(-H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json')
-          before="$(curl --fail-with-body --silent --show-error "$base/admin/channel/20" "${auth[@]}")"
-          count_before="$(printf '%s' "$before" | python -c 'import json,sys; print(len(json.load(sys.stdin)["videos"]))')"
-          if ! printf '%s' "$before" | python -c 'import json,sys; u=sys.argv[1]; d=json.load(sys.stdin); sys.exit(0 if sum(v.get("url")==u for v in d["videos"])==1 else 1)' "$video_url"; then
-            # Write JSON to a file and send it as raw bytes; avoid shell command-substitution
-            # and curl form-encoding ambiguities for the production admin API.
-            python -c 'import json,sys; json.dump({"action":"append","video":{"url":sys.argv[1],"type":"hls","duration":30,"title":"VID_20261108_095910"}}, sys.stdout)' "$video_url" > /tmp/rami-channel20-append.json
-            python -c 'import json; d=json.load(open("/tmp/rami-channel20-append.json")); assert d["action"]=="append" and d["video"]["url"].endswith("/15870cbf-2629-4eb5-b054-efbd6ed75f92"); print("Validated channel 20 append payload.")'
-            curl --fail-with-body --silent --show-error --request POST "$base/admin/channel/20" \
-              "${auth[@]}" --data-binary @/tmp/rami-channel20-append.json
-          fi
-          after="$(curl --fail-with-body --silent --show-error "$base/admin/channel/20" "${auth[@]}")"
-          printf '%s' "$after" | python -c '
-          import json,sys
-          d=json.load(sys.stdin); u=sys.argv[1]; before=int(sys.argv[2]); videos=d["videos"]
-          assert sum(v.get("url")==u for v in videos)==1, "test video must appear exactly once"
-          assert len(videos) in (before,before+1), "unexpected change to channel 20 video count"
-          print("Verified channel 20 retained its videos and contains the test video exactly once.")
-          ' "$video_url" "$count_before"
