@@ -149,8 +149,8 @@ internal object RamiTvCloudCatalog {
         require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
         require(channelId.matches(Regex("(?:[1-9]|1\\d|20)"))) { "رقم القناة يجب أن يكون من 1 إلى 20" }
         val result = requestAdminJson(
-            "$WORKER_BASE/admin/channel/$channelId", adminToken, "PATCH",
-            JSONObject().put("enabled", enabled)
+            "$WORKER_BASE/admin/channel/$channelId", adminToken, "POST",
+            JSONObject().put("action", "setEnabled").put("enabled", enabled)
         )
         require(result.optBoolean("success")) { result.optString("error", "تعذر تحديث القناة") }
         return if (enabled) "تم تفعيل القناة $channelId وظهورها للمشاهدين"
