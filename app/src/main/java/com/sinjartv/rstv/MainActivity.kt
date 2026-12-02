@@ -1425,35 +1425,6 @@ private fun ScreenBody(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var channelLogoBitmap by remember(selectedChannel?.logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
-    LaunchedEffect(selectedChannel?.logoUrl) {
-        val address = selectedChannel?.logoUrl
-        channelLogoBitmap = if (address.isNullOrBlank() || !address.startsWith("https://")) null else {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    val connection = java.net.URL(address).openConnection().apply {
-                        connectTimeout = 8000
-                        readTimeout = 10000
-                        useCaches = true
-                    }
-                    val bytes = connection.getInputStream().use { input ->
-                        val output = ByteArrayOutputStream()
-                        val buffer = ByteArray(8192)
-                        var total = 0
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            total += count
-                            require(total <= 350 * 1024) { "Channel logo exceeds size limit" }
-                            output.write(buffer, 0, count)
-                        }
-                        output.toByteArray()
-                    }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-                }.getOrNull()
-            }
-        }
-    }
     when (tab) {
         RSTVTab.HOME -> HomeContent(
             channelCount = channels.size,
@@ -1887,6 +1858,35 @@ private fun LiveContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var channelLogoBitmap by remember(selectedChannel?.logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(selectedChannel?.logoUrl) {
+        val address = selectedChannel?.logoUrl
+        channelLogoBitmap = if (address.isNullOrBlank() || !address.startsWith("https://")) null else {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val connection = java.net.URL(address).openConnection().apply {
+                        connectTimeout = 8000
+                        readTimeout = 10000
+                        useCaches = true
+                    }
+                    val bytes = connection.getInputStream().use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= 350 * 1024) { "Channel logo exceeds size limit" }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }.getOrNull()
+            }
+        }
+    }
     var showChannelTable by remember { mutableStateOf(false) }
     val fullscreenFocusRequester = remember { FocusRequester() }
     var orderedGroups by remember { mutableStateOf(emptyList<Pair<String, List<RSTVChannel>>>()) }
