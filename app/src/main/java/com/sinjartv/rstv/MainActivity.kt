@@ -3045,6 +3045,7 @@ private fun LocalRamiAdminContent(
     var cloudDuration by remember { mutableStateOf("") }
     var cloudAdminStatus by remember { mutableStateOf("أدخل رمز Worker لإضافة فيديو مشترك.") }
     var cloudAdminBusy by remember { mutableStateOf(false) }
+    val cloudAdminChannels = remember { mutableStateListOf<RamiTvAdminChannel>() }
     val channels = remember(context) {
         mutableStateListOf<LocalRamiChannelConfig>().apply { addAll(LocalRamiChannelStore.loadAll(context)) }
     }
@@ -3187,6 +3188,75 @@ private fun LocalRamiAdminContent(
                             )
                         ) { Text(if (cloudAdminBusy) "جارٍ النشر..." else "إضافة الفيديو إلى القناة المشتركة") }
                         Text(cloudAdminStatus, color = MutedText, fontSize = 11.sp)
+                        Text(
+                            "القناة لا تظهر لأي مشاهد إلا بعد تفعيلها من هنا، حتى لو كان رابط البث يعمل.",
+                            color = MutedText,
+                            fontSize = 10.sp
+                        )
+                        Button(
+                            enabled = !cloudAdminBusy && cloudAdminToken.length >= 32,
+                            onClick = {
+                                cloudAdminBusy = true
+                                scope.launch {
+                                    runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
+                                        }
+                                    }.onSuccess { loaded ->
+                                        cloudAdminChannels.clear()
+                                        cloudAdminChannels.addAll(loaded)
+                                        cloudAdminStatus = "تم تحميل حالة \${loaded.size} قناة."
+                                    }.onFailure { error ->
+                                        cloudAdminStatus = error.message ?: "تعذر تحميل القنوات"
+                                    }
+                                    cloudAdminBusy = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("تحميل القنوات وحالة التفعيل") }
+                        cloudAdminChannels.forEach { channel ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("RAMİ TV \${channel.channel}", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "\${channel.videoCount} فيديو • \${if (channel.enabled) "ظاهرة للمشاهدين" else "مخفية"}",
+                                        color = MutedText,
+                                        fontSize = 10.sp
+                                    )
+                                }
+                                Button(
+                                    enabled = !cloudAdminBusy,
+                                    onClick = {
+                                        cloudAdminBusy = true
+                                        scope.launch {
+                                            runCatching {
+                                                withContext(Dispatchers.IO) {
+                                                    RamiTvCloudCatalog.setChannelEnabled(
+                                                        cloudAdminToken, channel.channel, !channel.enabled
+                                                    )
+                                                }
+                                            }.onSuccess { message ->
+                                                val index = cloudAdminChannels.indexOfFirst { it.channel == channel.channel }
+                                                if (index >= 0) cloudAdminChannels[index] = channel.copy(enabled = !channel.enabled)
+                                                cloudAdminStatus = message
+                                                onCloudCatalogChanged()
+                                            }.onFailure { error ->
+                                                cloudAdminStatus = error.message ?: "تعذر تغيير حالة القناة"
+                                            }
+                                            cloudAdminBusy = false
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (channel.enabled) AccentRed else PanelRaised,
+                                        contentColor = SoftWhite
+                                    )
+                                ) { Text(if (channel.enabled) "إخفاء" else "تفعيل") }
+                            }
+                        }
                     }
                 }
             }
