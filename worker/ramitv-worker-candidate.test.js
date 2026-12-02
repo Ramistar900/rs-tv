@@ -285,7 +285,7 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
 
     response = await call("/admin/channel/2", "DELETE");
     assert.equal(response.status, 405);
-    assert.deepEqual(gist["2"], []);
+    assert.equal(gist["2"].length, 1, "closing a channel slot must not erase its playlist");
     assert.equal(writes.length, 6);
     assert.ok(writes.every(write => write.authorization === "Bearer unit-test-github-token"));
   } finally {
