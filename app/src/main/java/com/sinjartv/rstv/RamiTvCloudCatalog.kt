@@ -20,6 +20,12 @@ internal data class RamiTvCloudPlayback(
     val serverTimeMs: Long
 )
 
+internal data class RamiTvAdminChannel(
+    val channel: String,
+    val enabled: Boolean,
+    val videoCount: Int
+)
+
 /**
  * Read-only client for the shared RAMI TV Worker.
  * Channel metadata is fetched on app start and periodically at a low rate.
@@ -122,6 +128,35 @@ internal object RamiTvCloudCatalog {
         )
     }
 
+    fun loadAdminChannels(adminToken: String): List<RamiTvAdminChannel> {
+        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        val root = requestAdminJson("$WORKER_BASE/admin/catalog", adminToken, "GET")
+        require(root.optBoolean("success")) { "تعذر تحميل حالة القنوات" }
+        val array = root.optJSONArray("channels") ?: return emptyList()
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                add(RamiTvAdminChannel(
+                    channel = item.optString("channel"),
+                    enabled = item.optBoolean("enabled", false),
+                    videoCount = item.optInt("videoCount", 0)
+                ))
+            }
+        }
+    }
+
+    fun setChannelEnabled(adminToken: String, channelId: String, enabled: Boolean): String {
+        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(channelId.matches(Regex("(?:[1-9]|1\\d|20)"))) { "رقم القناة يجب أن يكون من 1 إلى 20" }
+        val result = requestAdminJson(
+            "$WORKER_BASE/admin/channel/$channelId", adminToken, "PATCH",
+            JSONObject().put("enabled", enabled)
+        )
+        require(result.optBoolean("success")) { result.optString("error", "تعذر تحديث القناة") }
+        return if (enabled) "تم تفعيل القناة $channelId وظهورها للمشاهدين"
+        else "تم إخفاء القناة $channelId دون حذف فيديوهاتها"
+    }
+
     fun appendVideo(
         adminToken: String,
         channelId: String,
@@ -176,6 +211,43 @@ internal object RamiTvCloudCatalog {
             } else {
                 "تمت إضافة الفيديو إلى RAMİ TV $channelId"
             }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun requestAdminJson(
+        address: String,
+        adminToken: String,
+        method: String,
+        payload: JSONObject? = null
+    ): JSONObject {
+        val connection = (URL(address).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            useCaches = false
+            setRequestProperty("Authorization", "Bearer $adminToken")
+            setRequestProperty("Accept", "application/json")
+            if (payload != null) {
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            }
+        }
+        try {
+            if (payload != null) {
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            require(body.length <= 16_384) { "Worker response is too large" }
+            val result = runCatching { JSONObject(body) }.getOrNull()
+            if (status !in 200..299 || result?.optBoolean("success") != true) {
+                throw IllegalStateException(result?.optString("error")?.takeIf { it.isNotBlank() }
+                    ?: "Worker HTTP $status")
+            }
+            return result
         } finally {
             connection.disconnect()
         }
