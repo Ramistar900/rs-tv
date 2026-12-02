@@ -397,10 +397,10 @@ test("admin catalog initialization accepts a genuinely empty POST body", async (
     }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
     assert.equal(response.status, 200);
     const body = await response.json();
-    assert.equal(body.channelCount, 20);
+    assert.equal(body.channelCount, 1);
+    assert.equal(body.channels[0].channel, "1");
     assert.equal(body.preservedExistingContent, true);
     assert.equal(gist["1"][0].url, existingVideo.url);
-    assert.equal(gist["20"].length, 0);
     assert.equal(writes, 1);
   } finally {
     globalThis.fetch = originalFetch;
@@ -517,6 +517,43 @@ test("authenticated logo upload stores image and channel metadata in the shared 
     assert.equal(result.logoUrl, "https://ramitv.taimd359.workers.dev/logo/3");
     assert.equal(JSON.parse(gistPatch.files["logo-3.json"].content).base64, base64);
     assert.ok(gistPatch.files["tv.json"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("creates sequential RAMI channel IDs beyond 20 and keeps them in the shared catalogue", async () => {
+  const originalFetch = globalThis.fetch;
+  let gist = { "1": [], "20": [], "legacy_note": "preserve" };
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected test fetch: " + address);
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/admin/channels", {
+      method: "POST",
+      headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+      body: JSON.stringify({ name: "Channel 21" })
+    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).channel, "21");
+    assert.deepEqual(gist["21"], []);
+    assert.equal(gist._meta["21"].name, "Channel 21");
+    assert.equal(gist._meta["21"].published, false);
+    assert.equal(gist.legacy_note, "preserve");
+    const visible = summarize(normalizeCatalog({
+      ...gist,
+      "21": [{ url: "https://archive.org/download/demo/21.mp4", duration: 30, type: "mp4" }],
+      _meta: { ...gist._meta, "21": { ...gist._meta["21"], published: true } }
+    }));
+    assert.equal(visible.channels.some(item => item.channel === "21"), true);
   } finally {
     globalThis.fetch = originalFetch;
   }
