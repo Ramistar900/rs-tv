@@ -7,6 +7,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.BitmapFactory
+import android.util.Base64
 import android.content.ComponentName
 import android.content.res.Configuration
 import android.net.Uri
@@ -1424,6 +1425,35 @@ private fun ScreenBody(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var channelLogoBitmap by remember(selectedChannel?.logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(selectedChannel?.logoUrl) {
+        val address = selectedChannel?.logoUrl
+        channelLogoBitmap = if (address.isNullOrBlank() || !address.startsWith("https://")) null else {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val connection = java.net.URL(address).openConnection().apply {
+                        connectTimeout = 8000
+                        readTimeout = 10000
+                        useCaches = true
+                    }
+                    val bytes = connection.getInputStream().use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= 350 * 1024) { "Channel logo exceeds size limit" }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }.getOrNull()
+            }
+        }
+    }
     when (tab) {
         RSTVTab.HOME -> HomeContent(
             channelCount = channels.size,
@@ -1920,6 +1950,17 @@ private fun LiveContent(
                     view.keepScreenOn = true
                 }
             )
+            if (channelLogoBitmap != null && selectedChannel.logoUrl != null) {
+                Image(
+                    bitmap = channelLogoBitmap!!.asImageBitmap(),
+                    contentDescription = "شعار القناة",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .align(if (selectedChannel.logoPosition == "top_left") Alignment.TopStart else Alignment.TopEnd)
+                        .padding(24.dp)
+                        .size(selectedChannel.logoSizeDp.coerceIn(48, 180).dp)
+                )
+            }
             if (selectedChannel.tvgId?.startsWith("rami-local-") == true) {
                 val localId = selectedChannel.tvgId?.substringAfterLast("-")?.toIntOrNull()
                 localRamiChannels.firstOrNull { it.id == localId }?.let { localConfig ->
