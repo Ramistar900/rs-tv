@@ -3116,7 +3116,7 @@ private fun LocalRamiAdminContent(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("لوحة إدارة قنوات RAMİ TV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                Text("عدد غير محدود من القنوات؛ إعدادات مستقلة لكل قناة", color = MutedText, fontSize = 11.sp)
+                Text("قنوات متعددة دون حد 20؛ ترقيم حتى 999999 مع إعدادات مستقلة", color = MutedText, fontSize = 11.sp)
             }
             TextButton(onClick = onClose) { Text("إغلاق", color = AccentRed) }
         }
