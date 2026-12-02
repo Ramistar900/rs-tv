@@ -547,15 +547,16 @@ private fun RSTVHome() {
 
     LaunchedEffect(Unit) {
         suspend fun refreshCloudRamiChannels() {
-            val loaded = withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadChannels() }
+            val loaded = withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadChannels(context) }
             cloudRamiChannels = loaded
             remoteCatalogRevision++
         }
         runCatching { refreshCloudRamiChannels() }
             .onFailure { if (cloudRamiChannels.isEmpty()) status = "تعذر تحميل قنوات RAMİ TV المشتركة" }
-        // One catalog refresh every two hours keeps free Worker request usage predictable.
+        // Refresh shared channel visibility and metadata every five minutes.
+        // The Worker uses a short cache window and the app keeps the last valid snapshot offline.
         while (true) {
-            delay(4 * 60 * 60 * 1000L)
+            delay(5 * 60 * 1000L)
             runCatching { refreshCloudRamiChannels() }
                 .onFailure { /* Keep the last valid cloud channel snapshot. */ }
         }
