@@ -14,7 +14,9 @@ internal data class RSTVChannel(
     val httpHeaders: Map<String, String> = emptyMap(),
     val sourceIds: Set<String> = emptySet(),
     val sourceNames: Set<String> = emptySet(),
-    val sourceProviders: Set<String> = emptySet()
+    val sourceProviders: Set<String> = emptySet(),
+    val logoSizeDp: Int = 96,
+    val logoPosition: String = "top_right"
 )
 
 internal data class M3uParseResult(
