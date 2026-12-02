@@ -3083,32 +3083,6 @@ private fun LocalRamiAdminContent(
     var cloudAdminStatus by remember { mutableStateOf("أدخل رمز Worker لإضافة فيديو مشترك.") }
     var cloudAdminBusy by remember { mutableStateOf(false) }
     val cloudAdminChannels = remember { mutableStateListOf<RamiTvAdminChannel>() }
-    val channels = remember(context) {
-        mutableStateListOf<LocalRamiChannelConfig>().apply { addAll(LocalRamiChannelStore.loadAll(context)) }
-    }
-    var selectedId by remember { mutableIntStateOf(1) }
-    val selected = channels.firstOrNull { it.id == selectedId } ?: channels.first()
-    var nameDraft by remember(selected.id, selected.name) { mutableStateOf(selected.name) }
-
-    fun update(config: LocalRamiChannelConfig) {
-        val index = channels.indexOfFirst { it.id == config.id }
-        if (index >= 0) channels[index] = config
-        LocalRamiChannelStore.save(context, config)
-    }
-
-    val logoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-            update(selected.copy(logoUri = uri.toString()))
-        }
-    }
-
     val cloudLogoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -3132,21 +3106,6 @@ private fun LocalRamiAdminContent(
                     .onFailure { cloudAdminStatus = it.message ?: "تعذر رفع الشعار" }
                 cloudAdminBusy = false
             }
-        }
-    }
-
-    val videoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenMultipleDocuments()
-    ) { picked ->
-        if (picked.isNotEmpty()) {
-            picked.forEach { uri ->
-                runCatching {
-                    context.contentResolver.takePersistableUriPermission(
-                        uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
-                }
-            }
-            update(selected.copy(videoUris = (selected.videoUris + picked.map(Uri::toString)).distinct()))
         }
     }
 
