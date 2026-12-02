@@ -3073,6 +3073,7 @@ private fun LocalRamiAdminContent(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var cloudAdminToken by remember { mutableStateOf("") }
+    var cloudAdminPin by remember { mutableStateOf("") }
     var cloudChannelNumber by remember { mutableStateOf("1") }
     var cloudChannelName by remember { mutableStateOf("") }
     var cloudMediaUrl by remember { mutableStateOf("") }
@@ -3081,7 +3082,7 @@ private fun LocalRamiAdminContent(
     var cloudLogoName by remember { mutableStateOf("") }
     var cloudLogoSize by remember { mutableIntStateOf(96) }
     var cloudLogoPosition by remember { mutableStateOf("top_right") }
-    var cloudAdminStatus by remember { mutableStateOf("أدخل رمز Worker لإضافة فيديو مشترك.") }
+    var cloudAdminStatus by remember { mutableStateOf("أدخل رمز PIN الإداري لتسجيل الدخول.") }
     var cloudAdminBusy by remember { mutableStateOf(false) }
     val cloudAdminChannels = remember { mutableStateListOf<RamiTvAdminChannel>() }
     val cloudLogoLibrary = remember { mutableStateListOf<RamiTvCloudLogo>() }
@@ -3177,14 +3178,47 @@ private fun LocalRamiAdminContent(
                             fontSize = 10.sp
                         )
                         OutlinedTextField(
-                            value = cloudAdminToken,
-                            onValueChange = { cloudAdminToken = it.take(256) },
-                            label = { Text("رمز إدارة Worker") },
+                            value = cloudAdminPin,
+                            onValueChange = { cloudAdminPin = it.filter(Char::isDigit).take(12) },
+                            label = { Text("رمز PIN الإداري") },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                             modifier = Modifier.fillMaxWidth()
                         )
+                        Button(
+                            enabled = !cloudAdminBusy && cloudAdminPin.length in 4..12 && cloudAdminToken.isBlank(),
+                            onClick = {
+                                cloudAdminBusy = true
+                                cloudAdminStatus = "جارٍ التحقق من رمز الدخول..."
+                                scope.launch {
+                                    runCatching {
+                                        withContext(Dispatchers.IO) { RamiTvCloudCatalog.login(cloudAdminPin) }
+                                    }.onSuccess { session ->
+                                        cloudAdminToken = session
+                                        cloudAdminPin = ""
+                                        cloudAdminStatus = "تم تسجيل الدخول. الجلسة مؤقتة وآمنة."
+                                    }.onFailure { error ->
+                                        cloudAdminStatus = error.message ?: "تعذر تسجيل الدخول"
+                                    }
+                                    cloudAdminBusy = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (cloudAdminBusy) "جارٍ التحقق..." else "دخول لوحة الإدارة") }
+                        if (cloudAdminToken.isNotBlank()) {
+                            TextButton(
+                                onClick = {
+                                    cloudAdminToken = ""
+                                    cloudAdminPin = ""
+                                    cloudAdminChannels.clear()
+                                    cloudLogoLibrary.clear()
+                                    cloudAdminStatus = "تم إنهاء جلسة الإدارة."
+                                }
+                            ) { Text("تسجيل الخروج", color = AccentRed) }
+                        }
+                        Text(cloudAdminStatus, color = MutedText, fontSize = 11.sp)
+                        if (cloudAdminToken.isNotBlank()) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
                                 value = cloudChannelNumber,
@@ -3211,7 +3245,7 @@ private fun LocalRamiAdminContent(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32, onClick = {
+                            Button(enabled = !cloudAdminBusy && cloudAdminToken.isNotBlank(), onClick = {
                                 cloudAdminBusy = true
                                 scope.launch {
                                     runCatching { withContext(Dispatchers.IO) {
@@ -3226,7 +3260,7 @@ private fun LocalRamiAdminContent(
                                     cloudAdminBusy = false
                                 }
                             }, modifier = Modifier.weight(1f)) { Text("إنشاء قناة جديدة") }
-                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true && cloudChannelName.isNotBlank(), onClick = {
+                            Button(enabled = !cloudAdminBusy && cloudAdminToken.isNotBlank() && cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true && cloudChannelName.isNotBlank(), onClick = {
                                 cloudAdminBusy = true
                                 scope.launch {
                                     runCatching { withContext(Dispatchers.IO) {
@@ -3251,7 +3285,7 @@ private fun LocalRamiAdminContent(
                         )
                         Button(
                             enabled = !cloudAdminBusy &&
-                                cloudAdminToken.length >= 32 &&
+                                cloudAdminToken.isNotBlank() &&
                                 cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true &&
                                 cloudDuration.toDoubleOrNull()?.let { it > 0.0 } == true &&
                                 cloudMediaUrl.startsWith("https://"),
@@ -3298,16 +3332,16 @@ private fun LocalRamiAdminContent(
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                enabled = !cloudAdminBusy && cloudAdminToken.length >= 32,
+                                enabled = !cloudAdminBusy && cloudAdminToken.isNotBlank(),
                                 onClick = { cloudLogoPicker.launch(arrayOf("image/*")) }
                             ) { Text("رفع شعار جديد") }
                             Button(
-                                enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && selectedLibraryLogoId != null,
+                                enabled = !cloudAdminBusy && cloudAdminToken.isNotBlank() && selectedLibraryLogoId != null,
                                 onClick = { showReplaceLogoConfirm = true }
                             ) { Text("استبدال الصورة المختارة") }
                         }
                         Button(
-                            enabled = !cloudAdminBusy && cloudAdminToken.length >= 32,
+                            enabled = !cloudAdminBusy && cloudAdminToken.isNotBlank(),
                             onClick = {
                                 cloudAdminBusy = true
                                 scope.launch {
@@ -3360,7 +3394,7 @@ private fun LocalRamiAdminContent(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Button(
-                            enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull() in 1..999999,
+                            enabled = !cloudAdminBusy && cloudAdminToken.isNotBlank() && cloudChannelNumber.toIntOrNull() in 1..999999,
                             onClick = {
                                 cloudAdminBusy = true
                                 scope.launch {
@@ -3388,7 +3422,7 @@ private fun LocalRamiAdminContent(
                             fontSize = 10.sp
                         )
                         Button(
-                            enabled = !cloudAdminBusy && cloudAdminToken.length >= 32,
+                            enabled = !cloudAdminBusy && cloudAdminToken.isNotBlank(),
                             onClick = {
                                 cloudAdminBusy = true
                                 scope.launch {
@@ -3463,6 +3497,7 @@ private fun LocalRamiAdminContent(
                                     )
                                 ) { Text(if (channel.enabled) "إخفاء" else "تفعيل") }
                             }
+                        }
                         }
                     }
                 }
