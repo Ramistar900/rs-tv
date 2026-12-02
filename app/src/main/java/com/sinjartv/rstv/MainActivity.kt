@@ -3216,12 +3216,13 @@ private fun LocalRamiAdminContent(
                                 cloudAdminBusy = true
                                 scope.launch {
                                     runCatching { withContext(Dispatchers.IO) {
-                                        RamiTvCloudCatalog.createChannel(cloudAdminToken, cloudChannelName)
-                                    } }.onSuccess { createdId ->
+                                        val createdId = RamiTvCloudCatalog.createChannel(cloudAdminToken, cloudChannelName)
+                                        createdId to RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
+                                    } }.onSuccess { (createdId, loadedChannels) ->
                                         cloudChannelNumber = createdId
                                         cloudAdminStatus = "تم إنشاء RAMİ TV $createdId. أضف الفيديو ثم فعّل القناة."
                                         cloudAdminChannels.clear()
-                                        cloudAdminChannels.addAll(withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken) })
+                                        cloudAdminChannels.addAll(loadedChannels)
                                     }.onFailure { cloudAdminStatus = it.message ?: "تعذر إنشاء القناة" }
                                     cloudAdminBusy = false
                                 }
@@ -3230,11 +3231,12 @@ private fun LocalRamiAdminContent(
                                 cloudAdminBusy = true
                                 scope.launch {
                                     runCatching { withContext(Dispatchers.IO) {
-                                        RamiTvCloudCatalog.saveChannelName(cloudAdminToken, cloudChannelNumber, cloudChannelName)
-                                    } }.onSuccess {
-                                        cloudAdminStatus = it
+                                        val message = RamiTvCloudCatalog.saveChannelName(cloudAdminToken, cloudChannelNumber, cloudChannelName)
+                                        message to RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
+                                    } }.onSuccess { (message, loadedChannels) ->
+                                        cloudAdminStatus = message
                                         cloudAdminChannels.clear()
-                                        cloudAdminChannels.addAll(withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken) })
+                                        cloudAdminChannels.addAll(loadedChannels)
                                     }.onFailure { cloudAdminStatus = it.message ?: "تعذر حفظ اسم القناة" }
                                     cloudAdminBusy = false
                                 }
