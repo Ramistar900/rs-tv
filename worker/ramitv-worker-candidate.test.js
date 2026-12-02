@@ -16,13 +16,12 @@ test("normalizes the existing numeric-key Gist format and keeps metadata", () =>
   assert.equal(catalog._meta["1"].name, "قناة تجريبية");
 });
 
-test("preserves unknown legacy catalog fields while provisioning channels 1..20", () => {
+test("preserves unknown legacy fields and supports channel IDs above 20 without provisioning phantom slots", () => {
   const legacy = { url: "https://archive.org/a.mp4", duration: 2, type: "mp4" };
-  const catalog = normalizeCatalog({ "1": [], "21": [legacy], "legacy_note": { keep: true } });
-  for (let n = 1; n <= 20; n++) {
-    assert.ok(Array.isArray(catalog[String(n)]), "channel " + n + " must be ready");
-  }
+  const catalog = normalizeCatalog({ "1": [], "21": [legacy], "1000": [], "legacy_note": { keep: true } });
   assert.deepEqual(catalog["21"], [legacy]);
+  assert.ok(Array.isArray(catalog["1000"]));
+  assert.equal(Object.keys(catalog).filter(key => /^[1-9]\\d{0,5}$/.test(key)).length, 3);
   assert.deepEqual(catalog.legacy_note, { keep: true });
 });
 
@@ -264,6 +263,8 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     assert.equal(response.status, 200);
     assert.equal(gist["1"].length, 2);
 
+    response = await call("/admin/channels", "POST", { channel: 2, name: "New channel" });
+    assert.equal(response.status, 200);
     response = await call("/admin/channel/2", "PATCH", { name: "New channel" });
     assert.equal(response.status, 200);
     assert.equal(gist._meta["2"].name, "New channel");
@@ -351,20 +352,18 @@ test("admin catalog initialization creates 20 ready slots and preserves all prio
     let response = await call("/admin/catalog", "GET");
     assert.equal(response.status, 200);
     let body = await response.json();
-    assert.equal(body.channelCount, 20);
-    assert.deepEqual(body.channels.map(item => item.channel), Array.from({length:20}, (_,i)=>String(i+1)));
-    assert.ok(body.channels.every(item => item.ready && item.videoCount === (item.channel === "1" ? 1 : 0)));
+    assert.equal(body.channelCount, 1);
+    assert.deepEqual(body.channels.map(item => item.channel), ["1"]);
+    assert.ok(body.channels.every(item => item.ready && item.videoCount === 1));
 
     response = await call("/admin/catalog/initialize", "POST");
     assert.equal(response.status, 200);
     body = await response.json();
     assert.equal(body.initialized, true);
     assert.equal(body.preservedExistingContent, true);
-    assert.equal(body.channels.length, 20);
+    assert.equal(body.channels.length, 1);
     assert.equal(gist["1"].length, 1);
     assert.equal(gist["1"][0].url, existingVideo.url);
-    assert.equal(gist["2"].length, 0);
-    assert.equal(gist["20"].length, 0);
     assert.equal(gist.legacy_note, "preserve me");
     assert.equal(gist._meta["1"].name, "Existing One");
     assert.equal(gist._meta["1"].customFlag, "keep");
