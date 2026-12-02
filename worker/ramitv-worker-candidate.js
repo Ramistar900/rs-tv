@@ -9,6 +9,8 @@ const GIST_ID = "061b27eb6e7edb76a637021ae66e600e";
 const GIST_FILE = "tv.json";
 const GIST_RAW = "https://gist.githubusercontent.com/Ramistar900/" + GIST_ID + "/raw/tv.json";
 const GIST_API = "https://api.github.com/gists/" + GIST_ID;
+const WORKER_BASE = "https://ramitv.taimd359.workers.dev";
+const MAX_LOGO_BASE64_CHARS = 480 * 1024;
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_VIDEOS_PER_CHANNEL = 500;
 const CHANNEL_MIN = 1;
@@ -93,6 +95,8 @@ function normalizeCatalog(input) {
       name: String(meta?.name || legacyChannelMeta.name || ("RAMI TV " + id)).slice(0, 80),
       logoUrl: meta?.logoUrl ? String(meta.logoUrl).slice(0, 2048) :
         (legacyChannelMeta.logoUrl ? String(legacyChannelMeta.logoUrl).slice(0, 2048) : null),
+      logoSizeDp: Math.max(48, Math.min(180, Number(meta?.logoSizeDp) || 96)),
+      logoPosition: meta?.logoPosition === "top_left" ? "top_left" : "top_right",
       // Publishing is opt-in: legacy enabled flags must not expose a channel automatically.
       published: meta?.published === true,
       enabled: meta?.published === true
@@ -138,6 +142,8 @@ function summarize(catalog) {
       channel: id,
       name: meta.name,
       logoUrl: meta.logoUrl,
+      logoSizeDp: meta.logoSizeDp,
+      logoPosition: meta.logoPosition,
       videoCount: videos.length,
       totalDuration: videos.reduce((sum, item) => sum + item.duration, 0)
     });
@@ -179,7 +185,7 @@ function playback(catalog, id, nowMs = Date.now()) {
     videoCount: videos.length
   };
 }
-async function writeCatalog(env, catalog) {
+async function writeCatalog(env, catalog, extraFiles = {}) {
   if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN غير مضبوط في Worker");
   const response = await fetch(GIST_API, {
     method: "PATCH",
@@ -189,7 +195,7 @@ async function writeCatalog(env, catalog) {
       "content-type": "application/json",
       "user-agent": "RAMI-TV-Worker"
     },
-    body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(catalog, null, 2) } } })
+    body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(catalog, null, 2) }, ...extraFiles } })
   });
   if (!response.ok) throw new Error("تعذر حفظ الكتالوج (" + response.status + ")");
   const cache = globalThis.caches?.default;
@@ -233,6 +239,8 @@ async function adminRoute(request, env, url, parts) {
         channel: id,
         name: meta.name,
         logoUrl: meta.logoUrl,
+        logoSizeDp: meta.logoSizeDp,
+        logoPosition: meta.logoPosition,
         enabled: meta.published === true,
         videoCount: catalog[id].length,
         ready: true
@@ -281,6 +289,8 @@ async function adminRoute(request, env, url, parts) {
     catalog._meta[id] = {
       name: body.name === undefined ? old.name : String(body.name).trim().slice(0, 80),
       logoUrl: body.logoUrl === undefined ? old.logoUrl : (body.logoUrl ? String(body.logoUrl).slice(0, 2048) : null),
+      logoSizeDp: body.logoSizeDp === undefined ? old.logoSizeDp : Math.max(48, Math.min(180, Number(body.logoSizeDp) || 96)),
+      logoPosition: body.logoPosition === undefined ? old.logoPosition : (body.logoPosition === "top_left" ? "top_left" : "top_right"),
       // The admin toggle is the only way to publish a channel to viewers.
       published: body.enabled === undefined ? old.published === true : Boolean(body.enabled),
       enabled: body.enabled === undefined ? old.published === true : Boolean(body.enabled)
@@ -289,6 +299,22 @@ async function adminRoute(request, env, url, parts) {
     return json({ success: true, channel: id, metadata: catalog._meta[id] });
   }
   if (!catalog[id]) return json({ success: false, error: "القناة غير موجودة" }, 404);
+  if (method === "POST" && parts.length === 3 && body.action === "uploadLogo") {
+    const encoded = String(body.base64 || "");
+    const mime = String(body.mime || "image/jpeg").toLowerCase();
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mime) ||
+        !encoded || encoded.length > MAX_LOGO_BASE64_CHARS ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+      return json({ success: false, error: "صورة الشعار غير صالحة أو أكبر من الحد المسموح (350KB)" }, 400);
+    }
+    const old = channelMeta(catalog, id);
+    const logoUrl = WORKER_BASE + "/logo/" + id;
+    catalog._meta[id] = { ...old, logoUrl };
+    await writeCatalog(env, catalog, {
+      ["logo-" + id + ".json"]: { content: JSON.stringify({ mime, base64: encoded }) }
+    });
+    return json({ success: true, channel: id, logoUrl, logoSizeDp: old.logoSizeDp, logoPosition: old.logoPosition });
+  }
   const videos = catalog[id];
   if (method === "GET" && parts.length === 3) {
     return json({ success: true, channel: id, metadata: channelMeta(catalog, id), videos, videoCount: videos.length });
@@ -597,6 +623,23 @@ async function vcdnVideoLookup(env, videoId) {
 async function handleRequest(request, env) {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders() });
+  const logoMatch = url.pathname.match(/^\\/logo\\/([1-9]|1\\d|20)$/);
+  if (logoMatch && request.method === "GET") {
+    try {
+      const response = await fetch(GIST_API, { headers: { "Accept": "application/vnd.github+json", "User-Agent": "RAMI-TV-Worker" } });
+      if (!response.ok) return json({ success: false, error: "Logo storage unavailable" }, 502);
+      const gist = await response.json();
+      const file = gist.files?.["logo-" + logoMatch[1] + ".json"];
+      if (!file || typeof file.content !== "string") return json({ success: false, error: "Logo not found" }, 404);
+      const stored = JSON.parse(file.content);
+      const binary = atob(stored.base64);
+      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+      if (bytes.byteLength > 350 * 1024) return json({ success: false, error: "Logo too large" }, 413);
+      return new Response(bytes, { headers: { "content-type": stored.mime, "cache-control": "public, max-age=300", "access-control-allow-origin": "*" } });
+    } catch (error) {
+      return json({ success: false, error: error.message || "Logo unavailable" }, 502);
+    }
+  }
   const stableVcdnMatch = url.pathname.match(/^\/vcdn\/play\/([^/]+)$/);
   if (stableVcdnMatch && request.method === "GET") {
     return vcdnStablePlayback(env, decodeURIComponent(stableVcdnMatch[1]));
