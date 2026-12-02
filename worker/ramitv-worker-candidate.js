@@ -1,7 +1,7 @@
 /**
  * RAMI TV Worker candidate.
  * Deploy only after isolated tests and explicit approval.
- * Secrets expected at runtime: ADMIN_TOKEN, GITHUB_TOKEN.
+ * Secrets expected at runtime: ADMIN_PIN, ADMIN_SESSION_SECRET, GITHUB_TOKEN.\n * Binding expected at runtime: ADMIN_LOGIN_LIMITER (Cloudflare Rate Limiting).
  * The existing Gist is read-only during tests; writes happen only on authenticated
  * /admin routes when this candidate is deliberately deployed.
  */
@@ -223,12 +223,71 @@ async function readBody(request) {
       "؛ حجم البيانات: " + bytes.byteLength + " بايت)");
   }
 }
-function authorized(request, env) {
+function base64UrlEncode(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function base64UrlDecode(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+function constantTimeEqual(left, right) {
+  const a = new TextEncoder().encode(String(left));
+  const b = new TextEncoder().encode(String(right));
+  let diff = a.length ^ b.length;
+  const length = Math.max(a.length, b.length);
+  for (let i = 0; i < length; i++) diff |= (a[i] || 0) ^ (b[i] || 0);
+  return diff === 0;
+}
+async function sessionSignature(payload, secret) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  return base64UrlEncode(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload))));
+}
+async function issueAdminSession(env) {
+  const payload = base64UrlEncode(new TextEncoder().encode(JSON.stringify({
+    role: "admin", exp: Math.floor(Date.now() / 1000) + 8 * 60 * 60
+  })));
+  return payload + "." + await sessionSignature(payload, env.ADMIN_SESSION_SECRET);
+}
+async function authorized(request, env) {
+  if (!env.ADMIN_SESSION_SECRET || String(env.ADMIN_SESSION_SECRET).length < 32) return false;
   const header = request.headers.get("authorization") || "";
-  return Boolean(env.ADMIN_TOKEN) && header === "Bearer " + env.ADMIN_TOKEN;
+  const match = header.match(/^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/);
+  if (!match) return false;
+  const [payload, signature] = match[1].split(".");
+  const expected = await sessionSignature(payload, env.ADMIN_SESSION_SECRET);
+  if (!constantTimeEqual(signature, expected)) return false;
+  try {
+    const data = JSON.parse(new TextDecoder().decode(base64UrlDecode(payload)));
+    return data.role === "admin" && Number.isInteger(data.exp) && data.exp > Math.floor(Date.now() / 1000);
+  } catch (_) { return false; }
+}
+async function adminLogin(request, env) {
+  if (!env.ADMIN_PIN || !env.ADMIN_SESSION_SECRET || String(env.ADMIN_SESSION_SECRET).length < 32) {
+    return json({ success: false, error: "Admin login is not configured" }, 503);
+  }
+  if (!env.ADMIN_LOGIN_LIMITER || typeof env.ADMIN_LOGIN_LIMITER.limit !== "function") {
+    return json({ success: false, error: "Admin login rate limiter is not configured" }, 503);
+  }
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const limit = await env.ADMIN_LOGIN_LIMITER.limit({ key: ip });
+  if (limit?.success === false) return json({ success: false, error: "محاولات كثيرة. حاول لاحقاً." }, 429);
+  const body = await readBody(request);
+  const supplied = String(body.pin || "");
+  if (!constantTimeEqual(supplied, env.ADMIN_PIN)) {
+    return json({ success: false, error: "رمز الدخول غير صحيح" }, 401);
+  }
+  return json({ success: true, token: await issueAdminSession(env), expiresInSeconds: 8 * 60 * 60 });
 }
 async function adminRoute(request, env, url, parts) {
-  if (!authorized(request, env)) return json({ success: false, error: "Unauthorized" }, 401);
+  if (parts.length === 2 && parts[1] === "login" && request.method === "POST") {
+    return adminLogin(request, env);
+  }
+  if (!await authorized(request, env)) return json({ success: false, error: "Unauthorized" }, 401);
   const method = request.method;
 
   // These catalog endpoints have no payload. Avoid parsing an empty POST body,
