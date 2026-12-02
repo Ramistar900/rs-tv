@@ -93,7 +93,9 @@ function normalizeCatalog(input) {
       name: String(meta?.name || legacyChannelMeta.name || ("RAMI TV " + id)).slice(0, 80),
       logoUrl: meta?.logoUrl ? String(meta.logoUrl).slice(0, 2048) :
         (legacyChannelMeta.logoUrl ? String(legacyChannelMeta.logoUrl).slice(0, 2048) : null),
-      enabled: meta?.enabled !== undefined ? meta.enabled !== false : legacyChannelMeta.enabled !== false
+      // Publishing is opt-in: legacy enabled flags must not expose a channel automatically.
+      published: meta?.published === true,
+      enabled: meta?.published === true
     };
   }
   return out;
@@ -120,7 +122,7 @@ async function fetchCatalog(env) {
   return normalizeCatalog(raw);
 }
 function channelMeta(catalog, id) {
-  return catalog._meta?.[id] || { name: "RAMI TV " + id, logoUrl: null, enabled: true };
+  return catalog._meta?.[id] || { name: "RAMI TV " + id, logoUrl: null, enabled: false, published: false };
 }
 function summarize(catalog) {
   const channels = [];
@@ -131,7 +133,7 @@ function summarize(catalog) {
     const videos = catalog[id];
     if (!videos.length) continue;
     const meta = channelMeta(catalog, id);
-    if (!meta.enabled) continue;
+    if (meta.published !== true) continue;
     channels.push({
       channel: id,
       name: meta.name,
@@ -231,7 +233,7 @@ async function adminRoute(request, env, url, parts) {
         channel: id,
         name: meta.name,
         logoUrl: meta.logoUrl,
-        enabled: meta.enabled !== false,
+        enabled: meta.published === true,
         videoCount: catalog[id].length,
         ready: true
       });
@@ -249,7 +251,7 @@ async function adminRoute(request, env, url, parts) {
       channels: Array.from({ length: CHANNEL_MAX }, (_, index) => {
         const id = String(index + 1);
         const meta = channelMeta(catalog, id);
-        return { channel: id, name: meta.name, enabled: meta.enabled !== false, videoCount: catalog[id].length, ready: true };
+        return { channel: id, name: meta.name, enabled: meta.published === true, videoCount: catalog[id].length, ready: true };
       })
     });
   }
@@ -263,7 +265,7 @@ async function adminRoute(request, env, url, parts) {
     if (catalog[id]) return json({ success: false, error: "القناة موجودة بالفعل" }, 409);
     catalog[id] = [];
     catalog._meta ||= {};
-    catalog._meta[id] = { name: String(body.name || ("RAMI TV " + id)).slice(0, 80), logoUrl: null, enabled: true };
+    catalog._meta[id] = { name: String(body.name || ("RAMI TV " + id)).slice(0, 80), logoUrl: null, enabled: false, published: false };
     await writeCatalog(env, catalog);
     return json({ success: true, channel: id });
   }
@@ -279,7 +281,9 @@ async function adminRoute(request, env, url, parts) {
     catalog._meta[id] = {
       name: body.name === undefined ? old.name : String(body.name).trim().slice(0, 80),
       logoUrl: body.logoUrl === undefined ? old.logoUrl : (body.logoUrl ? String(body.logoUrl).slice(0, 2048) : null),
-      enabled: body.enabled === undefined ? old.enabled : Boolean(body.enabled)
+      // The admin toggle is the only way to publish a channel to viewers.
+      published: body.enabled === undefined ? old.published === true : Boolean(body.enabled),
+      enabled: body.enabled === undefined ? old.published === true : Boolean(body.enabled)
     };
     await writeCatalog(env, catalog);
     return json({ success: true, channel: id, metadata: catalog._meta[id] });
@@ -614,7 +618,7 @@ async function handleRequest(request, env) {
     if (!id) return json({ success: false, error: "Invalid channel" }, 400);
     try {
       const catalog = await fetchCatalog(env);
-      if (!catalog[id] || !catalog[id].length || !channelMeta(catalog, id).enabled) {
+      if (!catalog[id] || !catalog[id].length || channelMeta(catalog, id).published !== true) {
         return json({ success: false, error: "Channel unavailable" }, 404);
       }
       return json(playback(catalog, id));
