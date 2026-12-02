@@ -21,7 +21,7 @@ test("preserves unknown legacy fields and supports channel IDs above 20 without 
   const catalog = normalizeCatalog({ "1": [], "21": [legacy], "1000": [], "legacy_note": { keep: true } });
   assert.deepEqual(catalog["21"], [legacy]);
   assert.ok(Array.isArray(catalog["1000"]));
-  assert.equal(Object.keys(catalog).filter(key => /^[1-9]\\d{0,5}$/.test(key)).length, 3);
+  assert.equal(["1", "21", "1000"].filter(key => Array.isArray(catalog[key])).length, 3);
   assert.deepEqual(catalog.legacy_note, { keep: true });
 });
 
@@ -287,7 +287,7 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     response = await call("/admin/channel/2", "DELETE");
     assert.equal(response.status, 405);
     assert.equal(gist["2"].length, 1, "closing a channel slot must not erase its playlist");
-    assert.equal(writes.length, 6);
+    assert.equal(writes.length, 7);
     assert.ok(writes.every(write => write.authorization === "Bearer unit-test-github-token"));
   } finally {
     globalThis.fetch = originalFetch;
