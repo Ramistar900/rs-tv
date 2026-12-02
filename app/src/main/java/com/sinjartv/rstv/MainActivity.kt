@@ -3043,6 +3043,9 @@ private fun LocalRamiAdminContent(
     var cloudChannelNumber by remember { mutableStateOf("1") }
     var cloudMediaUrl by remember { mutableStateOf("") }
     var cloudDuration by remember { mutableStateOf("") }
+    var cloudLogoUrl by remember { mutableStateOf("") }
+    var cloudLogoSize by remember { mutableIntStateOf(96) }
+    var cloudLogoPosition by remember { mutableStateOf("top_right") }
     var cloudAdminStatus by remember { mutableStateOf("أدخل رمز Worker لإضافة فيديو مشترك.") }
     var cloudAdminBusy by remember { mutableStateOf(false) }
     val cloudAdminChannels = remember { mutableStateListOf<RamiTvAdminChannel>() }
@@ -3069,6 +3072,32 @@ private fun LocalRamiAdminContent(
                 )
             }
             update(selected.copy(logoUri = uri.toString()))
+        }
+    }
+
+    val cloudLogoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            cloudAdminBusy = true
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        val source = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                            ?: throw IllegalStateException("تعذر قراءة الصورة")
+                        val scale = minOf(1f, 512f / maxOf(source.width, source.height).toFloat())
+                        val bitmap = if (scale < 1f) Bitmap.createScaledBitmap(source, (source.width * scale).toInt(), (source.height * scale).toInt(), true) else source
+                        val bytes = ByteArrayOutputStream().use { out ->
+                            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
+                            out.toByteArray()
+                        }
+                        require(bytes.size <= 350 * 1024) { "حجم الشعار بعد الضغط أكبر من 350KB" }
+                        RamiTvCloudCatalog.uploadChannelLogo(cloudAdminToken, cloudChannelNumber, "image/jpeg", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                    }
+                }.onSuccess { cloudAdminStatus = it; onCloudCatalogChanged() }
+                    .onFailure { cloudAdminStatus = it.message ?: "تعذر رفع الشعار" }
+                cloudAdminBusy = false
+            }
         }
     }
 
@@ -3187,6 +3216,37 @@ private fun LocalRamiAdminContent(
                                 contentColor = ScreenBlack
                             )
                         ) { Text(if (cloudAdminBusy) "جارٍ النشر..." else "إضافة الفيديو إلى القناة المشتركة") }
+                        Text("شعار القناة المحددة", color = Silver, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(
+                            value = cloudLogoUrl,
+                            onValueChange = { cloudLogoUrl = it.take(2048) },
+                            label = { Text("رابط صورة HTTPS عام (اختياري)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull() in 1..20,
+                                onClick = { cloudLogoPicker.launch(arrayOf("image/*")) }) { Text("رفع صورة من الجهاز") }
+                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull() in 1..20,
+                                onClick = {
+                                    cloudAdminBusy = true
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO) {
+                                            RamiTvCloudCatalog.saveLogoSettings(cloudAdminToken, cloudChannelNumber,
+                                                cloudLogoUrl.takeIf { it.isNotBlank() }, cloudLogoSize, cloudLogoPosition)
+                                        } }.onSuccess { cloudAdminStatus = it; onCloudCatalogChanged() }
+                                            .onFailure { cloudAdminStatus = it.message ?: "تعذر حفظ الشعار" }
+                                        cloudAdminBusy = false
+                                    }
+                                }) { Text("حفظ الرابط والإعدادات") }
+                        }
+                        Text("حجم الشعار: $cloudLogoSize dp", color = MutedText, fontSize = 11.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = cloudLogoSize > 48, onClick = { cloudLogoSize = (cloudLogoSize - 8).coerceAtLeast(48) }) { Text("تصغير −") }
+                            Button(enabled = cloudLogoSize < 180, onClick = { cloudLogoSize = (cloudLogoSize + 8).coerceAtMost(180) }) { Text("تكبير +") }
+                            Button(onClick = { cloudLogoPosition = "top_right" }, colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "top_right") AccentRed else PanelRaised)) { Text("أعلى اليمين") }
+                            Button(onClick = { cloudLogoPosition = "top_left" }, colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "top_left") AccentRed else PanelRaised)) { Text("أعلى اليسار") }
+                        }
                         Text(cloudAdminStatus, color = MutedText, fontSize = 11.sp)
                         Text(
                             "القناة لا تظهر لأي مشاهد إلا بعد تفعيلها من هنا، حتى لو كان رابط البث يعمل.",
