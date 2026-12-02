@@ -7,7 +7,7 @@ const sample = {
     { url: "https://archive.org/download/demo/video.mp4", type: "mp4", duration: 120, title: "sample" },
     { url: "https://archive.org/download/demo/second.mp4", type: "mp4", duration: 180 }
   ],
-  "_meta": { "1": { name: "قناة تجريبية", enabled: true, logoUrl: null } }
+  "_meta": { "1": { name: "قناة تجريبية", enabled: true, published: true, logoUrl: null } }
 };
 
 test("normalizes the existing numeric-key Gist format and keeps metadata", () => {
@@ -24,6 +24,17 @@ test("preserves unknown legacy catalog fields while provisioning channels 1..20"
   }
   assert.deepEqual(catalog["21"], [legacy]);
   assert.deepEqual(catalog.legacy_note, { keep: true });
+});
+
+test("does not publish a channel merely because it has videos or a legacy enabled flag", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": { name: "Legacy active-looking channel", enabled: true } }
+  });
+  assert.equal(catalog._meta["1"].published, false);
+  assert.equal(summarize(catalog).channels.length, 0);
+  catalog._meta["1"].published = true;
+  assert.equal(summarize(catalog).channels.length, 1);
 });
 
 test("summarizes active shared channels in the existing array response shape", () => {
@@ -235,6 +246,17 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     response = await call("/admin/channel/2", "PATCH", { name: "New channel" });
     assert.equal(response.status, 200);
     assert.equal(gist._meta["2"].name, "New channel");
+    assert.equal(gist._meta["2"].published, false);
+
+    response = await call("/admin/channel/2", "PATCH", { enabled: true });
+    assert.equal(response.status, 200);
+    assert.equal(gist._meta["2"].published, true);
+    assert.equal(summarize(normalizeCatalog(gist)).channels.some(item => item.channel === "2"), true);
+
+    response = await call("/admin/channel/2", "PATCH", { enabled: false });
+    assert.equal(response.status, 200);
+    assert.equal(gist._meta["2"].published, false);
+    assert.equal(gist["2"].length, 0);
 
     response = await call("/admin/channels", "POST", { channel: 2, name: "Duplicate channel" });
     assert.equal(response.status, 409);
