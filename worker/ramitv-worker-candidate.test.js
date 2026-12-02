@@ -272,12 +272,13 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     response = await call("/admin/channel/2", "PATCH", { enabled: true });
     assert.equal(response.status, 200);
     assert.equal(gist._meta["2"].published, true);
+    gist["2"].push({ url: "https://archive.org/download/demo/channel2.mp4", duration: 15, type: "mp4" });
     assert.equal(summarize(normalizeCatalog(gist)).channels.some(item => item.channel === "2"), true);
 
     response = await call("/admin/channel/2", "PATCH", { enabled: false });
     assert.equal(response.status, 200);
     assert.equal(gist._meta["2"].published, false);
-    assert.equal(gist["2"].length, 0);
+    assert.equal(gist["2"].length, 1, "hiding a channel must preserve its videos");
 
     response = await call("/admin/channels", "POST", { channel: 2, name: "Duplicate channel" });
     assert.equal(response.status, 409);
