@@ -3205,7 +3205,7 @@ private fun LocalRamiAdminContent(
                                     }.onSuccess { loaded ->
                                         cloudAdminChannels.clear()
                                         cloudAdminChannels.addAll(loaded)
-                                        cloudAdminStatus = "تم تحميل حالة \${loaded.size} قناة."
+                                        cloudAdminStatus = "تم تحميل حالة ${loaded.size} قناة."
                                     }.onFailure { error ->
                                         cloudAdminStatus = error.message ?: "تعذر تحميل القنوات"
                                     }
@@ -3221,9 +3221,9 @@ private fun LocalRamiAdminContent(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("RAMİ TV \${channel.channel}", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                    Text("RAMİ TV ${channel.channel}", color = SoftWhite, fontWeight = FontWeight.Bold)
                                     Text(
-                                        "\${channel.videoCount} فيديو • \${if (channel.enabled) "ظاهرة للمشاهدين" else "مخفية"}",
+                                        "${channel.videoCount} فيديو • ${if (channel.enabled) "ظاهرة للمشاهدين" else "مخفية"}",
                                         color = MutedText,
                                         fontSize = 10.sp
                                     )
