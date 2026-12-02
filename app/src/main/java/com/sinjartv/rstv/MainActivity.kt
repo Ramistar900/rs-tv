@@ -3127,7 +3127,7 @@ private fun LocalRamiAdminContent(
                         val source = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
                             ?: throw IllegalStateException("تعذر قراءة الصورة")
                         val scale = minOf(1f, 512f / maxOf(source.width, source.height).toFloat())
-                        val bitmap = if (scale < 1f) Bitmap.createScaledBitmap(source, (source.width * scale).toInt(), (source.height * scale).toInt(), true) else source
+                        val bitmap = if (scale < 1f) android.graphics.Bitmap.createScaledBitmap(source, (source.width * scale).toInt(), (source.height * scale).toInt(), true) else source
                         val bytes = ByteArrayOutputStream().use { out ->
                             bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
                             out.toByteArray()
@@ -3135,7 +3135,7 @@ private fun LocalRamiAdminContent(
                         require(bytes.size <= 350 * 1024) { "حجم الشعار بعد الضغط أكبر من 350KB" }
                         RamiTvCloudCatalog.uploadChannelLogo(cloudAdminToken, cloudChannelNumber, "image/jpeg", Base64.encodeToString(bytes, Base64.NO_WRAP))
                     }
-                }.onSuccess { cloudAdminStatus = it; onCloudCatalogChanged() }
+                }.onSuccess { cloudLogoUrl = "https://ramitv.taimd359.workers.dev/logo/$cloudChannelNumber"; cloudAdminStatus = it; onCloudCatalogChanged() }
                     .onFailure { cloudAdminStatus = it.message ?: "تعذر رفع الشعار" }
                 cloudAdminBusy = false
             }
