@@ -295,6 +295,13 @@ async function adminRoute(request, env, url, parts) {
   }
   const videoIndex = parts.length >= 5 && parts[3] === "videos" ? Number(parts[4]) : null;
   if (method === "POST" && parts.length === 3) {
+    if (body.action === "setEnabled" && typeof body.enabled === "boolean") {
+      catalog._meta ||= {};
+      const old = channelMeta(catalog, id);
+      catalog._meta[id] = { ...old, published: body.enabled, enabled: body.enabled };
+      await writeCatalog(env, catalog);
+      return json({ success: true, channel: id, enabled: body.enabled, published: body.enabled });
+    }
     // Backward-compatible contract used by current Android client.
     if (body.action !== "append" || !body.video) return json({ success: false, error: "إجراء الإدارة غير مدعوم" }, 400);
     if (videos.length >= MAX_VIDEOS_PER_CHANNEL) return json({ success: false, error: "وصلت القناة إلى الحد الأقصى للفيديوهات" }, 400);
