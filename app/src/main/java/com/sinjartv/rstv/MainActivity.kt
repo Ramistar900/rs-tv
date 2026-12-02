@@ -3074,6 +3074,7 @@ private fun LocalRamiAdminContent(
     val scope = rememberCoroutineScope()
     var cloudAdminToken by remember { mutableStateOf("") }
     var cloudChannelNumber by remember { mutableStateOf("1") }
+    var cloudChannelName by remember { mutableStateOf("") }
     var cloudMediaUrl by remember { mutableStateOf("") }
     var cloudDuration by remember { mutableStateOf("") }
     var cloudLogoUrl by remember { mutableStateOf("") }
@@ -3204,6 +3205,42 @@ private fun LocalRamiAdminContent(
                             )
                         }
                         OutlinedTextField(
+                            value = cloudChannelName,
+                            onValueChange = { cloudChannelName = it.take(80) },
+                            label = { Text("اسم القناة") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32, onClick = {
+                                cloudAdminBusy = true
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO) {
+                                        RamiTvCloudCatalog.createChannel(cloudAdminToken, cloudChannelName)
+                                    } }.onSuccess { createdId ->
+                                        cloudChannelNumber = createdId
+                                        cloudAdminStatus = "تم إنشاء RAMİ TV $createdId. أضف الفيديو ثم فعّل القناة."
+                                        cloudAdminChannels.clear()
+                                        cloudAdminChannels.addAll(withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken) })
+                                    }.onFailure { cloudAdminStatus = it.message ?: "تعذر إنشاء القناة" }
+                                    cloudAdminBusy = false
+                                }
+                            }, modifier = Modifier.weight(1f)) { Text("إنشاء قناة جديدة") }
+                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true && cloudChannelName.isNotBlank(), onClick = {
+                                cloudAdminBusy = true
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO) {
+                                        RamiTvCloudCatalog.saveChannelName(cloudAdminToken, cloudChannelNumber, cloudChannelName)
+                                    } }.onSuccess {
+                                        cloudAdminStatus = it
+                                        cloudAdminChannels.clear()
+                                        cloudAdminChannels.addAll(withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken) })
+                                    }.onFailure { cloudAdminStatus = it.message ?: "تعذر حفظ اسم القناة" }
+                                    cloudAdminBusy = false
+                                }
+                            }, modifier = Modifier.weight(1f)) { Text("حفظ اسم القناة") }
+                        }
+                        OutlinedTextField(
                             value = cloudMediaUrl,
                             onValueChange = { cloudMediaUrl = it.take(2048) },
                             label = { Text("رابط الفيديو: MP4 أو M3U8 أو VCDN") },
@@ -3214,7 +3251,7 @@ private fun LocalRamiAdminContent(
                         Button(
                             enabled = !cloudAdminBusy &&
                                 cloudAdminToken.length >= 32 &&
-                                cloudChannelNumber.toIntOrNull()?.let { it in 1..20 } == true &&
+                                cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true &&
                                 cloudDuration.toDoubleOrNull()?.let { it > 0.0 } == true &&
                                 cloudMediaUrl.startsWith("https://"),
                             onClick = {
@@ -3260,7 +3297,7 @@ private fun LocalRamiAdminContent(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull()?.let { it in 1..20 } == true,
                                 onClick = { cloudLogoPicker.launch(arrayOf("image/*")) }) { Text("رفع صورة من الجهاز") }
-                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull() in 1..20,
+                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull() in 1..999999,
                                 onClick = {
                                     cloudAdminBusy = true
                                     scope.launch {
@@ -3314,13 +3351,26 @@ private fun LocalRamiAdminContent(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Column(Modifier.weight(1f)) {
-                                    Text("RAMİ TV ${channel.channel}", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                    Text(channel.name.ifBlank { "RAMİ TV ${channel.channel}" }, color = SoftWhite, fontWeight = FontWeight.Bold)
+                                    Text("رقم القناة: ${channel.channel}", color = MutedText, fontSize = 9.sp)
                                     Text(
                                         "${channel.videoCount} فيديو • ${if (channel.enabled) "ظاهرة للمشاهدين" else "مخفية"}",
                                         color = MutedText,
                                         fontSize = 10.sp
                                     )
                                 }
+                                Button(
+                                    enabled = !cloudAdminBusy,
+                                    onClick = {
+                                        cloudChannelNumber = channel.channel
+                                        cloudChannelName = channel.name
+                                        cloudLogoUrl = channel.logoUrl.orEmpty()
+                                        cloudLogoSize = channel.logoSizeDp
+                                        cloudLogoPosition = channel.logoPosition
+                                        cloudAdminStatus = "تم اختيار القناة ${channel.channel} للتعديل."
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = PanelRaised)
+                                ) { Text("اختيار") }
                                 Button(
                                     enabled = !cloudAdminBusy,
                                     onClick = {
