@@ -355,19 +355,9 @@ private fun RSTVHome() {
     var favoriteUrls by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(libraryRevision, favouriteRevision, historyRevision, searchQuery, remoteCatalogRevision) {
         val userSnapshot = channels.toList()
-        val localRamiSnapshot = LocalRamiChannelStore.readyChannels(context).map { local ->
-            RSTVChannel(
-                name = local.name,
-                tvgId = "rami-local-${local.id}",
-                group = "قنوات متنوعة",
-                logoUrl = local.logoUri,
-                streamUrl = "https://local.rami.invalid/channel/${local.id}",
-                sourceIds = setOf("local-rami-tv"),
-                sourceNames = setOf("RAMİ TV"),
-                sourceProviders = setOf("RS TV")
-            )
-        }
-        val sourceSnapshot = (sourceLibraryChannels.toList() + remoteCatalogChannels + cloudRamiChannels + localRamiSnapshot)
+        // RAMI TV viewer channels must come only from the shared Worker catalog.
+        // Legacy device-local playlists are deliberately excluded from the public channel list.
+        val sourceSnapshot = (sourceLibraryChannels.toList() + remoteCatalogChannels + cloudRamiChannels)
             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
         val (favoriteSnapshot, historySnapshot) = withContext(Dispatchers.IO) {
             LocalLibraryStore.favoriteStreams(context) to LocalLibraryStore.history(context)
@@ -1470,7 +1460,7 @@ private fun ScreenBody(
             onShowUserPlaylist = onShowUserPlaylist,
             onLocalChannelSelected = onLocalChannelSelected,
             activePlaybackType = activePlaybackType,
-            localRamiChannels = LocalRamiChannelStore.readyChannels(context),
+            localRamiChannels = emptyList(),
             showLocalRamiPackage = context.getSharedPreferences("rami_tv_live_package", Context.MODE_PRIVATE)
                 .getBoolean("added", false),
             modifier = modifier
@@ -3363,161 +3353,8 @@ private fun LocalRamiAdminContent(
                     }
                 }
             }
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("اختر القناة", color = Silver, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Button(
-                        onClick = {
-                            val created = LocalRamiChannelStore.createChannel(context)
-                            channels.add(created)
-                            selectedId = created.id
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack)
-                    ) { Text("إضافة قناة") }
-                }
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(minSize = 58.dp),
-                    modifier = Modifier.fillMaxWidth().height(142.dp),
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    items(channels, key = { it.id }) { channel ->
-                        Button(
-                            onClick = { selectedId = channel.id },
-                            modifier = Modifier.fillMaxWidth(),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 5.dp, vertical = 6.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = if (selectedId == channel.id) AccentRed else PanelRaised,
-                                contentColor = if (selectedId == channel.id) ScreenBlack else SoftWhite
-                            )
-                        ) { Text(channel.id.toString()) }
-                    }
-                }
-            }
-            item {
-                Card(colors = CardDefaults.cardColors(containerColor = PanelBlack)) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text("إعدادات ${selected.name}", color = Silver, fontWeight = FontWeight.Bold)
-                        OutlinedTextField(
-                            value = nameDraft,
-                            onValueChange = { nameDraft = it.take(40) },
-                            label = { Text("اسم القناة") },
-                            placeholder = { Text("اكتب اسم القناة") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Button(
-                            onClick = {
-                                val finalName = nameDraft.trim().ifBlank { "RAMİ TV ${selected.id}" }
-                                nameDraft = finalName
-                                update(selected.copy(name = finalName))
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack)
-                        ) { Text("حفظ الاسم") }
-                        Text("لون الهوية", color = MutedText, fontSize = 12.sp)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(0xFFE3D1A0L, 0xFF36B7A0L, 0xFF4C83D1L, 0xFFB65C65L, 0xFF9A72C7L).forEach { color ->
-                                Button(
-                                    onClick = { update(selected.copy(primaryColor = color)) },
-                                    contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                                    modifier = Modifier.size(34.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(color))
-                                ) { }
-                            }
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (selected.active) "القناة مفعّلة" else "القناة متوقفة", color = SoftWhite, modifier = Modifier.weight(1f))
-                            Button(
-                                onClick = { update(selected.copy(active = !selected.active)) },
-                                colors = ButtonDefaults.buttonColors(containerColor = if (selected.active) AccentRed else PanelRaised)
-                            ) { Text(if (selected.active) "إيقاف" else "تفعيل") }
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("شعار القناة", color = Silver, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-                            Button(
-                                onClick = { logoPicker.launch(arrayOf("image/*")) },
-                                colors = ButtonDefaults.buttonColors(containerColor = PanelRaised)
-                            ) { Text(if (selected.logoUri == null) "إضافة لوجو" else "تغيير اللوجو") }
-                        }
-                        selected.logoUri?.let { logo ->
-                            Text("تم حفظ شعار هذه القناة بشكل مستقل.", color = MutedText, fontSize = 10.sp)
-                            TextButton(onClick = { update(selected.copy(logoUri = null)) }) {
-                                Text("إزالة الشعار", color = AccentRed)
-                            }
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("الساعة على الشاشة", color = SoftWhite, modifier = Modifier.weight(1f))
-                            Button(
-                                onClick = { update(selected.copy(clockEnabled = !selected.clockEnabled)) },
-                                colors = ButtonDefaults.buttonColors(containerColor = if (selected.clockEnabled) AccentRed else PanelRaised)
-                            ) { Text(if (selected.clockEnabled) "مفعّلة" else "إضافة ساعة") }
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("الشريط الإخباري", color = SoftWhite, modifier = Modifier.weight(1f))
-                            Button(
-                                onClick = { update(selected.copy(tickerEnabled = !selected.tickerEnabled)) },
-                                colors = ButtonDefaults.buttonColors(containerColor = if (selected.tickerEnabled) AccentRed else PanelRaised)
-                            ) { Text(if (selected.tickerEnabled) "مفعّل" else "إضافة شريط") }
-                        }
-                        OutlinedTextField(
-                            value = selected.tickerText,
-                            onValueChange = { update(selected.copy(tickerText = it.take(240))) },
-                            label = { Text("نص الشريط الإخباري") },
-                            modifier = Modifier.fillMaxWidth(),
-                            minLines = 1,
-                            maxLines = 2
-                        )
-                        Text("ملفات الفيديو: ${selected.videoUris.size}", color = Silver, fontWeight = FontWeight.Bold)
-                        Button(
-                            onClick = { videoPicker.launch(arrayOf("video/*")) },
-                            colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack)
-                        ) { Text("إضافة فيديوهات") }
-                        if (selected.videoUris.isEmpty()) {
-                            Text("لم تتم إضافة فيديوهات بعد. لا تظهر القناة للمشاهدين قبل إضافة الفيديوهات وتفعيلها.", color = MutedText, fontSize = 11.sp)
-                        } else {
-                            selected.videoUris.forEachIndexed { index, uri ->
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text("${index + 1}. ${Uri.parse(uri).lastPathSegment ?: "فيديو محلي"}", color = SoftWhite, fontSize = 10.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                                    TextButton(enabled = index > 0, onClick = {
-                                        val values = selected.videoUris.toMutableList()
-                                        val item = values.removeAt(index)
-                                        values.add(index - 1, item)
-                                        update(selected.copy(videoUris = values))
-                                    }) { Text("↑") }
-                                    TextButton(enabled = index < selected.videoUris.lastIndex, onClick = {
-                                        val values = selected.videoUris.toMutableList()
-                                        val item = values.removeAt(index)
-                                        values.add(index + 1, item)
-                                        update(selected.copy(videoUris = values))
-                                    }) { Text("↓") }
-                                    TextButton(onClick = {
-                                        update(selected.copy(videoUris = selected.videoUris.filterIndexed { i, _ -> i != index }))
-                                    }) { Text("حذف", color = AccentRed) }
-                                }
-                            }
-                        }
-                        Text("تُحفظ إعدادات الشعار والساعة والشريط لكل قناة على حدة.", color = MutedText, fontSize = 10.sp)
-                    }
-                }
-            }
-            item {
-                LocalRamiScheduleSection(channel = selected)
-            }
-            item {
-                Text(
-                    "الحالة: " + when {
-                        selected.videoUris.isEmpty() -> "تحتاج إلى فيديوهات"
-                        !selected.active -> "الفيديوهات محفوظة لكن القناة متوقفة"
-                        else -> "مفعّلة؛ يجري التحقق من صلاحية الملفات عند عرض البث المباشر"
-                    },
-                    color = Silver,
-                    fontSize = 11.sp
-                )
-            }
+            // Legacy device-local channel controls are intentionally removed from
+            // the shared administration screen. RAMI viewer state is controlled by Worker.
         }
     }
 }
