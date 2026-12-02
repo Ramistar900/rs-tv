@@ -58,28 +58,33 @@ internal object RamiTvCloudCatalog {
     fun loadChannels(): List<RSTVChannel> {
         val root = requestJson("$WORKER_BASE/api/channels")
         require(root.optBoolean("success")) { "RAMI TV catalog request failed" }
-        val channels = root.optJSONObject("channels") ?: JSONObject()
-
-        return channels.keys().asSequence()
-            .mapNotNull { id ->
-                val item = channels.optJSONObject(id) ?: return@mapNotNull null
-                if (item.optInt("videoCount", 0) <= 0) return@mapNotNull null
-                val numericId = id.toIntOrNull() ?: return@mapNotNull null
-                RSTVChannel(
-                    name = "RAMİ TV $numericId",
-                    tvgId = "rami-cloud-$numericId",
-                    group = "RAMİ TV",
-                    logoUrl = item.optString("logoUrl").takeIf { it.startsWith("https://") },
-                    streamUrl = "$WORKER_BASE/api/channel/$numericId",
-                    logoSizeDp = item.optInt("logoSizeDp", 96).coerceIn(48, 180),
-                    logoPosition = if (item.optString("logoPosition") == "top_left") "top_left" else "top_right",
-                    sourceIds = setOf("rami-cloud-tv"),
-                    sourceNames = setOf("RAMİ TV"),
-                    sourceProviders = setOf("RAMİ TV")
-                )
+        val channelArray = root.optJSONArray("channels")
+        val channelObject = root.optJSONObject("channels")
+        val entries = if (channelArray != null) {
+            (0 until channelArray.length()).mapNotNull { index ->
+                channelArray.optJSONObject(index)?.let { it.optString("channel") to it }
             }
-            .sortedBy { it.tvgId?.removePrefix("rami-cloud-")?.toIntOrNull() ?: Int.MAX_VALUE }
-            .toList()
+        } else {
+            channelObject?.keys()?.asSequence()?.mapNotNull { id ->
+                channelObject.optJSONObject(id)?.let { id to it }
+            }?.toList().orEmpty()
+        }
+        return entries.mapNotNull { (id, item) ->
+            if (item.optInt("videoCount", 0) <= 0) return@mapNotNull null
+            val numericId = id.toIntOrNull() ?: return@mapNotNull null
+            RSTVChannel(
+                name = item.optString("name", "RAMİ TV $numericId"),
+                tvgId = "rami-cloud-$numericId",
+                group = "RAMİ TV",
+                logoUrl = item.optString("logoUrl").takeIf { it.startsWith("https://") },
+                streamUrl = "$WORKER_BASE/api/channel/$numericId",
+                logoSizeDp = item.optInt("logoSizeDp", 96).coerceIn(48, 180),
+                logoPosition = if (item.optString("logoPosition") == "top_left") "top_left" else "top_right",
+                sourceIds = setOf("rami-cloud-tv"),
+                sourceNames = setOf("RAMİ TV"),
+                sourceProviders = setOf("RAMİ TV")
+            )
+        }.sortedBy { it.tvgId?.removePrefix("rami-cloud-")?.toIntOrNull() ?: Int.MAX_VALUE }
     }
 
     fun loadPlayback(channelId: String): RamiTvCloudPlayback {
