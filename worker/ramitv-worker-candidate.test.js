@@ -457,3 +457,68 @@ test("round-trips legacy channel objects and extended video fields without dropp
   assert.deepEqual(catalog["1"][0].providerMetadata, legacy["1"].videos[0].providerMetadata);
   assert.equal(catalog["1"][0].poster, legacy["1"].videos[0].poster);
 });
+
+
+test("normalizes per-channel logo size and position safely", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": { published: true, logoUrl: "https://worker.test/logo/1", logoSizeDp: 240, logoPosition: "top_left" } }
+  });
+  assert.equal(catalog._meta["1"].logoSizeDp, 180);
+  assert.equal(catalog._meta["1"].logoPosition, "top_left");
+  const defaults = normalizeCatalog({ "1": sample["1"] });
+  assert.equal(defaults._meta["1"].logoSizeDp, 96);
+  assert.equal(defaults._meta["1"].logoPosition, "top_right");
+});
+
+test("logo endpoint returns uploaded image bytes from shared Gist storage", async () => {
+  const originalFetch = globalThis.fetch;
+  const base64 = Buffer.from([137, 80, 78, 71, 1, 2, 3]).toString("base64");
+  globalThis.fetch = async input => {
+    assert.equal(String(input), "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e");
+    return new Response(JSON.stringify({
+      files: { "logo-2.json": { content: JSON.stringify({ mime: "image/png", base64 }) } }
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/logo/2"), {});
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "image/png");
+    assert.deepEqual(Array.from(new Uint8Array(await response.arrayBuffer())), [137, 80, 78, 71, 1, 2, 3]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("authenticated logo upload stores image and channel metadata in the shared Gist", async () => {
+  const originalFetch = globalThis.fetch;
+  const base64 = Buffer.from([255, 216, 255, 1, 2]).toString("base64");
+  const catalog = { "1": [], "2": [], "3": [], "_meta": { "3": { name: "RAMI TV 3", enabled: false, published: false } } };
+  let gistPatch = null;
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(catalog), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e") {
+      gistPatch = JSON.parse(init.body);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected fetch: " + address);
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/admin/channel/3", {
+      method: "POST",
+      headers: { "Authorization": "Bearer test-admin-token", "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "uploadLogo", mime: "image/jpeg", base64 })
+    }), { ADMIN_TOKEN: "test-admin-token", GITHUB_TOKEN: "test-github-token" });
+    const result = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(result.success, true);
+    assert.equal(result.logoUrl, "https://ramitv.taimd359.workers.dev/logo/3");
+    assert.equal(JSON.parse(gistPatch.files["logo-3.json"].content).base64, base64);
+    assert.ok(gistPatch.files["tv.json"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
