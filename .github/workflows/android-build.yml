@@ -13,7 +13,7 @@ on:
       - ".github/workflows/android-build.yml"
       - ".github/workflows/draft-release.yml"
   pull_request:
-    branches: [main]
+    branches: [main, feature/in-app-rami-tv-admin-dual-stream]
   workflow_dispatch:
   workflow_run:
     workflows: ["RS TV Channel Candidate Catalogue"]
