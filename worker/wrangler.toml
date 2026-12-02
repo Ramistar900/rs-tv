@@ -9,7 +9,7 @@ secrets.required = ["ADMIN_PIN", "ADMIN_SESSION_SECRET", "GITHUB_TOKEN"]
 # Per-IP login throttling: at most 5 attempts in each 60-second window.
 [[ratelimits]]
 name = "ADMIN_LOGIN_LIMITER"
-namespace_id = "1001"
+namespace_id = "2026120201"
 
 [ratelimits.simple]
 limit = 5
