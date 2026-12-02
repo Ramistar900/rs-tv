@@ -16,6 +16,8 @@ In Cloudflare Dashboard → Workers & Pages → `ramitv` → Settings → Variab
 
 Do not put either secret in an Android app, Git repository, public JSON file, or chat message. The app must send only the `ADMIN_TOKEN` in an HTTPS Authorization header to the Worker. The Worker uses `GITHUB_TOKEN` server-side to update the Gist.
 
+**If the existing `ADMIN_TOKEN` value is unknown:** it cannot be read back from Cloudflare after it has been saved as a Secret. Do not try to extract it from the APK, repository, or logs. Generate a new random value of at least 32 characters, replace the `ADMIN_TOKEN` Worker Secret in the Cloudflare dashboard, and update the matching GitHub Actions secret if the deployment workflow requires it. Keep the value private; never commit it or paste it into chat. Verify the new value by calling the protected admin catalog endpoint from the administration UI. The Android app should not contain a built-in default admin token.
+
 For the GitHub token, grant only the permission required to edit Gists. Do not use a broad repository or account token if a narrower token is available.
 
 ## Endpoints
