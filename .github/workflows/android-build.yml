@@ -32,7 +32,9 @@ jobs:
     if: >-
       github.event_name == 'pull_request' ||
       (
-        (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main') &&
+        (github.event_name != 'workflow_dispatch' ||
+          github.ref == 'refs/heads/main' ||
+          github.ref == 'refs/heads/fix/rami-admin-pin-session-20261202') &&
         (github.event_name != 'workflow_run' ||
           (
             github.event.workflow_run.conclusion == 'success' &&
@@ -223,7 +225,6 @@ jobs:
         with:
           tag_name: sinjar-tv-build-${{ github.run_number }}
           name: SINJAR TV Build ${{ github.run_number }}
-          target_commitish: ${{ github.sha }}
           body: |
             Automated SINJAR TV build.
 
