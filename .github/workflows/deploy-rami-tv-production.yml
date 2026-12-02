@@ -1,11 +1,14 @@
 name: Deploy RAMI TV production Worker
 
 on:
-  push:
-    paths:
-      - "worker/ramitv-worker-candidate.js"
-      - ".github/workflows/deploy-rami-tv-production.yml"
+  # Production deployment is manual only. Never deploy on a code push.
   workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "I explicitly approve deploying the RAMI TV Worker to production"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,12 +19,10 @@ concurrency:
 
 jobs:
   deploy-production:
-    if: ${{ github.ref == 'refs/heads/main' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_production == true && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rami-tv-logo-library' || github.ref == 'refs/heads/fix/rami-admin-pin-session-20261202') }}
     runs-on: ubuntu-latest
-    env:
-      ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
     steps:
-      - name: Checkout approved main revision
+      - name: Checkout explicitly approved revision
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -29,12 +30,11 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Verify deployment and catalog credentials
+      - name: Verify deployment credentials
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "CLOUDFLARE_API_TOKEN is missing."; exit 1; }
-          test -n "$ADMIN_TOKEN" || { echo "ADMIN_TOKEN is missing; refusing a partial production setup."; exit 1; }
 
       - name: Preflight the live catalog before any production deployment
         run: |
@@ -47,7 +47,7 @@ jobs:
           import { normalizeCatalog } from './worker/ramitv-worker-candidate.js';
           const raw = JSON.parse(fs.readFileSync('/tmp/rami-tv-live-catalog.json', 'utf8'));
           const normalized = normalizeCatalog(raw);
-          const ids = Object.keys(raw).filter(key => /^[1-9]\\d{0,5}$/.test(key)).sort((a,b) => Number(a)-Number(b));
+          const ids = Object.keys(raw).filter(key => /^[1-9][0-9]{0,5}$/.test(key)).sort((a,b) => Number(a)-Number(b));
           for (const id of ids) {
             const rawEntry = raw[id];
             const rawVideos = Array.isArray(rawEntry) ? rawEntry : rawEntry?.videos;
@@ -60,7 +60,7 @@ jobs:
               }
             }
           }
-          for (const id of Object.keys(raw._meta || {}).filter(key => /^[1-9]\\d{0,5}$/.test(key))) {
+          for (const id of Object.keys(raw._meta || {}).filter(key => /^[1-9][0-9]{0,5}$/.test(key))) {
             if (!Object.hasOwn(normalized, id)) throw new Error('Channel metadata ' + id + ' would be lost; deployment blocked.');
           }
           for (const key of Object.keys(raw)) {
@@ -71,34 +71,30 @@ jobs:
           console.log('Live catalog is readable and all existing channel video URLs are preserved.');
           NODE
 
-      - name: Deploy approved Worker to production
+      - name: Deploy PIN-session Worker and login rate limiter
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          npx --yes wrangler@4 deploy worker/ramitv-worker-candidate.js \
-            --name ramitv \
-            --compatibility-date 2026-11-30
+          npx --yes wrangler@4 deploy --config worker/wrangler.toml
 
-      - name: Verify VCDN stable playback route
+      - name: Verify public health and stable playback route
         run: |
+          set -euo pipefail
+          curl --fail --silent --show-error 'https://ramitv.taimd359.workers.dev/health'
           code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
             'https://ramitv.taimd359.workers.dev/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92')"
           test "$code" = "302" || { echo "Expected HTTP 302; received $code."; exit 1; }
 
-      - name: Initialize and verify the existing dynamic channel catalogue
+      - name: Confirm admin login is configured without exposing credentials
         run: |
           set -euo pipefail
-          base='https://ramitv.taimd359.workers.dev'
-          auth=(-H "Authorization: Bearer $ADMIN_TOKEN" -H 'Content-Type: application/json')
-          curl --fail-with-body --silent --show-error --request POST "$base/admin/catalog/initialize" \
-            "${auth[@]}" --data '{}'
-          catalog="$(curl --fail-with-body --silent --show-error "$base/admin/catalog" "${auth[@]}")"
-          printf '%s' "$catalog" | python -c '
-          import json,sys
-          d=json.load(sys.stdin); channels=d.get("channels",[])
-          ids=[str(c.get("channel")) for c in channels]
-          assert d.get("success") is True and d.get("channelCount")==len(channels)
-          assert ids==sorted(ids,key=int), ids
-          assert all(c.get("ready") is True for c in channels)
-          print("Verified all existing dynamic channel slots; no test videos or extra channels were added.")
-          '
+          code="$(curl --silent --show-error --output /tmp/rami-login-check.json --write-out '%{http_code}' \
+            --request POST 'https://ramitv.taimd359.workers.dev/admin/login' \
+            --header 'Content-Type: application/json' --data '{}')"
+          if [ "$code" = "503" ]; then
+            echo "Admin login secrets or rate-limit binding are not configured. Do not proceed with admin use."
+            cat /tmp/rami-login-check.json
+            exit 1
+          fi
+          test "$code" = "401" || { echo "Unexpected admin login preflight status: $code"; cat /tmp/rami-login-check.json; exit 1; }
+          echo "Admin login endpoint is configured and rejects an empty PIN as expected."
