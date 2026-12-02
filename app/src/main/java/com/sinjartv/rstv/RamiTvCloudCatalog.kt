@@ -312,7 +312,7 @@ internal object RamiTvCloudCatalog {
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            require(body.length <= 16_384) { "Worker response is too large" }
+            require(body.length <= MAX_RESPONSE_CHARS) { "Worker response is too large" }
             val result = runCatching { JSONObject(body) }.getOrNull()
             if (status !in 200..299 || result?.optBoolean("success") != true) {
                 throw IllegalStateException(result?.optString("error")?.takeIf { it.isNotBlank() }
