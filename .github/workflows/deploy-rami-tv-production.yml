@@ -47,7 +47,7 @@ jobs:
           import { normalizeCatalog } from './worker/ramitv-worker-candidate.js';
           const raw = JSON.parse(fs.readFileSync('/tmp/rami-tv-live-catalog.json', 'utf8'));
           const normalized = normalizeCatalog(raw);
-          const ids = Object.keys(raw).filter(key => /^[1-9]\\d{0,5}$/.test(key)).sort((a,b) => Number(a)-Number(b));
+          const ids = Object.keys(raw).filter(key => /^[1-9][0-9]{0,5}$/.test(key)).sort((a,b) => Number(a)-Number(b));
           for (const id of ids) {
             const rawEntry = raw[id];
             const rawVideos = Array.isArray(rawEntry) ? rawEntry : rawEntry?.videos;
@@ -60,7 +60,7 @@ jobs:
               }
             }
           }
-          for (const id of Object.keys(raw._meta || {}).filter(key => /^[1-9]\\d{0,5}$/.test(key))) {
+          for (const id of Object.keys(raw._meta || {}).filter(key => /^[1-9][0-9]{0,5}$/.test(key))) {
             if (!Object.hasOwn(normalized, id)) throw new Error('Channel metadata ' + id + ' would be lost; deployment blocked.');
           }
           for (const key of Object.keys(raw)) {
