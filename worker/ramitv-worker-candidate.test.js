@@ -16,13 +16,12 @@ test("normalizes the existing numeric-key Gist format and keeps metadata", () =>
   assert.equal(catalog._meta["1"].name, "قناة تجريبية");
 });
 
-test("preserves unknown legacy catalog fields while provisioning channels 1..20", () => {
+test("preserves unknown legacy fields and supports channel IDs above 20 without provisioning phantom slots", () => {
   const legacy = { url: "https://archive.org/a.mp4", duration: 2, type: "mp4" };
-  const catalog = normalizeCatalog({ "1": [], "21": [legacy], "legacy_note": { keep: true } });
-  for (let n = 1; n <= 20; n++) {
-    assert.ok(Array.isArray(catalog[String(n)]), "channel " + n + " must be ready");
-  }
+  const catalog = normalizeCatalog({ "1": [], "21": [legacy], "1000": [], "legacy_note": { keep: true } });
   assert.deepEqual(catalog["21"], [legacy]);
+  assert.ok(Array.isArray(catalog["1000"]));
+  assert.equal(["1", "21", "1000"].filter(key => Array.isArray(catalog[key])).length, 3);
   assert.deepEqual(catalog.legacy_note, { keep: true });
 });
 
@@ -264,6 +263,8 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     assert.equal(response.status, 200);
     assert.equal(gist["1"].length, 2);
 
+    response = await call("/admin/channels", "POST", { channel: 2, name: "New channel" });
+    assert.equal(response.status, 200);
     response = await call("/admin/channel/2", "PATCH", { name: "New channel" });
     assert.equal(response.status, 200);
     assert.equal(gist._meta["2"].name, "New channel");
@@ -286,7 +287,7 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     response = await call("/admin/channel/2", "DELETE");
     assert.equal(response.status, 405);
     assert.equal(gist["2"].length, 1, "closing a channel slot must not erase its playlist");
-    assert.equal(writes.length, 6);
+    assert.equal(writes.length, 7);
     assert.ok(writes.every(write => write.authorization === "Bearer unit-test-github-token"));
   } finally {
     globalThis.fetch = originalFetch;
@@ -351,20 +352,18 @@ test("admin catalog initialization creates 20 ready slots and preserves all prio
     let response = await call("/admin/catalog", "GET");
     assert.equal(response.status, 200);
     let body = await response.json();
-    assert.equal(body.channelCount, 20);
-    assert.deepEqual(body.channels.map(item => item.channel), Array.from({length:20}, (_,i)=>String(i+1)));
-    assert.ok(body.channels.every(item => item.ready && item.videoCount === (item.channel === "1" ? 1 : 0)));
+    assert.equal(body.channelCount, 1);
+    assert.deepEqual(body.channels.map(item => item.channel), ["1"]);
+    assert.ok(body.channels.every(item => item.ready && item.videoCount === 1));
 
     response = await call("/admin/catalog/initialize", "POST");
     assert.equal(response.status, 200);
     body = await response.json();
     assert.equal(body.initialized, true);
     assert.equal(body.preservedExistingContent, true);
-    assert.equal(body.channels.length, 20);
+    assert.equal(body.channels.length, 1);
     assert.equal(gist["1"].length, 1);
     assert.equal(gist["1"][0].url, existingVideo.url);
-    assert.equal(gist["2"].length, 0);
-    assert.equal(gist["20"].length, 0);
     assert.equal(gist.legacy_note, "preserve me");
     assert.equal(gist._meta["1"].name, "Existing One");
     assert.equal(gist._meta["1"].customFlag, "keep");
@@ -398,10 +397,10 @@ test("admin catalog initialization accepts a genuinely empty POST body", async (
     }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
     assert.equal(response.status, 200);
     const body = await response.json();
-    assert.equal(body.channelCount, 20);
+    assert.equal(body.channelCount, 1);
+    assert.equal(body.channels[0].channel, "1");
     assert.equal(body.preservedExistingContent, true);
     assert.equal(gist["1"][0].url, existingVideo.url);
-    assert.equal(gist["20"].length, 0);
     assert.equal(writes, 1);
   } finally {
     globalThis.fetch = originalFetch;
@@ -518,6 +517,43 @@ test("authenticated logo upload stores image and channel metadata in the shared 
     assert.equal(result.logoUrl, "https://ramitv.taimd359.workers.dev/logo/3");
     assert.equal(JSON.parse(gistPatch.files["logo-3.json"].content).base64, base64);
     assert.ok(gistPatch.files["tv.json"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("creates sequential RAMI channel IDs beyond 20 and keeps them in the shared catalogue", async () => {
+  const originalFetch = globalThis.fetch;
+  let gist = { "1": [], "20": [], "legacy_note": "preserve" };
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected test fetch: " + address);
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/admin/channels", {
+      method: "POST",
+      headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+      body: JSON.stringify({ name: "Channel 21" })
+    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).channel, "21");
+    assert.deepEqual(gist["21"], []);
+    assert.equal(gist._meta["21"].name, "Channel 21");
+    assert.equal(gist._meta["21"].published, false);
+    assert.equal(gist.legacy_note, "preserve");
+    const visible = summarize(normalizeCatalog({
+      ...gist,
+      "21": [{ url: "https://archive.org/download/demo/21.mp4", duration: 30, type: "mp4" }],
+      _meta: { ...gist._meta, "21": { ...gist._meta["21"], published: true } }
+    }));
+    assert.equal(visible.channels.some(item => item.channel === "21"), true);
   } finally {
     globalThis.fetch = originalFetch;
   }
