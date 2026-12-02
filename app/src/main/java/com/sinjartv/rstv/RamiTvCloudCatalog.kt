@@ -155,8 +155,38 @@ internal object RamiTvCloudCatalog {
     }
 
 
+    fun login(pin: String): String {
+        require(pin.length in 4..12 && pin.all(Char::isDigit)) { "أدخل رمز PIN الرقمي" }
+        val connection = (URL("$WORKER_BASE/admin/login").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            val payload = JSONObject().put("pin", pin)
+            connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            require(body.length <= MAX_RESPONSE_CHARS) { "Worker response is too large" }
+            val result = runCatching { JSONObject(body) }.getOrNull()
+            if (status !in 200..299 || result?.optBoolean("success") != true) {
+                throw IllegalStateException(result?.optString("error")?.takeIf { it.isNotBlank() }
+                    ?: "تعذر تسجيل الدخول (HTTP $status)")
+            }
+            return result.optString("token").also {
+                require(it.length >= 32) { "جلسة الإدارة المستلمة غير صالحة" }
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     fun saveLogoSettings(adminToken: String, channelId: String, logoUrl: String?, sizeDp: Int, position: String): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(adminToken.isNotBlank()) { "سجّل الدخول أولاً" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة يجب أن يكون بين 1 و999999" }
         require(logoUrl == null || (logoUrl.startsWith("https://") && logoUrl.length <= 2048)) { "أدخل رابط صورة HTTPS عاماً" }
         require(sizeDp in 48..180) { "حجم الشعار يجب أن يكون بين 48 و180" }
@@ -170,7 +200,7 @@ internal object RamiTvCloudCatalog {
     }
 
     fun uploadChannelLogo(adminToken: String, channelId: String, mime: String, base64: String): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(adminToken.isNotBlank()) { "سجّل الدخول أولاً" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة يجب أن يكون بين 1 و999999" }
         val payload = JSONObject().put("action", "uploadLogo").put("mime", mime).put("base64", base64)
         val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", adminToken, "POST", payload)
@@ -179,7 +209,7 @@ internal object RamiTvCloudCatalog {
     }
 
     fun loadLogoLibrary(adminToken: String): List<RamiTvCloudLogo> {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(adminToken.isNotBlank()) { "سجّل الدخول أولاً" }
         val root = requestAdminJson("$WORKER_BASE/admin/logos", adminToken, "GET")
         require(root.optBoolean("success")) { "تعذر تحميل مكتبة الشعارات" }
         val array = root.optJSONArray("logos") ?: return emptyList()
@@ -196,7 +226,7 @@ internal object RamiTvCloudCatalog {
     }
 
     fun uploadLogoLibrary(adminToken: String, name: String, mime: String, base64: String): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(adminToken.isNotBlank()) { "سجّل الدخول أولاً" }
         require(name.trim().isNotEmpty()) { "اكتب اسم الشعار" }
         val payload = JSONObject().put("name", name.trim().take(80)).put("mime", mime).put("base64", base64)
         val result = requestAdminJson("$WORKER_BASE/admin/logos", adminToken, "POST", payload)
@@ -205,7 +235,7 @@ internal object RamiTvCloudCatalog {
     }
 
     fun replaceLogoLibrary(adminToken: String, logoId: String, mime: String, base64: String): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(adminToken.isNotBlank()) { "سجّل الدخول أولاً" }
         require(logoId.matches(Regex("[0-9a-fA-F-]{36}"))) { "الشعار المختار غير صالح" }
         val payload = JSONObject().put("mime", mime).put("base64", base64)
         val result = requestAdminJson("$WORKER_BASE/admin/logos/$logoId", adminToken, "PUT", payload)
@@ -214,7 +244,7 @@ internal object RamiTvCloudCatalog {
     }
 
     fun loadAdminChannels(adminToken: String): List<RamiTvAdminChannel> {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(adminToken.isNotBlank()) { "سجّل الدخول أولاً" }
         val root = requestAdminJson("$WORKER_BASE/admin/catalog", adminToken, "GET")
         require(root.optBoolean("success")) { "تعذر تحميل حالة القنوات" }
         val array = root.optJSONArray("channels") ?: return emptyList()
@@ -235,7 +265,7 @@ internal object RamiTvCloudCatalog {
     }
 
     fun createChannel(adminToken: String, name: String? = null): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(adminToken.isNotBlank()) { "سجّل الدخول أولاً" }
         val payload = JSONObject()
         if (!name.isNullOrBlank()) payload.put("name", name.trim().take(80))
         val result = requestAdminJson("$WORKER_BASE/admin/channels", adminToken, "POST", payload)
@@ -246,7 +276,7 @@ internal object RamiTvCloudCatalog {
     }
 
     fun saveChannelName(adminToken: String, channelId: String, name: String): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(adminToken.isNotBlank()) { "سجّل الدخول أولاً" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
         require(name.trim().isNotEmpty()) { "اكتب اسم القناة" }
         val result = requestAdminJson(
@@ -258,7 +288,7 @@ internal object RamiTvCloudCatalog {
     }
 
     fun setChannelEnabled(adminToken: String, channelId: String, enabled: Boolean): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(adminToken.isNotBlank()) { "سجّل الدخول أولاً" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة يجب أن يكون بين 1 و999999" }
         val result = requestAdminJson(
             "$WORKER_BASE/admin/channel/$channelId", adminToken, "POST",
@@ -275,7 +305,7 @@ internal object RamiTvCloudCatalog {
         mediaUrl: String,
         durationSeconds: Double
     ): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(adminToken.isNotBlank()) { "سجّل الدخول أولاً" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة يجب أن يكون بين 1 و999999" }
         val uri = runCatching { URI(mediaUrl) }.getOrNull()
             ?: throw IllegalArgumentException("رابط الفيديو غير صالح")
