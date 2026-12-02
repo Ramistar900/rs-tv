@@ -55,9 +55,18 @@ internal object RamiTvCloudCatalog {
             (archiveUrl || isStableVcdnUri(uri))
     }
 
-    fun loadChannels(): List<RSTVChannel> {
-        val root = requestJson("$WORKER_BASE/api/channels")
+    fun loadChannels(context: android.content.Context? = null): List<RSTVChannel> {
+        val root = runCatching { requestJson("$WORKER_BASE/api/channels") }.getOrElse { networkError ->
+            val cachedJson = context?.getSharedPreferences("rami_tv_cloud_catalog", android.content.Context.MODE_PRIVATE)
+                ?.getString("channels_json", null)
+                ?: throw networkError
+            JSONObject(cachedJson)
+        }
         require(root.optBoolean("success")) { "RAMI TV catalog request failed" }
+        if (context != null) {
+            context.getSharedPreferences("rami_tv_cloud_catalog", android.content.Context.MODE_PRIVATE)
+                .edit().putString("channels_json", root.toString()).apply()
+        }
         val channelArray = root.optJSONArray("channels")
         val channelObject = root.optJSONObject("channels")
         val entries = if (channelArray != null) {
