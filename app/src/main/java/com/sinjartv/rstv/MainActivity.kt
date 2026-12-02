@@ -3266,7 +3266,7 @@ private fun LocalRamiAdminContent(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull() in 1..20,
+                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull()?.let { it in 1..20 } == true,
                                 onClick = { cloudLogoPicker.launch(arrayOf("image/*")) }) { Text("رفع صورة من الجهاز") }
                             Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull() in 1..20,
                                 onClick = {
