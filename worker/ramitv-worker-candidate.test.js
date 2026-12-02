@@ -10,6 +10,25 @@ const sample = {
   "_meta": { "1": { name: "قناة تجريبية", enabled: true, published: true, logoUrl: null } }
 };
 
+const TEST_ADMIN_PIN = "test-pin-42";
+const TEST_ADMIN_SECRET = "unit-test-session-secret-that-is-long-enough";
+const TEST_RATE_LIMITER = { limit: async () => ({ success: true }) };
+function testAdminEnv(extra = {}) {
+  return { ADMIN_PIN: TEST_ADMIN_PIN, ADMIN_SESSION_SECRET: TEST_ADMIN_SECRET, ADMIN_LOGIN_LIMITER: TEST_RATE_LIMITER, ...extra };
+}
+async function testAdminSession(env) {
+  const response = await handleRequest(new Request("https://worker.test/admin/login", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ pin: TEST_ADMIN_PIN })
+  }), env);
+  assert.equal(response.status, 200, "test admin login should succeed");
+  const body = await response.json();
+  assert.equal(body.success, true);
+  assert.equal(typeof body.token, "string");
+  return body.token;
+}
+const TEST_ADMIN_ENV = testAdminEnv();
+const TEST_ADMIN_TOKEN = await testAdminSession(TEST_ADMIN_ENV);
+
 test("normalizes the existing numeric-key Gist format and keeps metadata", () => {
   const catalog = normalizeCatalog(sample);
   assert.equal(catalog["1"].length, 2);
@@ -198,7 +217,7 @@ test("VCDN lookup rejects a successful API response without a direct playback UR
 test("admin endpoints reject unauthenticated requests before reading the Gist", async () => {
   const response = await handleRequest(
     new Request("https://worker.test/admin/channel/1", { method: "POST", body: "{}" }),
-    { ADMIN_TOKEN: "test-token" }
+    {}
   );
   assert.equal(response.status, 401);
   const body = await response.json();
@@ -223,11 +242,11 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     }
     throw new Error("Unexpected test fetch: " + address);
   };
-  const env = { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" };
+  const env = testAdminEnv({ GITHUB_TOKEN: "unit-test-github-token" });
   const call = async (path, method, body = {}) => handleRequest(
     new Request("https://worker.test" + path, {
       method,
-      headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+      headers: { authorization: "Bearer " + TEST_ADMIN_TOKEN, "content-type": "application/json" },
       body: method === "GET" || method === "HEAD" || method === "DELETE" ? undefined : JSON.stringify(body)
     }),
     env
@@ -311,12 +330,12 @@ test("admin append accepts UTF-8 BOM and surrounding whitespace in JSON requests
   try {
     const response = await handleRequest(new Request("https://worker.test/admin/channel/1", {
       method: "POST",
-      headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json; charset=utf-8" },
+      headers: { authorization: "Bearer " + TEST_ADMIN_TOKEN, "content-type": "application/json; charset=utf-8" },
       body: "\uFEFF  " + JSON.stringify({
         action: "append",
         video: { url: "https://archive.org/download/demo/bom.mp4", duration: 30, type: "mp4" }
       }) + "  "
-    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+    }), testAdminEnv({ GITHUB_TOKEN: "unit-test-github-token" }));
     assert.equal(response.status, 200);
     assert.equal(gist["1"].length, 1);
     assert.equal(gist["1"][0].url, "https://archive.org/download/demo/bom.mp4");
@@ -342,10 +361,10 @@ test("admin catalog initialization creates 20 ready slots and preserves all prio
     }
     throw new Error("Unexpected test fetch: " + address);
   };
-  const env = { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" };
+  const env = testAdminEnv({ GITHUB_TOKEN: "unit-test-github-token" });
   const call = (path, method) => handleRequest(new Request("https://worker.test" + path, {
     method,
-    headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+    headers: { authorization: "Bearer " + TEST_ADMIN_TOKEN, "content-type": "application/json" },
     body: method === "GET" ? undefined : "{}"
   }), env);
   try {
@@ -393,8 +412,8 @@ test("admin catalog initialization accepts a genuinely empty POST body", async (
   try {
     const response = await handleRequest(new Request("https://worker.test/admin/catalog/initialize", {
       method: "POST",
-      headers: { authorization: "Bearer unit-test-admin-token" }
-    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+      headers: { authorization: "Bearer " + TEST_ADMIN_TOKEN }
+    }), testAdminEnv({ GITHUB_TOKEN: "unit-test-github-token" }));
     assert.equal(response.status, 200);
     const body = await response.json();
     assert.equal(body.channelCount, 1);
@@ -423,9 +442,9 @@ test("admin catalog initialization refuses to write when Gist cannot be read", a
   try {
     const response = await handleRequest(new Request("https://worker.test/admin/catalog/initialize", {
       method: "POST",
-      headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+      headers: { authorization: "Bearer " + TEST_ADMIN_TOKEN, "content-type": "application/json" },
       body: "{}"
-    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+    }), testAdminEnv({ GITHUB_TOKEN: "unit-test-github-token" }));
     assert.equal(response.status, 400);
     assert.equal(writes, 0);
   } finally {
@@ -508,9 +527,9 @@ test("authenticated logo upload stores image and channel metadata in the shared 
   try {
     const response = await handleRequest(new Request("https://worker.test/admin/channel/3", {
       method: "POST",
-      headers: { "Authorization": "Bearer test-admin-token", "Content-Type": "application/json" },
+      headers: { "Authorization": "Bearer " + TEST_ADMIN_TOKEN, "Content-Type": "application/json" },
       body: JSON.stringify({ action: "uploadLogo", mime: "image/jpeg", base64 })
-    }), { ADMIN_TOKEN: "test-admin-token", GITHUB_TOKEN: "test-github-token" });
+    }), testAdminEnv({ GITHUB_TOKEN: "test-github-token" }));
     const result = await response.json();
     assert.equal(response.status, 200);
     assert.equal(result.success, true);
@@ -539,9 +558,9 @@ test("creates sequential RAMI channel IDs beyond 20 and keeps them in the shared
   try {
     const response = await handleRequest(new Request("https://worker.test/admin/channels", {
       method: "POST",
-      headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+      headers: { authorization: "Bearer " + TEST_ADMIN_TOKEN, "content-type": "application/json" },
       body: JSON.stringify({ name: "Channel 21" })
-    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+    }), testAdminEnv({ GITHUB_TOKEN: "unit-test-github-token" }));
     assert.equal(response.status, 200);
     assert.equal((await response.json()).channel, "21");
     assert.deepEqual(gist["21"], []);
@@ -584,10 +603,10 @@ test("shared logo library creates reusable stable URLs and replaces the selected
     }
     throw new Error("Unexpected test fetch: " + address);
   };
-  const env = { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" };
+  const env = testAdminEnv({ GITHUB_TOKEN: "unit-test-github-token" });
   const call = (path, method, body) => handleRequest(new Request("https://worker.test" + path, {
     method,
-    headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+    headers: { authorization: "Bearer " + TEST_ADMIN_TOKEN, "content-type": "application/json" },
     body: method === "GET" ? undefined : JSON.stringify(body || {})
   }), env);
   try {
