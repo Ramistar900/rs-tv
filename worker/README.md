@@ -40,6 +40,19 @@ Protected administration (POST JSON, Authorization: Bearer ADMIN_TOKEN):
 
 Media URLs must be HTTPS Archive.org URLs. MP4 and HLS media are played directly by the Android player; this Worker does not proxy the media bytes.
 
+## Shared logo library
+
+The current Worker candidate also supports a reusable logo library stored alongside the existing channel catalog in the same GitHub Gist. It does not require a new Cloudflare bucket or a separate paid storage service.
+
+Protected endpoints (send `Authorization: Bearer ADMIN_TOKEN`):
+
+- `GET /admin/logos` — list logo IDs, names, and stable URLs.
+- `POST /admin/logos` — upload a new logo using JSON fields `name`, `mime`, and `base64`. A new UUID and URL are generated.
+- `PUT /admin/logos/{uuid}` — explicitly replace the image for an existing library entry. Its URL and name stay unchanged, so every channel using that URL receives the replacement.
+- `PATCH /admin/channel/{channel}` with `logoUrl`, `logoSizeDp`, and `logoPosition` — attach a library URL to a channel while keeping size and position channel-specific.
+
+Public logo URLs use `GET /logo/{uuid}`. The legacy numeric `GET /logo/{channel}` route remains supported. Uploading a new logo never changes any channel automatically; the admin must select it and save the channel settings. Replacing an existing library logo is a separate, explicit action and affects every channel already using its stable URL. Images are compressed by the Android admin UI to a maximum of 350 KiB before upload.
+
 ## Important deployment notes
 
 1. The current channel JSON is the source of truth. Existing entries are preserved when one channel is changed.
