@@ -45,6 +45,27 @@ test("summarizes active shared channels in the existing array response shape", (
   assert.equal(result.channels[0].totalDuration, 300);
 });
 
+test("viewer playback endpoint hides a channel until admin explicitly publishes it", async () => {
+  const originalFetch = globalThis.fetch;
+  const hiddenCatalog = {
+    "1": sample["1"],
+    "_meta": { "1": { name: "Hidden", enabled: true } }
+  };
+  globalThis.fetch = async input => {
+    assert.ok(String(input).startsWith("https://gist.githubusercontent.com/"));
+    return new Response(JSON.stringify(hiddenCatalog), {
+      status: 200,
+      headers: { "content-type": "application/json" }
+    });
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/api/channel/1"), {});
+    assert.equal(response.status, 404);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("keeps the playback fields consumed by the Android client", () => {
   const result = playback(normalizeCatalog(sample), "1", 301_000);
   for (const field of ["success", "channel", "videos", "itemIndex", "offsetSeconds", "serverTimeMs", "syncEpochSeconds", "nextItemIndex"]) {
@@ -264,7 +285,7 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     response = await call("/admin/channel/2", "DELETE");
     assert.equal(response.status, 405);
     assert.deepEqual(gist["2"], []);
-    assert.equal(writes.length, 4);
+    assert.equal(writes.length, 6);
     assert.ok(writes.every(write => write.authorization === "Bearer unit-test-github-token"));
   } finally {
     globalThis.fetch = originalFetch;
