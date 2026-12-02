@@ -258,6 +258,65 @@ async function adminRoute(request, env, url, parts) {
   }
 
   const body = await readBody(request);
+
+  // Independent shared logo library: UUID URLs are reusable across channels.
+  if (parts.length === 2 && parts[1] === "logos" && method === "GET") {
+    const response = await fetch(GIST_API, { headers: { "Authorization": "Bearer " + env.GITHUB_TOKEN, "Accept": "application/vnd.github+json", "User-Agent": "RAMI-TV-Worker" } });
+    if (!response.ok) return json({ success: false, error: "تعذر تحميل مكتبة الشعارات" }, 502);
+    const gist = await response.json();
+    const logos = Object.entries(gist.files || {}).filter(([name, file]) =>
+      /^logo-library-[0-9a-f-]{36}\.json$/i.test(name) && typeof file.content === "string"
+    ).map(([name, file]) => {
+      try {
+        const stored = JSON.parse(file.content);
+        const id = name.slice("logo-library-".length, -".json".length);
+        return { id, name: String(stored.name || "شعار").slice(0, 80),
+          logoUrl: WORKER_BASE + "/logo/" + id, mime: stored.mime || "image/jpeg",
+          updatedAt: stored.updatedAt || null };
+      } catch (_) { return null; }
+    }).filter(Boolean).sort((a, b) => a.name.localeCompare(b.name));
+    return json({ success: true, logos });
+  }
+  if (parts.length === 2 && parts[1] === "logos" && method === "POST") {
+    const encoded = String(body.base64 || "");
+    const mime = String(body.mime || "image/jpeg").toLowerCase();
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mime) ||
+        !encoded || encoded.length > MAX_LOGO_BASE64_CHARS ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+      return json({ success: false, error: "صورة الشعار غير صالحة أو أكبر من الحد المسموح (350KB)" }, 400);
+    }
+    const id = crypto.randomUUID().toLowerCase();
+    const name = String(body.name || "شعار جديد").trim().slice(0, 80) || "شعار جديد";
+    const stored = { id, name, mime, base64: encoded, updatedAt: new Date().toISOString() };
+    const catalog = await fetchCatalog(env);
+    await writeCatalog(env, catalog, { ["logo-library-" + id + ".json"]: { content: JSON.stringify(stored) } });
+    return json({ success: true, id, name, logoUrl: WORKER_BASE + "/logo/" + id });
+  }
+  const libraryLogoId = parts.length === 3 && parts[1] === "logos" ? parts[2] : null;
+  if (libraryLogoId && method === "PUT" &&
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(libraryLogoId)) {
+    const encoded = String(body.base64 || "");
+    const mime = String(body.mime || "image/jpeg").toLowerCase();
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mime) ||
+        !encoded || encoded.length > MAX_LOGO_BASE64_CHARS ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+      return json({ success: false, error: "صورة الشعار غير صالحة أو أكبر من الحد المسموح (350KB)" }, 400);
+    }
+    const response = await fetch(GIST_API, { headers: { "Authorization": "Bearer " + env.GITHUB_TOKEN, "Accept": "application/vnd.github+json", "User-Agent": "RAMI-TV-Worker" } });
+    if (!response.ok) return json({ success: false, error: "تعذر قراءة الشعار المطلوب استبداله" }, 502);
+    const gist = await response.json();
+    const fileName = "logo-library-" + libraryLogoId + ".json";
+    const current = gist.files?.[fileName];
+    if (!current || typeof current.content !== "string") return json({ success: false, error: "الشعار غير موجود في المكتبة" }, 404);
+    const previous = JSON.parse(current.content);
+    const stored = { id: libraryLogoId, name: String(previous.name || "شعار").slice(0, 80),
+      mime, base64: encoded, updatedAt: new Date().toISOString() };
+    const catalog = await fetchCatalog(env);
+    await writeCatalog(env, catalog, { [fileName]: { content: JSON.stringify(stored) } });
+    return json({ success: true, id: libraryLogoId, name: stored.name,
+      logoUrl: WORKER_BASE + "/logo/" + libraryLogoId, replaced: true });
+  }
+
   const catalog = await fetchCatalog(env);
   // POST /admin/channels { channel, name? }
   if (parts.length === 2 && parts[1] === "channels" && method === "POST") {
@@ -620,13 +679,14 @@ async function vcdnVideoLookup(env, videoId) {
 async function handleRequest(request, env) {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders() });
-  const logoMatch = url.pathname.match(/^\/logo\/([1-9]\d{0,5})$/);
+  const logoMatch = url.pathname.match(/^\/logo\/([1-9]\d{0,5}|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
   if (logoMatch && request.method === "GET") {
     try {
-      const response = await fetch(GIST_API, { headers: { "Accept": "application/vnd.github+json", "User-Agent": "RAMI-TV-Worker" } });
+      const response = await fetch(GIST_API, { headers: { "Authorization": "Bearer " + env.GITHUB_TOKEN, "Accept": "application/vnd.github+json", "User-Agent": "RAMI-TV-Worker" } });
       if (!response.ok) return json({ success: false, error: "Logo storage unavailable" }, 502);
       const gist = await response.json();
-      const file = gist.files?.["logo-" + logoMatch[1] + ".json"];
+      const isLibraryLogo = logoMatch[1].includes("-");
+      const file = gist.files?.[(isLibraryLogo ? "logo-library-" : "logo-") + logoMatch[1] + ".json"];
       if (!file || typeof file.content !== "string") return json({ success: false, error: "Logo not found" }, 404);
       const stored = JSON.parse(file.content);
       const binary = atob(stored.base64);

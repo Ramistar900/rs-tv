@@ -20,6 +20,12 @@ internal data class RamiTvCloudPlayback(
     val serverTimeMs: Long
 )
 
+internal data class RamiTvCloudLogo(
+    val id: String,
+    val name: String,
+    val logoUrl: String
+)
+
 internal data class RamiTvAdminChannel(
     val channel: String,
     val enabled: Boolean,
@@ -172,6 +178,41 @@ internal object RamiTvCloudCatalog {
         return "تم رفع شعار RAMİ TV $channelId إلى التخزين المشترك"
     }
 
+    fun loadLogoLibrary(adminToken: String): List<RamiTvCloudLogo> {
+        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        val root = requestAdminJson("$WORKER_BASE/admin/logos", adminToken, "GET")
+        require(root.optBoolean("success")) { "تعذر تحميل مكتبة الشعارات" }
+        val array = root.optJSONArray("logos") ?: return emptyList()
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val id = item.optString("id")
+                val url = item.optString("logoUrl")
+                if (id.matches(Regex("[0-9a-fA-F-]{36}")) && url.startsWith("https://")) {
+                    add(RamiTvCloudLogo(id, item.optString("name", "شعار"), url))
+                }
+            }
+        }
+    }
+
+    fun uploadLogoLibrary(adminToken: String, name: String, mime: String, base64: String): String {
+        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(name.trim().isNotEmpty()) { "اكتب اسم الشعار" }
+        val payload = JSONObject().put("name", name.trim().take(80)).put("mime", mime).put("base64", base64)
+        val result = requestAdminJson("$WORKER_BASE/admin/logos", adminToken, "POST", payload)
+        require(result.optBoolean("success")) { result.optString("error", "تعذر رفع الشعار إلى المكتبة") }
+        return result.optString("logoUrl").also { require(it.startsWith("https://")) { "رابط الشعار المستلم غير صالح" } }
+    }
+
+    fun replaceLogoLibrary(adminToken: String, logoId: String, mime: String, base64: String): String {
+        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(logoId.matches(Regex("[0-9a-fA-F-]{36}"))) { "الشعار المختار غير صالح" }
+        val payload = JSONObject().put("mime", mime).put("base64", base64)
+        val result = requestAdminJson("$WORKER_BASE/admin/logos/$logoId", adminToken, "PUT", payload)
+        require(result.optBoolean("success")) { result.optString("error", "تعذر استبدال الشعار") }
+        return result.optString("logoUrl").also { require(it.startsWith("https://")) { "رابط الشعار المستلم غير صالح" } }
+    }
+
     fun loadAdminChannels(adminToken: String): List<RamiTvAdminChannel> {
         require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
         val root = requestAdminJson("$WORKER_BASE/admin/catalog", adminToken, "GET")
@@ -271,7 +312,7 @@ internal object RamiTvCloudCatalog {
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            require(body.length <= 16_384) { "Worker response is too large" }
+            require(body.length <= MAX_RESPONSE_CHARS) { "Worker response is too large" }
             val result = runCatching { JSONObject(body) }.getOrNull()
             if (status !in 200..299 || result?.optBoolean("success") != true) {
                 throw IllegalStateException(result?.optString("error")?.takeIf { it.isNotBlank() }
@@ -312,7 +353,7 @@ internal object RamiTvCloudCatalog {
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            require(body.length <= 16_384) { "Worker response is too large" }
+            require(body.length <= MAX_RESPONSE_CHARS) { "Worker response is too large" }
             val result = runCatching { JSONObject(body) }.getOrNull()
             if (status !in 200..299 || result?.optBoolean("success") != true) {
                 throw IllegalStateException(result?.optString("error")?.takeIf { it.isNotBlank() }

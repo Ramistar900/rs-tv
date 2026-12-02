@@ -558,3 +558,82 @@ test("creates sequential RAMI channel IDs beyond 20 and keeps them in the shared
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("shared logo library creates reusable stable URLs and replaces the selected image in place", async () => {
+  const originalFetch = globalThis.fetch;
+  let catalog = { "1": [], "_meta": { "1": { name: "Channel 1", published: true } } };
+  const files = {};
+  let gistPatch = null;
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(catalog), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gistPatch = JSON.parse(init.body);
+      for (const [name, value] of Object.entries(gistPatch.files || {})) {
+        if (value.content === "") delete files[name];
+        else files[name] = { content: value.content };
+      }
+      if (files["tv.json"]) catalog = JSON.parse(files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
+      return new Response(JSON.stringify({ files }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    throw new Error("Unexpected test fetch: " + address);
+  };
+  const env = { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" };
+  const call = (path, method, body) => handleRequest(new Request("https://worker.test" + path, {
+    method,
+    headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+    body: method === "GET" ? undefined : JSON.stringify(body || {})
+  }), env);
+  try {
+    const firstImage = btoa("first-image-bytes");
+    let response = await call("/admin/logos", "POST", {
+      name: "Logo One", mime: "image/png", base64: firstImage
+    });
+    assert.equal(response.status, 200);
+    const created = await response.json();
+    assert.equal(created.success, true);
+    assert.match(created.id, /^[0-9a-f-]{36}$/);
+    const stableUrl = "https://ramitv.taimd359.workers.dev/logo/" + created.id;
+    assert.equal(created.logoUrl, stableUrl);
+    assert.ok(gistPatch.files["logo-library-" + created.id + ".json"]);
+
+    response = await call("/admin/logos", "GET");
+    const listing = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(listing.logos.length, 1);
+    assert.equal(listing.logos[0].logoUrl, stableUrl);
+    assert.equal(listing.logos[0].name, "Logo One");
+
+    response = await handleRequest(new Request(stableUrl), env);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "image/png");
+    assert.equal(await response.text(), "first-image-bytes");
+
+    const secondImage = btoa("replacement-image-bytes");
+    response = await call("/admin/logos/" + created.id, "PUT", {
+      mime: "image/jpeg", base64: secondImage
+    });
+    const replaced = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(replaced.logoUrl, stableUrl);
+    assert.equal(replaced.replaced, true);
+
+    response = await handleRequest(new Request(stableUrl), env);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "image/jpeg");
+    assert.equal(await response.text(), "replacement-image-bytes");
+
+    response = await call("/admin/logos", "GET");
+    const afterReplace = await response.json();
+    assert.equal(afterReplace.logos.length, 1);
+    assert.equal(afterReplace.logos[0].id, created.id);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

@@ -3078,11 +3078,16 @@ private fun LocalRamiAdminContent(
     var cloudMediaUrl by remember { mutableStateOf("") }
     var cloudDuration by remember { mutableStateOf("") }
     var cloudLogoUrl by remember { mutableStateOf("") }
+    var cloudLogoName by remember { mutableStateOf("") }
     var cloudLogoSize by remember { mutableIntStateOf(96) }
     var cloudLogoPosition by remember { mutableStateOf("top_right") }
     var cloudAdminStatus by remember { mutableStateOf("أدخل رمز Worker لإضافة فيديو مشترك.") }
     var cloudAdminBusy by remember { mutableStateOf(false) }
     val cloudAdminChannels = remember { mutableStateListOf<RamiTvAdminChannel>() }
+    val cloudLogoLibrary = remember { mutableStateListOf<RamiTvCloudLogo>() }
+    var selectedLibraryLogoId by remember { mutableStateOf<String?>(null) }
+    var replaceLibraryLogoId by remember { mutableStateOf<String?>(null) }
+    var showReplaceLogoConfirm by remember { mutableStateOf(false) }
     val cloudLogoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -3100,13 +3105,48 @@ private fun LocalRamiAdminContent(
                             out.toByteArray()
                         }
                         require(bytes.size <= 350 * 1024) { "حجم الشعار بعد الضغط أكبر من 350KB" }
-                        RamiTvCloudCatalog.uploadChannelLogo(cloudAdminToken, cloudChannelNumber, "image/jpeg", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                        val encoded = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                        val replacingId = replaceLibraryLogoId
+                        val logoUrl = if (replacingId != null) {
+                            RamiTvCloudCatalog.replaceLogoLibrary(cloudAdminToken, replacingId, "image/jpeg", encoded)
+                        } else {
+                            RamiTvCloudCatalog.uploadLogoLibrary(
+                                cloudAdminToken, cloudLogoName.ifBlank { "شعار ${System.currentTimeMillis()}" }, "image/jpeg", encoded
+                            )
+                        }
+                        logoUrl to RamiTvCloudCatalog.loadLogoLibrary(cloudAdminToken)
                     }
-                }.onSuccess { cloudLogoUrl = "https://ramitv.taimd359.workers.dev/logo/$cloudChannelNumber"; cloudAdminStatus = it; onCloudCatalogChanged() }
-                    .onFailure { cloudAdminStatus = it.message ?: "تعذر رفع الشعار" }
+                }.onSuccess { (logoUrl, logos) ->
+                    cloudLogoUrl = logoUrl
+                    selectedLibraryLogoId = logos.firstOrNull { it.logoUrl == logoUrl }?.id
+                    replaceLibraryLogoId = null
+                    cloudLogoLibrary.clear()
+                    cloudLogoLibrary.addAll(logos)
+                    cloudAdminStatus = if (selectedLibraryLogoId != null) "تم حفظ الشعار في المكتبة. يمكنك ربطه بالقناة أو استخدامه في قنوات أخرى." else "تم تحديث الشعار."
+                }.onFailure { cloudAdminStatus = it.message ?: "تعذر حفظ الشعار" }
                 cloudAdminBusy = false
             }
+        } else {
+            replaceLibraryLogoId = null
         }
+    }
+
+    if (showReplaceLogoConfirm) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showReplaceLogoConfirm = false },
+            title = { Text("تأكيد استبدال الشعار") },
+            text = { Text("سيتم استبدال الصورة الحالية لهذا الشعار، وسيتغير مظهر كل القنوات التي تستخدم رابطه الثابت. هل تريد المتابعة؟") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showReplaceLogoConfirm = false
+                    replaceLibraryLogoId = selectedLibraryLogoId
+                    cloudLogoPicker.launch(arrayOf("image/*"))
+                }) { Text("نعم، استبدل الصورة") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReplaceLogoConfirm = false }) { Text("إلغاء") }
+            }
+        )
     }
 
     Column(
@@ -3247,30 +3287,93 @@ private fun LocalRamiAdminContent(
                                 contentColor = ScreenBlack
                             )
                         ) { Text(if (cloudAdminBusy) "جارٍ النشر..." else "إضافة الفيديو إلى القناة المشتركة") }
-                        Text("شعار القناة المحددة", color = Silver, fontWeight = FontWeight.Bold)
+                        Text("مكتبة الشعارات المشتركة", color = Silver, fontWeight = FontWeight.Bold)
+                        Text("ارفع شعاراً مرة واحدة لتحصل على رابط ثابت. اختيار الشعار وربطه بقناة لا يغيّر القنوات الأخرى.", color = MutedText, fontSize = 10.sp)
                         OutlinedTextField(
-                            value = cloudLogoUrl,
-                            onValueChange = { cloudLogoUrl = it.take(2048) },
-                            label = { Text("رابط صورة HTTPS عام (اختياري)") },
+                            value = cloudLogoName,
+                            onValueChange = { cloudLogoName = it.take(80) },
+                            label = { Text("اسم الشعار (اختياري)") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true,
-                                onClick = { cloudLogoPicker.launch(arrayOf("image/*")) }) { Text("رفع صورة من الجهاز") }
-                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull() in 1..999999,
-                                onClick = {
-                                    cloudAdminBusy = true
-                                    scope.launch {
-                                        runCatching { withContext(Dispatchers.IO) {
-                                            RamiTvCloudCatalog.saveLogoSettings(cloudAdminToken, cloudChannelNumber,
-                                                cloudLogoUrl.takeIf { it.isNotBlank() }, cloudLogoSize, cloudLogoPosition)
-                                        } }.onSuccess { cloudAdminStatus = it; onCloudCatalogChanged() }
-                                            .onFailure { cloudAdminStatus = it.message ?: "تعذر حفظ الشعار" }
-                                        cloudAdminBusy = false
-                                    }
-                                }) { Text("حفظ الرابط والإعدادات") }
+                            Button(
+                                enabled = !cloudAdminBusy && cloudAdminToken.length >= 32,
+                                onClick = { cloudLogoPicker.launch(arrayOf("image/*")) }
+                            ) { Text("رفع شعار جديد") }
+                            Button(
+                                enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && selectedLibraryLogoId != null,
+                                onClick = { showReplaceLogoConfirm = true }
+                            ) { Text("استبدال الصورة المختارة") }
                         }
+                        Button(
+                            enabled = !cloudAdminBusy && cloudAdminToken.length >= 32,
+                            onClick = {
+                                cloudAdminBusy = true
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO) {
+                                        RamiTvCloudCatalog.loadLogoLibrary(cloudAdminToken)
+                                    } }.onSuccess { logos ->
+                                        cloudLogoLibrary.clear()
+                                        cloudLogoLibrary.addAll(logos)
+                                        cloudAdminStatus = "تم تحميل ${logos.size} شعاراً من المكتبة."
+                                    }.onFailure { cloudAdminStatus = it.message ?: "تعذر تحميل مكتبة الشعارات" }
+                                    cloudAdminBusy = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("تحديث مكتبة الشعارات") }
+                        cloudLogoLibrary.forEach { logo ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(logo.name, color = SoftWhite, fontSize = 11.sp)
+                                    Text(logo.logoUrl, color = MutedText, fontSize = 8.sp, maxLines = 1)
+                                }
+                                Button(
+                                    enabled = !cloudAdminBusy,
+                                    onClick = {
+                                        selectedLibraryLogoId = logo.id
+                                        cloudLogoUrl = logo.logoUrl
+                                        cloudAdminStatus = "تم اختيار الشعار. اضغط حفظ الرابط والإعدادات لربطه بالقناة الحالية."
+                                    }
+                                ) { Text("استخدام") }
+                                Button(
+                                    enabled = !cloudAdminBusy,
+                                    onClick = {
+                                        val clipboard = context.getSystemService(android.content.ClipboardManager::class.java)
+                                        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("RAMI TV logo", logo.logoUrl))
+                                        cloudAdminStatus = "تم نسخ رابط الشعار."
+                                    }
+                                ) { Text("نسخ") }
+                            }
+                        }
+                        Text("رابط الشعار للقناة المحددة", color = Silver, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(
+                            value = cloudLogoUrl,
+                            onValueChange = { cloudLogoUrl = it.take(2048) },
+                            label = { Text("رابط صورة HTTPS عام") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Button(
+                            enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull() in 1..999999,
+                            onClick = {
+                                cloudAdminBusy = true
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO) {
+                                        RamiTvCloudCatalog.saveLogoSettings(cloudAdminToken, cloudChannelNumber,
+                                            cloudLogoUrl.takeIf { it.isNotBlank() }, cloudLogoSize, cloudLogoPosition)
+                                    } }.onSuccess { cloudAdminStatus = it; onCloudCatalogChanged() }
+                                        .onFailure { cloudAdminStatus = it.message ?: "تعذر حفظ الشعار" }
+                                    cloudAdminBusy = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("حفظ الرابط والإعدادات للقناة") }
                         Text("حجم الشعار: $cloudLogoSize dp", color = MutedText, fontSize = 11.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(enabled = cloudLogoSize > 48, onClick = { cloudLogoSize = (cloudLogoSize - 8).coerceAtLeast(48) }) { Text("تصغير −") }
