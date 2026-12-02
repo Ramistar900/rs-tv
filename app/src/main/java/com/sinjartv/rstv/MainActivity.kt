@@ -1835,6 +1835,7 @@ private fun LocalRamiLiveChannelsContent(
 }
 
 @Composable
+// Channel logo loading state is scoped inside LiveContent so the fullscreen player can render it.
 private fun LiveContent(
     channels: List<RSTVChannel>,
     localRamiChannels: List<LocalRamiChannelConfig>,
