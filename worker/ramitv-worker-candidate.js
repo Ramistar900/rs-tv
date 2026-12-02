@@ -9,7 +9,9 @@ const GIST_ID = "061b27eb6e7edb76a637021ae66e600e";
 const GIST_FILE = "tv.json";
 const GIST_RAW = "https://gist.githubusercontent.com/Ramistar900/" + GIST_ID + "/raw/tv.json";
 const GIST_API = "https://api.github.com/gists/" + GIST_ID;
-const MAX_BODY_BYTES = 64 * 1024;
+const WORKER_BASE = "https://ramitv.taimd359.workers.dev";
+const MAX_LOGO_BASE64_CHARS = 480 * 1024;
+const MAX_BODY_BYTES = 512 * 1024;
 const MAX_VIDEOS_PER_CHANNEL = 500;
 const CHANNEL_MIN = 1;
 const CHANNEL_MAX = 20;
@@ -93,7 +95,11 @@ function normalizeCatalog(input) {
       name: String(meta?.name || legacyChannelMeta.name || ("RAMI TV " + id)).slice(0, 80),
       logoUrl: meta?.logoUrl ? String(meta.logoUrl).slice(0, 2048) :
         (legacyChannelMeta.logoUrl ? String(legacyChannelMeta.logoUrl).slice(0, 2048) : null),
-      enabled: meta?.enabled !== undefined ? meta.enabled !== false : legacyChannelMeta.enabled !== false
+      logoSizeDp: Math.max(48, Math.min(180, Number(meta?.logoSizeDp) || 96)),
+      logoPosition: meta?.logoPosition === "top_left" ? "top_left" : "top_right",
+      // Publishing is opt-in: legacy enabled flags must not expose a channel automatically.
+      published: meta?.published === true,
+      enabled: meta?.published === true
     };
   }
   return out;
@@ -120,7 +126,7 @@ async function fetchCatalog(env) {
   return normalizeCatalog(raw);
 }
 function channelMeta(catalog, id) {
-  return catalog._meta?.[id] || { name: "RAMI TV " + id, logoUrl: null, enabled: true };
+  return catalog._meta?.[id] || { name: "RAMI TV " + id, logoUrl: null, enabled: false, published: false };
 }
 function summarize(catalog) {
   const channels = [];
@@ -131,11 +137,13 @@ function summarize(catalog) {
     const videos = catalog[id];
     if (!videos.length) continue;
     const meta = channelMeta(catalog, id);
-    if (!meta.enabled) continue;
+    if (meta.published !== true) continue;
     channels.push({
       channel: id,
       name: meta.name,
       logoUrl: meta.logoUrl,
+      logoSizeDp: meta.logoSizeDp,
+      logoPosition: meta.logoPosition,
       videoCount: videos.length,
       totalDuration: videos.reduce((sum, item) => sum + item.duration, 0)
     });
@@ -177,7 +185,7 @@ function playback(catalog, id, nowMs = Date.now()) {
     videoCount: videos.length
   };
 }
-async function writeCatalog(env, catalog) {
+async function writeCatalog(env, catalog, extraFiles = {}) {
   if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN غير مضبوط في Worker");
   const response = await fetch(GIST_API, {
     method: "PATCH",
@@ -187,16 +195,30 @@ async function writeCatalog(env, catalog) {
       "content-type": "application/json",
       "user-agent": "RAMI-TV-Worker"
     },
-    body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(catalog, null, 2) } } })
+    body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(catalog, null, 2) }, ...extraFiles } })
   });
   if (!response.ok) throw new Error("تعذر حفظ الكتالوج (" + response.status + ")");
   const cache = globalThis.caches?.default;
   if (cache) await cache.delete(new Request(GIST_RAW, { method: "GET" }));
 }
 async function readBody(request) {
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) throw new Error("حجم الطلب كبير جداً");
-  try { return JSON.parse(text || "{}"); } catch { throw new Error("JSON غير صالح"); }
+  const bytes = await request.arrayBuffer();
+  if (bytes.byteLength > MAX_BODY_BYTES) throw new Error("حجم الطلب كبير جداً");
+  let text;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch (_) {
+    throw new Error("ترميز JSON غير صالح؛ أرسل UTF-8");
+  }
+  // Accept a UTF-8 BOM and harmless surrounding whitespace from mobile clients,
+  // curl, and automation runners before parsing the JSON payload.
+  text = text.replace(/^\uFEFF/, "").trim();
+  if (!text) return {};
+  try { return JSON.parse(text); } catch {
+    throw new Error("JSON غير صالح (Content-Type: " +
+      (request.headers.get("content-type") || "غير محدد") +
+      "؛ حجم البيانات: " + bytes.byteLength + " بايت)");
+  }
 }
 function authorized(request, env) {
   const header = request.headers.get("authorization") || "";
@@ -217,7 +239,9 @@ async function adminRoute(request, env, url, parts) {
         channel: id,
         name: meta.name,
         logoUrl: meta.logoUrl,
-        enabled: meta.enabled !== false,
+        logoSizeDp: meta.logoSizeDp,
+        logoPosition: meta.logoPosition,
+        enabled: meta.published === true,
         videoCount: catalog[id].length,
         ready: true
       });
@@ -235,7 +259,7 @@ async function adminRoute(request, env, url, parts) {
       channels: Array.from({ length: CHANNEL_MAX }, (_, index) => {
         const id = String(index + 1);
         const meta = channelMeta(catalog, id);
-        return { channel: id, name: meta.name, enabled: meta.enabled !== false, videoCount: catalog[id].length, ready: true };
+        return { channel: id, name: meta.name, enabled: meta.published === true, videoCount: catalog[id].length, ready: true };
       })
     });
   }
@@ -249,7 +273,7 @@ async function adminRoute(request, env, url, parts) {
     if (catalog[id]) return json({ success: false, error: "القناة موجودة بالفعل" }, 409);
     catalog[id] = [];
     catalog._meta ||= {};
-    catalog._meta[id] = { name: String(body.name || ("RAMI TV " + id)).slice(0, 80), logoUrl: null, enabled: true };
+    catalog._meta[id] = { name: String(body.name || ("RAMI TV " + id)).slice(0, 80), logoUrl: null, enabled: false, published: false };
     await writeCatalog(env, catalog);
     return json({ success: true, channel: id });
   }
@@ -265,30 +289,67 @@ async function adminRoute(request, env, url, parts) {
     catalog._meta[id] = {
       name: body.name === undefined ? old.name : String(body.name).trim().slice(0, 80),
       logoUrl: body.logoUrl === undefined ? old.logoUrl : (body.logoUrl ? String(body.logoUrl).slice(0, 2048) : null),
-      enabled: body.enabled === undefined ? old.enabled : Boolean(body.enabled)
+      logoSizeDp: body.logoSizeDp === undefined ? old.logoSizeDp : Math.max(48, Math.min(180, Number(body.logoSizeDp) || 96)),
+      logoPosition: body.logoPosition === undefined ? old.logoPosition : (body.logoPosition === "top_left" ? "top_left" : "top_right"),
+      // The admin toggle is the only way to publish a channel to viewers.
+      published: body.enabled === undefined ? old.published === true : Boolean(body.enabled),
+      enabled: body.enabled === undefined ? old.published === true : Boolean(body.enabled)
     };
     await writeCatalog(env, catalog);
     return json({ success: true, channel: id, metadata: catalog._meta[id] });
   }
   if (!catalog[id]) return json({ success: false, error: "القناة غير موجودة" }, 404);
+  if (method === "POST" && parts.length === 3 && body.action === "uploadLogo") {
+    const encoded = String(body.base64 || "");
+    const mime = String(body.mime || "image/jpeg").toLowerCase();
+    if (!["image/jpeg", "image/png", "image/webp"].includes(mime) ||
+        !encoded || encoded.length > MAX_LOGO_BASE64_CHARS ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+      return json({ success: false, error: "صورة الشعار غير صالحة أو أكبر من الحد المسموح (350KB)" }, 400);
+    }
+    const old = channelMeta(catalog, id);
+    const logoUrl = WORKER_BASE + "/logo/" + id;
+    catalog._meta[id] = { ...old, logoUrl };
+    await writeCatalog(env, catalog, {
+      ["logo-" + id + ".json"]: { content: JSON.stringify({ mime, base64: encoded }) }
+    });
+    return json({ success: true, channel: id, logoUrl, logoSizeDp: old.logoSizeDp, logoPosition: old.logoPosition });
+  }
   const videos = catalog[id];
   if (method === "GET" && parts.length === 3) {
     return json({ success: true, channel: id, metadata: channelMeta(catalog, id), videos, videoCount: videos.length });
   }
   const videoIndex = parts.length >= 5 && parts[3] === "videos" ? Number(parts[4]) : null;
   if (method === "POST" && parts.length === 3) {
+    if (body.action === "setEnabled" && typeof body.enabled === "boolean") {
+      catalog._meta ||= {};
+      const old = channelMeta(catalog, id);
+      catalog._meta[id] = { ...old, published: body.enabled, enabled: body.enabled };
+      await writeCatalog(env, catalog);
+      return json({ success: true, channel: id, enabled: body.enabled, published: body.enabled });
+    }
     // Backward-compatible contract used by current Android client.
     if (body.action !== "append" || !body.video) return json({ success: false, error: "إجراء الإدارة غير مدعوم" }, 400);
     if (videos.length >= MAX_VIDEOS_PER_CHANNEL) return json({ success: false, error: "وصلت القناة إلى الحد الأقصى للفيديوهات" }, 400);
-    videos.push(safeVideo(body.video));
+    const candidate = safeVideo(body.video);
+    const existingIndex = videos.findIndex(item => item.url === candidate.url);
+    if (existingIndex >= 0) {
+      return json({ success: true, channel: id, videoCount: videos.length, alreadyExists: true, videoIndex: existingIndex });
+    }
+    videos.push(candidate);
     await writeCatalog(env, catalog);
-    return json({ success: true, channel: id, videoCount: videos.length });
+    return json({ success: true, channel: id, videoCount: videos.length, alreadyExists: false });
   }
   if (method === "POST" && parts.length === 4 && parts[3] === "videos") {
     if (videos.length >= MAX_VIDEOS_PER_CHANNEL) return json({ success: false, error: "وصلت القناة إلى الحد الأقصى للفيديوهات" }, 400);
-    videos.push(safeVideo(body.video || body));
+    const candidate = safeVideo(body.video || body);
+    const existingIndex = videos.findIndex(item => item.url === candidate.url);
+    if (existingIndex >= 0) {
+      return json({ success: true, channel: id, videoIndex: existingIndex, videoCount: videos.length, alreadyExists: true });
+    }
+    videos.push(candidate);
     await writeCatalog(env, catalog);
-    return json({ success: true, channel: id, videoIndex: videos.length - 1, videoCount: videos.length });
+    return json({ success: true, channel: id, videoIndex: videos.length - 1, videoCount: videos.length, alreadyExists: false });
   }
   if (videoIndex !== null && Number.isInteger(videoIndex) && videoIndex >= 0 && videoIndex < videos.length) {
     if (method === "PATCH") {
@@ -562,6 +623,23 @@ async function vcdnVideoLookup(env, videoId) {
 async function handleRequest(request, env) {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders() });
+  const logoMatch = url.pathname.match(/^\/logo\/([1-9]|1\d|20)$/);
+  if (logoMatch && request.method === "GET") {
+    try {
+      const response = await fetch(GIST_API, { headers: { "Accept": "application/vnd.github+json", "User-Agent": "RAMI-TV-Worker" } });
+      if (!response.ok) return json({ success: false, error: "Logo storage unavailable" }, 502);
+      const gist = await response.json();
+      const file = gist.files?.["logo-" + logoMatch[1] + ".json"];
+      if (!file || typeof file.content !== "string") return json({ success: false, error: "Logo not found" }, 404);
+      const stored = JSON.parse(file.content);
+      const binary = atob(stored.base64);
+      const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
+      if (bytes.byteLength > 350 * 1024) return json({ success: false, error: "Logo too large" }, 413);
+      return new Response(bytes, { headers: { "content-type": stored.mime, "cache-control": "public, max-age=300", "access-control-allow-origin": "*" } });
+    } catch (error) {
+      return json({ success: false, error: error.message || "Logo unavailable" }, 502);
+    }
+  }
   const stableVcdnMatch = url.pathname.match(/^\/vcdn\/play\/([^/]+)$/);
   if (stableVcdnMatch && request.method === "GET") {
     return vcdnStablePlayback(env, decodeURIComponent(stableVcdnMatch[1]));
@@ -590,7 +668,7 @@ async function handleRequest(request, env) {
     if (!id) return json({ success: false, error: "Invalid channel" }, 400);
     try {
       const catalog = await fetchCatalog(env);
-      if (!catalog[id] || !catalog[id].length || !channelMeta(catalog, id).enabled) {
+      if (!catalog[id] || !catalog[id].length || channelMeta(catalog, id).published !== true) {
         return json({ success: false, error: "Channel unavailable" }, 404);
       }
       return json(playback(catalog, id));

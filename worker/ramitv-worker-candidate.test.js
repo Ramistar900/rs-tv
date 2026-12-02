@@ -7,7 +7,7 @@ const sample = {
     { url: "https://archive.org/download/demo/video.mp4", type: "mp4", duration: 120, title: "sample" },
     { url: "https://archive.org/download/demo/second.mp4", type: "mp4", duration: 180 }
   ],
-  "_meta": { "1": { name: "قناة تجريبية", enabled: true, logoUrl: null } }
+  "_meta": { "1": { name: "قناة تجريبية", enabled: true, published: true, logoUrl: null } }
 };
 
 test("normalizes the existing numeric-key Gist format and keeps metadata", () => {
@@ -26,12 +26,44 @@ test("preserves unknown legacy catalog fields while provisioning channels 1..20"
   assert.deepEqual(catalog.legacy_note, { keep: true });
 });
 
+test("does not publish a channel merely because it has videos or a legacy enabled flag", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": { name: "Legacy active-looking channel", enabled: true } }
+  });
+  assert.equal(catalog._meta["1"].published, false);
+  assert.equal(summarize(catalog).channels.length, 0);
+  catalog._meta["1"].published = true;
+  assert.equal(summarize(catalog).channels.length, 1);
+});
+
 test("summarizes active shared channels in the existing array response shape", () => {
   const result = summarize(normalizeCatalog(sample));
   assert.equal(result.channels.length, 1);
   assert.equal(result.channels[0].channel, "1");
   assert.equal(result.channels[0].videoCount, 2);
   assert.equal(result.channels[0].totalDuration, 300);
+});
+
+test("viewer playback endpoint hides a channel until admin explicitly publishes it", async () => {
+  const originalFetch = globalThis.fetch;
+  const hiddenCatalog = {
+    "1": sample["1"],
+    "_meta": { "1": { name: "Hidden", enabled: true } }
+  };
+  globalThis.fetch = async input => {
+    assert.ok(String(input).startsWith("https://gist.githubusercontent.com/"));
+    return new Response(JSON.stringify(hiddenCatalog), {
+      status: 200,
+      headers: { "content-type": "application/json" }
+    });
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/api/channel/1"), {});
+    assert.equal(response.status, 404);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("keeps the playback fields consumed by the Android client", () => {
@@ -46,6 +78,21 @@ test("keeps the playback fields consumed by the Android client", () => {
 test("rejects non-Archive hosts and unsupported protocols", () => {
   assert.throws(() => safeVideo({ url: "https://example.com/file.mp4", duration: 10 }));
   assert.throws(() => safeVideo({ url: "http://archive.org/file.mp4", duration: 10 }));
+});
+
+test("accepts both direct Archive MP4/HLS links and the stable VCDN HLS link", () => {
+  assert.equal(safeVideo({
+    url: "https://archive.org/download/demo/movie.mp4",
+    duration: 60
+  }).type, "mp4");
+  assert.equal(safeVideo({
+    url: "https://archive.org/download/demo/live.m3u8",
+    duration: 60
+  }).type, "hls");
+  assert.equal(safeVideo({
+    url: "https://ramitv.taimd359.workers.dev/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92",
+    duration: 60
+  }).type, "hls");
 });
 
 
@@ -200,6 +247,15 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     assert.equal(response.status, 200);
     assert.equal(gist["1"].length, 3);
 
+    // Retrying the same app request must not create a duplicate video.
+    response = await call("/admin/channel/1", "POST", {
+      action: "append",
+      video: { url: "https://archive.org/download/demo/third.mp4", duration: 30, type: "mp4" }
+    });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).alreadyExists, true);
+    assert.equal(gist["1"].length, 3);
+
     response = await call("/admin/channel/1/videos/0", "PATCH", { title: "edited title" });
     assert.equal(response.status, 200);
     assert.equal(gist["1"][0].title, "edited title");
@@ -211,15 +267,58 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     response = await call("/admin/channel/2", "PATCH", { name: "New channel" });
     assert.equal(response.status, 200);
     assert.equal(gist._meta["2"].name, "New channel");
+    assert.equal(gist._meta["2"].published, false);
+
+    response = await call("/admin/channel/2", "POST", { action: "setEnabled", enabled: true });
+    assert.equal(response.status, 200);
+    assert.equal(gist._meta["2"].published, true);
+    gist["2"].push({ url: "https://archive.org/download/demo/channel2.mp4", duration: 15, type: "mp4" });
+    assert.equal(summarize(normalizeCatalog(gist)).channels.some(item => item.channel === "2"), true);
+
+    response = await call("/admin/channel/2", "POST", { action: "setEnabled", enabled: false });
+    assert.equal(response.status, 200);
+    assert.equal(gist._meta["2"].published, false);
+    assert.equal(gist["2"].length, 1, "hiding a channel must preserve its videos");
 
     response = await call("/admin/channels", "POST", { channel: 2, name: "Duplicate channel" });
     assert.equal(response.status, 409);
 
     response = await call("/admin/channel/2", "DELETE");
     assert.equal(response.status, 405);
-    assert.deepEqual(gist["2"], []);
-    assert.equal(writes.length, 4);
+    assert.equal(gist["2"].length, 1, "closing a channel slot must not erase its playlist");
+    assert.equal(writes.length, 6);
     assert.ok(writes.every(write => write.authorization === "Bearer unit-test-github-token"));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("admin append accepts UTF-8 BOM and surrounding whitespace in JSON requests", async () => {
+  const originalFetch = globalThis.fetch;
+  let gist = { "1": [] };
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected test fetch: " + address);
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/admin/channel/1", {
+      method: "POST",
+      headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json; charset=utf-8" },
+      body: "\uFEFF  " + JSON.stringify({
+        action: "append",
+        video: { url: "https://archive.org/download/demo/bom.mp4", duration: 30, type: "mp4" }
+      }) + "  "
+    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+    assert.equal(response.status, 200);
+    assert.equal(gist["1"].length, 1);
+    assert.equal(gist["1"][0].url, "https://archive.org/download/demo/bom.mp4");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -357,4 +456,69 @@ test("round-trips legacy channel objects and extended video fields without dropp
   assert.deepEqual(catalog["1"][0].schedule, legacy["1"].videos[0].schedule);
   assert.deepEqual(catalog["1"][0].providerMetadata, legacy["1"].videos[0].providerMetadata);
   assert.equal(catalog["1"][0].poster, legacy["1"].videos[0].poster);
+});
+
+
+test("normalizes per-channel logo size and position safely", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": { published: true, logoUrl: "https://worker.test/logo/1", logoSizeDp: 240, logoPosition: "top_left" } }
+  });
+  assert.equal(catalog._meta["1"].logoSizeDp, 180);
+  assert.equal(catalog._meta["1"].logoPosition, "top_left");
+  const defaults = normalizeCatalog({ "1": sample["1"] });
+  assert.equal(defaults._meta["1"].logoSizeDp, 96);
+  assert.equal(defaults._meta["1"].logoPosition, "top_right");
+});
+
+test("logo endpoint returns uploaded image bytes from shared Gist storage", async () => {
+  const originalFetch = globalThis.fetch;
+  const base64 = Buffer.from([137, 80, 78, 71, 1, 2, 3]).toString("base64");
+  globalThis.fetch = async input => {
+    assert.equal(String(input), "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e");
+    return new Response(JSON.stringify({
+      files: { "logo-2.json": { content: JSON.stringify({ mime: "image/png", base64 }) } }
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/logo/2"), {});
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "image/png");
+    assert.deepEqual(Array.from(new Uint8Array(await response.arrayBuffer())), [137, 80, 78, 71, 1, 2, 3]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("authenticated logo upload stores image and channel metadata in the shared Gist", async () => {
+  const originalFetch = globalThis.fetch;
+  const base64 = Buffer.from([255, 216, 255, 1, 2]).toString("base64");
+  const catalog = { "1": [], "2": [], "3": [], "_meta": { "3": { name: "RAMI TV 3", enabled: false, published: false } } };
+  let gistPatch = null;
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(catalog), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e") {
+      gistPatch = JSON.parse(init.body);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected fetch: " + address);
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/admin/channel/3", {
+      method: "POST",
+      headers: { "Authorization": "Bearer test-admin-token", "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "uploadLogo", mime: "image/jpeg", base64 })
+    }), { ADMIN_TOKEN: "test-admin-token", GITHUB_TOKEN: "test-github-token" });
+    const result = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(result.success, true);
+    assert.equal(result.logoUrl, "https://ramitv.taimd359.workers.dev/logo/3");
+    assert.equal(JSON.parse(gistPatch.files["logo-3.json"].content).base64, base64);
+    assert.ok(gistPatch.files["tv.json"]);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

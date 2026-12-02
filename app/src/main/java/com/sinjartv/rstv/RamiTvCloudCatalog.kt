@@ -20,6 +20,15 @@ internal data class RamiTvCloudPlayback(
     val serverTimeMs: Long
 )
 
+internal data class RamiTvAdminChannel(
+    val channel: String,
+    val enabled: Boolean,
+    val videoCount: Int,
+    val logoUrl: String? = null,
+    val logoSizeDp: Int = 96,
+    val logoPosition: String = "top_right"
+)
+
 /**
  * Read-only client for the shared RAMI TV Worker.
  * Channel metadata is fetched on app start and periodically at a low rate.
@@ -29,29 +38,62 @@ internal object RamiTvCloudCatalog {
     private const val WORKER_BASE = "https://ramitv.taimd359.workers.dev"
     private const val MAX_RESPONSE_CHARS = 1_000_000
 
-    fun loadChannels(): List<RSTVChannel> {
-        val root = requestJson("$WORKER_BASE/api/channels")
-        require(root.optBoolean("success")) { "RAMI TV catalog request failed" }
-        val channels = root.optJSONObject("channels") ?: JSONObject()
+    private fun isStableVcdnUri(uri: URI): Boolean {
+        val host = uri.host?.lowercase().orEmpty()
+        val stablePath = Regex(
+            "^/vcdn/play/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+            RegexOption.IGNORE_CASE
+        ).matches(uri.path.orEmpty())
+        return host == "ramitv.taimd359.workers.dev" && stablePath &&
+            uri.rawQuery == null && uri.rawFragment == null && uri.port == -1
+    }
 
-        return channels.keys().asSequence()
-            .mapNotNull { id ->
-                val item = channels.optJSONObject(id) ?: return@mapNotNull null
-                if (item.optInt("videoCount", 0) <= 0) return@mapNotNull null
-                val numericId = id.toIntOrNull() ?: return@mapNotNull null
-                RSTVChannel(
-                    name = "RAMİ TV $numericId",
-                    tvgId = "rami-cloud-$numericId",
-                    group = "RAMİ TV",
-                    logoUrl = null,
-                    streamUrl = "$WORKER_BASE/api/channel/$numericId",
-                    sourceIds = setOf("rami-cloud-tv"),
-                    sourceNames = setOf("RAMİ TV"),
-                    sourceProviders = setOf("RAMİ TV")
-                )
+    private fun isSupportedMediaUri(uri: URI): Boolean {
+        val host = uri.host?.lowercase().orEmpty()
+        val archiveUrl = host == "archive.org" || host.endsWith(".archive.org")
+        return uri.scheme.equals("https", true) && uri.userInfo == null &&
+            (archiveUrl || isStableVcdnUri(uri))
+    }
+
+    fun loadChannels(context: android.content.Context? = null): List<RSTVChannel> {
+        val root = runCatching { requestJson("$WORKER_BASE/api/channels") }.getOrElse { networkError ->
+            val cachedJson = context?.getSharedPreferences("rami_tv_cloud_catalog", android.content.Context.MODE_PRIVATE)
+                ?.getString("channels_json", null)
+                ?: throw networkError
+            JSONObject(cachedJson)
+        }
+        require(root.optBoolean("success")) { "RAMI TV catalog request failed" }
+        if (context != null) {
+            context.getSharedPreferences("rami_tv_cloud_catalog", android.content.Context.MODE_PRIVATE)
+                .edit().putString("channels_json", root.toString()).apply()
+        }
+        val channelArray = root.optJSONArray("channels")
+        val channelObject = root.optJSONObject("channels")
+        val entries = if (channelArray != null) {
+            (0 until channelArray.length()).mapNotNull { index ->
+                channelArray.optJSONObject(index)?.let { it.optString("channel") to it }
             }
-            .sortedBy { it.tvgId?.removePrefix("rami-cloud-")?.toIntOrNull() ?: Int.MAX_VALUE }
-            .toList()
+        } else {
+            channelObject?.keys()?.asSequence()?.mapNotNull { id ->
+                channelObject.optJSONObject(id)?.let { id to it }
+            }?.toList().orEmpty()
+        }
+        return entries.mapNotNull { (id, item) ->
+            if (item.optInt("videoCount", 0) <= 0) return@mapNotNull null
+            val numericId = id.toIntOrNull() ?: return@mapNotNull null
+            RSTVChannel(
+                name = item.optString("name", "RAMİ TV $numericId"),
+                tvgId = "rami-cloud-$numericId",
+                group = "RAMİ TV",
+                logoUrl = item.optString("logoUrl").takeIf { it.startsWith("https://") },
+                streamUrl = "$WORKER_BASE/api/channel/$numericId",
+                logoSizeDp = item.optInt("logoSizeDp", 96).coerceIn(48, 180),
+                logoPosition = if (item.optString("logoPosition") == "top_left") "top_left" else "top_right",
+                sourceIds = setOf("rami-cloud-tv"),
+                sourceNames = setOf("RAMİ TV"),
+                sourceProviders = setOf("RAMİ TV")
+            )
+        }.sortedBy { it.tvgId?.removePrefix("rami-cloud-")?.toIntOrNull() ?: Int.MAX_VALUE }
     }
 
     fun loadPlayback(channelId: String): RamiTvCloudPlayback {
@@ -73,10 +115,7 @@ internal object RamiTvCloudCatalog {
                 val type = item.optString("type", "mp4").lowercase()
                 val uri = runCatching { URI(mediaUrl) }.getOrNull()
                     ?: throw IllegalArgumentException("Invalid RAMI TV media URL")
-                val host = uri.host?.lowercase().orEmpty()
-                require(uri.scheme.equals("https", true) &&
-                    (host == "archive.org" || host.endsWith(".archive.org")) &&
-                    uri.userInfo == null) { "Unsupported RAMI TV media host" }
+                require(isSupportedMediaUri(uri)) { "Unsupported RAMI TV media host" }
                 require(duration.isFinite() && duration > 0.0) { "Invalid RAMI TV video duration" }
                 require(type == "mp4" || type == "hls") { "Unsupported RAMI TV media type" }
                 add(RamiTvCloudVideo(mediaUrl, duration, type, item.optString("title")))
@@ -108,6 +147,62 @@ internal object RamiTvCloudCatalog {
         )
     }
 
+
+    fun saveLogoSettings(adminToken: String, channelId: String, logoUrl: String?, sizeDp: Int, position: String): String {
+        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(channelId.matches(Regex("(?:[1-9]|1\\d|20)"))) { "رقم القناة يجب أن يكون من 1 إلى 20" }
+        require(logoUrl == null || (logoUrl.startsWith("https://") && logoUrl.length <= 2048)) { "أدخل رابط صورة HTTPS عاماً" }
+        require(sizeDp in 48..180) { "حجم الشعار يجب أن يكون بين 48 و180" }
+        require(position == "top_left" || position == "top_right") { "موضع الشعار غير صالح" }
+        val result = requestAdminJson(
+            "$WORKER_BASE/admin/channel/$channelId", adminToken, "PATCH",
+            JSONObject().put("logoUrl", logoUrl).put("logoSizeDp", sizeDp).put("logoPosition", position)
+        )
+        require(result.optBoolean("success")) { "تعذر حفظ إعدادات الشعار" }
+        return "تم حفظ إعدادات شعار RAMİ TV $channelId"
+    }
+
+    fun uploadChannelLogo(adminToken: String, channelId: String, mime: String, base64: String): String {
+        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(channelId.matches(Regex("(?:[1-9]|1\\d|20)"))) { "رقم القناة يجب أن يكون من 1 إلى 20" }
+        val payload = JSONObject().put("action", "uploadLogo").put("mime", mime).put("base64", base64)
+        val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", adminToken, "POST", payload)
+        require(result.optBoolean("success")) { result.optString("error", "تعذر رفع الشعار") }
+        return "تم رفع شعار RAMİ TV $channelId إلى التخزين المشترك"
+    }
+
+    fun loadAdminChannels(adminToken: String): List<RamiTvAdminChannel> {
+        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        val root = requestAdminJson("$WORKER_BASE/admin/catalog", adminToken, "GET")
+        require(root.optBoolean("success")) { "تعذر تحميل حالة القنوات" }
+        val array = root.optJSONArray("channels") ?: return emptyList()
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                add(RamiTvAdminChannel(
+                    channel = item.optString("channel"),
+                    enabled = item.optBoolean("enabled", false),
+                    videoCount = item.optInt("videoCount", 0),
+                    logoUrl = item.optString("logoUrl").takeIf { it.startsWith("https://") },
+                    logoSizeDp = item.optInt("logoSizeDp", 96).coerceIn(48, 180),
+                    logoPosition = if (item.optString("logoPosition") == "top_left") "top_left" else "top_right"
+                ))
+            }
+        }
+    }
+
+    fun setChannelEnabled(adminToken: String, channelId: String, enabled: Boolean): String {
+        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(channelId.matches(Regex("(?:[1-9]|1\\d|20)"))) { "رقم القناة يجب أن يكون من 1 إلى 20" }
+        val result = requestAdminJson(
+            "$WORKER_BASE/admin/channel/$channelId", adminToken, "POST",
+            JSONObject().put("action", "setEnabled").put("enabled", enabled)
+        )
+        require(result.optBoolean("success")) { result.optString("error", "تعذر تحديث القناة") }
+        return if (enabled) "تم تفعيل القناة $channelId وظهورها للمشاهدين"
+        else "تم إخفاء القناة $channelId دون حذف فيديوهاتها"
+    }
+
     fun appendVideo(
         adminToken: String,
         channelId: String,
@@ -115,23 +210,24 @@ internal object RamiTvCloudCatalog {
         durationSeconds: Double
     ): String {
         require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
-        require(channelId.matches(Regex("\\d{1,6}"))) { "رقم القناة غير صالح" }
+        require(channelId.matches(Regex("(?:[1-9]|1\\d|20)"))) { "رقم القناة يجب أن يكون من 1 إلى 20" }
         val uri = runCatching { URI(mediaUrl) }.getOrNull()
             ?: throw IllegalArgumentException("رابط الفيديو غير صالح")
-        val host = uri.host?.lowercase().orEmpty()
-        require(uri.scheme.equals("https", true) &&
-            (host == "archive.org" || host.endsWith(".archive.org")) &&
-            uri.userInfo == null) { "استخدم رابط HTTPS مباشر من Archive.org" }
+        val stableVcdnUrl = isStableVcdnUri(uri)
+        require(isSupportedMediaUri(uri)) {
+            "استخدم رابط MP4 أو M3U8 من Archive.org أو رابط VCDN الثابت المعتمد"
+        }
         require(durationSeconds.isFinite() && durationSeconds > 0.0) {
             "مدة الفيديو غير صالحة"
         }
 
+        val mediaType = if (stableVcdnUrl || uri.path.orEmpty().lowercase().endsWith(".m3u8")) "hls" else "mp4"
         val payload = JSONObject().apply {
             put("action", "append")
             put("video", JSONObject().apply {
                 put("url", mediaUrl)
                 put("duration", durationSeconds)
-                put("type", if (uri.path.orEmpty().lowercase().endsWith(".m3u8")) "hls" else "mp4")
+                put("type", mediaType)
             })
         }
         val connection = (URL("$WORKER_BASE/admin/channel/$channelId").openConnection() as HttpURLConnection).apply {
@@ -156,7 +252,48 @@ internal object RamiTvCloudCatalog {
                 throw IllegalStateException(result?.optString("error")?.takeIf { it.isNotBlank() }
                     ?: "Worker HTTP $status")
             }
-            return "تمت إضافة الفيديو إلى RAMİ TV $channelId"
+            return if (result.optBoolean("alreadyExists")) {
+                "هذا الفيديو موجود مسبقاً في RAMİ TV $channelId؛ لم تتم إضافة نسخة مكررة"
+            } else {
+                "تمت إضافة الفيديو إلى RAMİ TV $channelId"
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun requestAdminJson(
+        address: String,
+        adminToken: String,
+        method: String,
+        payload: JSONObject? = null
+    ): JSONObject {
+        val connection = (URL(address).openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            useCaches = false
+            setRequestProperty("Authorization", "Bearer $adminToken")
+            setRequestProperty("Accept", "application/json")
+            if (payload != null) {
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            }
+        }
+        try {
+            if (payload != null) {
+                connection.outputStream.use { it.write(payload.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            require(body.length <= 16_384) { "Worker response is too large" }
+            val result = runCatching { JSONObject(body) }.getOrNull()
+            if (status !in 200..299 || result?.optBoolean("success") != true) {
+                throw IllegalStateException(result?.optString("error")?.takeIf { it.isNotBlank() }
+                    ?: "Worker HTTP $status")
+            }
+            return result
         } finally {
             connection.disconnect()
         }
