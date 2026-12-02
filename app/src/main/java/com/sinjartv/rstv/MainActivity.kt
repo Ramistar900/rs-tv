@@ -3086,6 +3086,7 @@ private fun LocalRamiAdminContent(
     val cloudLogoLibrary = remember { mutableStateListOf<RamiTvCloudLogo>() }
     var selectedLibraryLogoId by remember { mutableStateOf<String?>(null) }
     var replaceLibraryLogoId by remember { mutableStateOf<String?>(null) }
+    var showReplaceLogoConfirm by remember { mutableStateOf(false) }
     val cloudLogoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -3127,6 +3128,24 @@ private fun LocalRamiAdminContent(
         } else {
             replaceLibraryLogoId = null
         }
+    }
+
+    if (showReplaceLogoConfirm) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showReplaceLogoConfirm = false },
+            title = { Text("تأكيد استبدال الشعار") },
+            text = { Text("سيتم استبدال الصورة الحالية لهذا الشعار، وسيتغير مظهر كل القنوات التي تستخدم رابطه الثابت. هل تريد المتابعة؟") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showReplaceLogoConfirm = false
+                    replaceLibraryLogoId = selectedLibraryLogoId
+                    cloudLogoPicker.launch(arrayOf("image/*"))
+                }) { Text("نعم، استبدل الصورة") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReplaceLogoConfirm = false }) { Text("إلغاء") }
+            }
+        )
     }
 
     Column(
@@ -3276,10 +3295,7 @@ private fun LocalRamiAdminContent(
                             ) { Text("رفع شعار جديد") }
                             Button(
                                 enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && selectedLibraryLogoId != null,
-                                onClick = {
-                                    replaceLibraryLogoId = selectedLibraryLogoId
-                                    cloudLogoPicker.launch(arrayOf("image/*"))
-                                }
+                                onClick = { showReplaceLogoConfirm = true }
                             ) { Text("استبدال الصورة المختارة") }
                         }
                         Button(
