@@ -623,7 +623,7 @@ async function vcdnVideoLookup(env, videoId) {
 async function handleRequest(request, env) {
   const url = new URL(request.url);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders() });
-  const logoMatch = url.pathname.match(/^\\/logo\\/([1-9]|1\\d|20)$/);
+  const logoMatch = url.pathname.match(/^\/logo\/([1-9]|1\d|20)$/);
   if (logoMatch && request.method === "GET") {
     try {
       const response = await fetch(GIST_API, { headers: { "Accept": "application/vnd.github+json", "User-Agent": "RAMI-TV-Worker" } });
