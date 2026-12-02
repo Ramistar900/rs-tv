@@ -7,6 +7,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.BitmapFactory
+import android.util.Base64
 import android.content.ComponentName
 import android.content.res.Configuration
 import android.net.Uri
@@ -1834,6 +1835,7 @@ private fun LocalRamiLiveChannelsContent(
 }
 
 @Composable
+// Channel logo loading state is scoped inside LiveContent so the fullscreen player can render it.
 private fun LiveContent(
     channels: List<RSTVChannel>,
     localRamiChannels: List<LocalRamiChannelConfig>,
@@ -1857,6 +1859,35 @@ private fun LiveContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var channelLogoBitmap by remember(selectedChannel?.logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(selectedChannel?.logoUrl) {
+        val address = selectedChannel?.logoUrl
+        channelLogoBitmap = if (address.isNullOrBlank() || !address.startsWith("https://")) null else {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val connection = java.net.URL(address).openConnection().apply {
+                        connectTimeout = 8000
+                        readTimeout = 10000
+                        useCaches = true
+                    }
+                    val bytes = connection.getInputStream().use { input ->
+                        val output = ByteArrayOutputStream()
+                        val buffer = ByteArray(8192)
+                        var total = 0
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            require(total <= 350 * 1024) { "Channel logo exceeds size limit" }
+                            output.write(buffer, 0, count)
+                        }
+                        output.toByteArray()
+                    }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }.getOrNull()
+            }
+        }
+    }
     var showChannelTable by remember { mutableStateOf(false) }
     val fullscreenFocusRequester = remember { FocusRequester() }
     var orderedGroups by remember { mutableStateOf(emptyList<Pair<String, List<RSTVChannel>>>()) }
@@ -1920,6 +1951,17 @@ private fun LiveContent(
                     view.keepScreenOn = true
                 }
             )
+            if (channelLogoBitmap != null && selectedChannel.logoUrl != null) {
+                Image(
+                    bitmap = channelLogoBitmap!!.asImageBitmap(),
+                    contentDescription = "شعار القناة",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .align(if (selectedChannel.logoPosition == "top_left") Alignment.TopStart else Alignment.TopEnd)
+                        .padding(24.dp)
+                        .size(selectedChannel.logoSizeDp.coerceIn(48, 180).dp)
+                )
+            }
             if (selectedChannel.tvgId?.startsWith("rami-local-") == true) {
                 val localId = selectedChannel.tvgId?.substringAfterLast("-")?.toIntOrNull()
                 localRamiChannels.firstOrNull { it.id == localId }?.let { localConfig ->
@@ -3043,8 +3085,12 @@ private fun LocalRamiAdminContent(
     var cloudChannelNumber by remember { mutableStateOf("1") }
     var cloudMediaUrl by remember { mutableStateOf("") }
     var cloudDuration by remember { mutableStateOf("") }
+    var cloudLogoUrl by remember { mutableStateOf("") }
+    var cloudLogoSize by remember { mutableIntStateOf(96) }
+    var cloudLogoPosition by remember { mutableStateOf("top_right") }
     var cloudAdminStatus by remember { mutableStateOf("أدخل رمز Worker لإضافة فيديو مشترك.") }
     var cloudAdminBusy by remember { mutableStateOf(false) }
+    val cloudAdminChannels = remember { mutableStateListOf<RamiTvAdminChannel>() }
     val channels = remember(context) {
         mutableStateListOf<LocalRamiChannelConfig>().apply { addAll(LocalRamiChannelStore.loadAll(context)) }
     }
@@ -3068,6 +3114,32 @@ private fun LocalRamiAdminContent(
                 )
             }
             update(selected.copy(logoUri = uri.toString()))
+        }
+    }
+
+    val cloudLogoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            cloudAdminBusy = true
+            scope.launch {
+                runCatching {
+                    withContext(Dispatchers.IO) {
+                        val source = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                            ?: throw IllegalStateException("تعذر قراءة الصورة")
+                        val scale = minOf(1f, 512f / maxOf(source.width, source.height).toFloat())
+                        val bitmap = if (scale < 1f) android.graphics.Bitmap.createScaledBitmap(source, (source.width * scale).toInt(), (source.height * scale).toInt(), true) else source
+                        val bytes = ByteArrayOutputStream().use { out ->
+                            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
+                            out.toByteArray()
+                        }
+                        require(bytes.size <= 350 * 1024) { "حجم الشعار بعد الضغط أكبر من 350KB" }
+                        RamiTvCloudCatalog.uploadChannelLogo(cloudAdminToken, cloudChannelNumber, "image/jpeg", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                    }
+                }.onSuccess { cloudLogoUrl = "https://ramitv.taimd359.workers.dev/logo/$cloudChannelNumber"; cloudAdminStatus = it; onCloudCatalogChanged() }
+                    .onFailure { cloudAdminStatus = it.message ?: "تعذر رفع الشعار" }
+                cloudAdminBusy = false
+            }
         }
     }
 
@@ -3109,7 +3181,7 @@ private fun LocalRamiAdminContent(
                     ) {
                         Text("نشر فيديو مشترك لجميع المستخدمين", color = Silver, fontWeight = FontWeight.Bold)
                         Text(
-                            "هذا القسم يضيف رابط MP4 أو HLS إلى tv.json المركزي؛ لا تضع رمز Worker في أي مكان عام.",
+                            "يقبل MP4 وM3U8 (HLS) من Archive.org، وكذلك رابط VCDN الثابت. تتم الإضافة إلى الكتالوج المركزي دون حذف الفيديوهات السابقة.",
                             color = MutedText,
                             fontSize = 10.sp
                         )
@@ -3143,15 +3215,15 @@ private fun LocalRamiAdminContent(
                         OutlinedTextField(
                             value = cloudMediaUrl,
                             onValueChange = { cloudMediaUrl = it.take(2048) },
-                            label = { Text("رابط MP4 أو M3U8 من Archive.org") },
-                            placeholder = { Text("https://archive.org/download/...") },
+                            label = { Text("رابط الفيديو: MP4 أو M3U8 أو VCDN") },
+                            placeholder = { Text("Archive.org أو ramitv.taimd359.workers.dev/vcdn/play/...") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Button(
                             enabled = !cloudAdminBusy &&
                                 cloudAdminToken.length >= 32 &&
-                                cloudChannelNumber.toIntOrNull()?.let { it > 0 } == true &&
+                                cloudChannelNumber.toIntOrNull()?.let { it in 1..20 } == true &&
                                 cloudDuration.toDoubleOrNull()?.let { it > 0.0 } == true &&
                                 cloudMediaUrl.startsWith("https://"),
                             onClick = {
@@ -3186,7 +3258,107 @@ private fun LocalRamiAdminContent(
                                 contentColor = ScreenBlack
                             )
                         ) { Text(if (cloudAdminBusy) "جارٍ النشر..." else "إضافة الفيديو إلى القناة المشتركة") }
+                        Text("شعار القناة المحددة", color = Silver, fontWeight = FontWeight.Bold)
+                        OutlinedTextField(
+                            value = cloudLogoUrl,
+                            onValueChange = { cloudLogoUrl = it.take(2048) },
+                            label = { Text("رابط صورة HTTPS عام (اختياري)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull()?.let { it in 1..20 } == true,
+                                onClick = { cloudLogoPicker.launch(arrayOf("image/*")) }) { Text("رفع صورة من الجهاز") }
+                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull() in 1..20,
+                                onClick = {
+                                    cloudAdminBusy = true
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO) {
+                                            RamiTvCloudCatalog.saveLogoSettings(cloudAdminToken, cloudChannelNumber,
+                                                cloudLogoUrl.takeIf { it.isNotBlank() }, cloudLogoSize, cloudLogoPosition)
+                                        } }.onSuccess { cloudAdminStatus = it; onCloudCatalogChanged() }
+                                            .onFailure { cloudAdminStatus = it.message ?: "تعذر حفظ الشعار" }
+                                        cloudAdminBusy = false
+                                    }
+                                }) { Text("حفظ الرابط والإعدادات") }
+                        }
+                        Text("حجم الشعار: $cloudLogoSize dp", color = MutedText, fontSize = 11.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(enabled = cloudLogoSize > 48, onClick = { cloudLogoSize = (cloudLogoSize - 8).coerceAtLeast(48) }) { Text("تصغير −") }
+                            Button(enabled = cloudLogoSize < 180, onClick = { cloudLogoSize = (cloudLogoSize + 8).coerceAtMost(180) }) { Text("تكبير +") }
+                            Button(onClick = { cloudLogoPosition = "top_right" }, colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "top_right") AccentRed else PanelRaised)) { Text("أعلى اليمين") }
+                            Button(onClick = { cloudLogoPosition = "top_left" }, colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "top_left") AccentRed else PanelRaised)) { Text("أعلى اليسار") }
+                        }
                         Text(cloudAdminStatus, color = MutedText, fontSize = 11.sp)
+                        Text(
+                            "القناة لا تظهر لأي مشاهد إلا بعد تفعيلها من هنا، حتى لو كان رابط البث يعمل.",
+                            color = MutedText,
+                            fontSize = 10.sp
+                        )
+                        Button(
+                            enabled = !cloudAdminBusy && cloudAdminToken.length >= 32,
+                            onClick = {
+                                cloudAdminBusy = true
+                                scope.launch {
+                                    runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
+                                        }
+                                    }.onSuccess { loaded ->
+                                        cloudAdminChannels.clear()
+                                        cloudAdminChannels.addAll(loaded)
+                                        cloudAdminStatus = "تم تحميل حالة ${loaded.size} قناة."
+                                    }.onFailure { error ->
+                                        cloudAdminStatus = error.message ?: "تعذر تحميل القنوات"
+                                    }
+                                    cloudAdminBusy = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("تحميل القنوات وحالة التفعيل") }
+                        cloudAdminChannels.forEach { channel ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("RAMİ TV ${channel.channel}", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "${channel.videoCount} فيديو • ${if (channel.enabled) "ظاهرة للمشاهدين" else "مخفية"}",
+                                        color = MutedText,
+                                        fontSize = 10.sp
+                                    )
+                                }
+                                Button(
+                                    enabled = !cloudAdminBusy,
+                                    onClick = {
+                                        cloudAdminBusy = true
+                                        scope.launch {
+                                            runCatching {
+                                                withContext(Dispatchers.IO) {
+                                                    RamiTvCloudCatalog.setChannelEnabled(
+                                                        cloudAdminToken, channel.channel, !channel.enabled
+                                                    )
+                                                }
+                                            }.onSuccess { message ->
+                                                val index = cloudAdminChannels.indexOfFirst { it.channel == channel.channel }
+                                                if (index >= 0) cloudAdminChannels[index] = channel.copy(enabled = !channel.enabled)
+                                                cloudAdminStatus = message
+                                                onCloudCatalogChanged()
+                                            }.onFailure { error ->
+                                                cloudAdminStatus = error.message ?: "تعذر تغيير حالة القناة"
+                                            }
+                                            cloudAdminBusy = false
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (channel.enabled) AccentRed else PanelRaised,
+                                        contentColor = SoftWhite
+                                    )
+                                ) { Text(if (channel.enabled) "إخفاء" else "تفعيل") }
+                            }
+                        }
                     }
                 }
             }
