@@ -1,11 +1,14 @@
 name: Deploy RAMI TV production Worker
 
 on:
-  push:
-    paths:
-      - "worker/ramitv-worker-candidate.js"
-      - ".github/workflows/deploy-rami-tv-production.yml"
+  # Production deployment is manual only. Never deploy on a code push.
   workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "I explicitly approve deploying the RAMI TV Worker to production"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,7 +19,7 @@ concurrency:
 
 jobs:
   deploy-production:
-    if: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rami-tv-logo-library' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_production == true && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rami-tv-logo-library') }}
     runs-on: ubuntu-latest
     env:
       ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
