@@ -20,6 +20,12 @@ internal data class RamiTvCloudPlayback(
     val serverTimeMs: Long
 )
 
+internal data class RamiTvCloudLogo(
+    val id: String,
+    val name: String,
+    val logoUrl: String
+)
+
 internal data class RamiTvAdminChannel(
     val channel: String,
     val enabled: Boolean,
@@ -170,6 +176,41 @@ internal object RamiTvCloudCatalog {
         val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", adminToken, "POST", payload)
         require(result.optBoolean("success")) { result.optString("error", "تعذر رفع الشعار") }
         return "تم رفع شعار RAMİ TV $channelId إلى التخزين المشترك"
+    }
+
+    fun loadLogoLibrary(adminToken: String): List<RamiTvCloudLogo> {
+        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        val root = requestAdminJson("$WORKER_BASE/admin/logos", adminToken, "GET")
+        require(root.optBoolean("success")) { "تعذر تحميل مكتبة الشعارات" }
+        val array = root.optJSONArray("logos") ?: return emptyList()
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val id = item.optString("id")
+                val url = item.optString("logoUrl")
+                if (id.matches(Regex("[0-9a-fA-F-]{36}")) && url.startsWith("https://")) {
+                    add(RamiTvCloudLogo(id, item.optString("name", "شعار"), url))
+                }
+            }
+        }
+    }
+
+    fun uploadLogoLibrary(adminToken: String, name: String, mime: String, base64: String): String {
+        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(name.trim().isNotEmpty()) { "اكتب اسم الشعار" }
+        val payload = JSONObject().put("name", name.trim().take(80)).put("mime", mime).put("base64", base64)
+        val result = requestAdminJson("$WORKER_BASE/admin/logos", adminToken, "POST", payload)
+        require(result.optBoolean("success")) { result.optString("error", "تعذر رفع الشعار إلى المكتبة") }
+        return result.optString("logoUrl").also { require(it.startsWith("https://")) { "رابط الشعار المستلم غير صالح" } }
+    }
+
+    fun replaceLogoLibrary(adminToken: String, logoId: String, mime: String, base64: String): String {
+        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(logoId.matches(Regex("[0-9a-fA-F-]{36}"))) { "الشعار المختار غير صالح" }
+        val payload = JSONObject().put("mime", mime).put("base64", base64)
+        val result = requestAdminJson("$WORKER_BASE/admin/logos/$logoId", adminToken, "PUT", payload)
+        require(result.optBoolean("success")) { result.optString("error", "تعذر استبدال الشعار") }
+        return result.optString("logoUrl").also { require(it.startsWith("https://")) { "رابط الشعار المستلم غير صالح" } }
     }
 
     fun loadAdminChannels(adminToken: String): List<RamiTvAdminChannel> {
