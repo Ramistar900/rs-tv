@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - prepare/rami-tv-production-worker-20261201
+      - fix/rami-admin-pin-session-20261202
     paths:
       - "worker/**"
       - ".github/workflows/rami-tv-worker-tests.yml"
