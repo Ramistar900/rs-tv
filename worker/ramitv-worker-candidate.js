@@ -261,7 +261,7 @@ async function adminRoute(request, env, url, parts) {
 
   // Independent shared logo library: UUID URLs are reusable across channels.
   if (parts.length === 2 && parts[1] === "logos" && method === "GET") {
-    const response = await fetch(GIST_API, { headers: { "Accept": "application/vnd.github+json", "User-Agent": "RAMI-TV-Worker" } });
+    const response = await fetch(GIST_API, { headers: { "Authorization": "Bearer " + env.GITHUB_TOKEN, "Accept": "application/vnd.github+json", "User-Agent": "RAMI-TV-Worker" } });
     if (!response.ok) return json({ success: false, error: "تعذر تحميل مكتبة الشعارات" }, 502);
     const gist = await response.json();
     const logos = Object.entries(gist.files || {}).filter(([name, file]) =>
@@ -302,7 +302,7 @@ async function adminRoute(request, env, url, parts) {
         !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
       return json({ success: false, error: "صورة الشعار غير صالحة أو أكبر من الحد المسموح (350KB)" }, 400);
     }
-    const response = await fetch(GIST_API, { headers: { "Accept": "application/vnd.github+json", "User-Agent": "RAMI-TV-Worker" } });
+    const response = await fetch(GIST_API, { headers: { "Authorization": "Bearer " + env.GITHUB_TOKEN, "Accept": "application/vnd.github+json", "User-Agent": "RAMI-TV-Worker" } });
     if (!response.ok) return json({ success: false, error: "تعذر قراءة الشعار المطلوب استبداله" }, 502);
     const gist = await response.json();
     const fileName = "logo-library-" + libraryLogoId + ".json";
@@ -682,7 +682,7 @@ async function handleRequest(request, env) {
   const logoMatch = url.pathname.match(/^\/logo\/([1-9]\d{0,5}|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i);
   if (logoMatch && request.method === "GET") {
     try {
-      const response = await fetch(GIST_API, { headers: { "Accept": "application/vnd.github+json", "User-Agent": "RAMI-TV-Worker" } });
+      const response = await fetch(GIST_API, { headers: { "Authorization": "Bearer " + env.GITHUB_TOKEN, "Accept": "application/vnd.github+json", "User-Agent": "RAMI-TV-Worker" } });
       if (!response.ok) return json({ success: false, error: "Logo storage unavailable" }, 502);
       const gist = await response.json();
       const isLibraryLogo = logoMatch[1].includes("-");
