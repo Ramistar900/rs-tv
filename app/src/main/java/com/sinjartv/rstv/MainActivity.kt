@@ -3078,6 +3078,7 @@ private fun LocalRamiAdminContent(
     var cloudMediaUrl by remember { mutableStateOf("") }
     var cloudDuration by remember { mutableStateOf("") }
     var cloudLogoUrl by remember { mutableStateOf("") }
+    var cloudLogoName by remember { mutableStateOf("") }
     var cloudLogoSize by remember { mutableIntStateOf(96) }
     var cloudLogoPosition by remember { mutableStateOf("top_right") }
     var cloudAdminStatus by remember { mutableStateOf("أدخل رمز Worker لإضافة فيديو مشترك.") }
@@ -3110,7 +3111,7 @@ private fun LocalRamiAdminContent(
                             RamiTvCloudCatalog.replaceLogoLibrary(cloudAdminToken, replacingId, "image/jpeg", encoded)
                         } else {
                             RamiTvCloudCatalog.uploadLogoLibrary(
-                                cloudAdminToken, "شعار ${System.currentTimeMillis()}", "image/jpeg", encoded
+                                cloudAdminToken, cloudLogoName.ifBlank { "شعار ${System.currentTimeMillis()}" }, "image/jpeg", encoded
                             )
                         }
                         logoUrl to RamiTvCloudCatalog.loadLogoLibrary(cloudAdminToken)
@@ -3288,6 +3289,13 @@ private fun LocalRamiAdminContent(
                         ) { Text(if (cloudAdminBusy) "جارٍ النشر..." else "إضافة الفيديو إلى القناة المشتركة") }
                         Text("مكتبة الشعارات المشتركة", color = Silver, fontWeight = FontWeight.Bold)
                         Text("ارفع شعاراً مرة واحدة لتحصل على رابط ثابت. اختيار الشعار وربطه بقناة لا يغيّر القنوات الأخرى.", color = MutedText, fontSize = 10.sp)
+                        OutlinedTextField(
+                            value = cloudLogoName,
+                            onValueChange = { cloudLogoName = it.take(80) },
+                            label = { Text("اسم الشعار (اختياري)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 enabled = !cloudAdminBusy && cloudAdminToken.length >= 32,
