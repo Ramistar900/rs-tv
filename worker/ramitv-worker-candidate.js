@@ -14,7 +14,7 @@ const MAX_LOGO_BASE64_CHARS = 480 * 1024;
 const MAX_BODY_BYTES = 512 * 1024;
 const MAX_VIDEOS_PER_CHANNEL = 500;
 const CHANNEL_MIN = 1;
-const CHANNEL_MAX = 20;
+const CHANNEL_MAX = 999999;
 const CACHE_TTL_SECONDS = 60;
 
 function json(data, status = 200, extraHeaders = {}) {
@@ -37,7 +37,7 @@ function corsHeaders() {
   };
 }
 function channelId(value) {
-  if (!/^(?:[1-9]|1\d|20)$/.test(String(value))) return null;
+  if (!/^[1-9]\d{0,5}$/.test(String(value))) return null;
   return String(value);
 }
 function safeVideo(value) {
@@ -77,8 +77,12 @@ function normalizeCatalog(input) {
   out._meta = input._meta && typeof input._meta === "object" && !Array.isArray(input._meta)
     ? { ...input._meta }
     : {};
-  for (let n = CHANNEL_MIN; n <= CHANNEL_MAX; n++) {
-    const id = String(n);
+  // Normalize only channel keys that actually exist; no fixed 20-channel limit.
+  const channelIds = new Set([
+    ...Object.keys(input).filter(key => /^[1-9]\d{0,5}$/.test(key)),
+    ...Object.keys(out._meta).filter(key => /^[1-9]\d{0,5}$/.test(key))
+  ]);
+  for (const id of channelIds) {
     const raw = input[id];
     const list = raw === undefined ? [] :
       (Array.isArray(raw) ? raw : (raw && Array.isArray(raw.videos) ? raw.videos : null));
@@ -97,7 +101,6 @@ function normalizeCatalog(input) {
         (legacyChannelMeta.logoUrl ? String(legacyChannelMeta.logoUrl).slice(0, 2048) : null),
       logoSizeDp: Math.max(48, Math.min(180, Number(meta?.logoSizeDp) || 96)),
       logoPosition: meta?.logoPosition === "top_left" ? "top_left" : "top_right",
-      // Publishing is opt-in: legacy enabled flags must not expose a channel automatically.
       published: meta?.published === true,
       enabled: meta?.published === true
     };
@@ -131,8 +134,8 @@ function channelMeta(catalog, id) {
 function summarize(catalog) {
   const channels = [];
   const invalidChannels = [];
-  for (let n = 1; n <= 20; n++) {
-    const id = String(n);
+  const channelIds = Object.keys(catalog).filter(id => /^[1-9]\d{0,5}$/.test(id)).sort((a, b) => Number(a) - Number(b));
+  for (const id of channelIds) {
     if (!catalog[id]) continue;
     const videos = catalog[id];
     if (!videos.length) continue;
@@ -232,44 +235,38 @@ async function adminRoute(request, env, url, parts) {
   // which can be stripped by clients or intermediaries.
   if (parts.length === 2 && parts[1] === "catalog" && method === "GET") {
     const catalog = await fetchCatalog(env);
-    const channels = [];
-    for (let n = CHANNEL_MIN; n <= CHANNEL_MAX; n++) {
-      const id = String(n), meta = channelMeta(catalog, id);
-      channels.push({
-        channel: id,
-        name: meta.name,
-        logoUrl: meta.logoUrl,
-        logoSizeDp: meta.logoSizeDp,
-        logoPosition: meta.logoPosition,
-        enabled: meta.published === true,
-        videoCount: catalog[id].length,
-        ready: true
+    const channels = Object.keys(catalog)
+      .filter(id => /^[1-9]\d{0,5}$/.test(id))
+      .sort((a, b) => Number(a) - Number(b))
+      .map(id => {
+        const meta = channelMeta(catalog, id);
+        return { channel: id, name: meta.name, logoUrl: meta.logoUrl, logoSizeDp: meta.logoSizeDp,
+          logoPosition: meta.logoPosition, enabled: meta.published === true, videoCount: catalog[id].length, ready: true };
       });
-    }
     return json({ success: true, channelCount: channels.length, channels });
   }
   if (parts.length === 3 && parts[1] === "catalog" && parts[2] === "initialize" && method === "POST") {
     const catalog = await fetchCatalog(env);
     await writeCatalog(env, catalog);
-    return json({
-      success: true,
-      initialized: true,
-      channelCount: CHANNEL_MAX,
-      preservedExistingContent: true,
-      channels: Array.from({ length: CHANNEL_MAX }, (_, index) => {
-        const id = String(index + 1);
+    const channels = Object.keys(catalog).filter(id => /^[1-9]\d{0,5}$/.test(id))
+      .sort((a, b) => Number(a) - Number(b))
+      .map(id => {
         const meta = channelMeta(catalog, id);
         return { channel: id, name: meta.name, enabled: meta.published === true, videoCount: catalog[id].length, ready: true };
-      })
-    });
+      });
+    return json({ success: true, initialized: true, channelCount: channels.length, preservedExistingContent: true, channels });
   }
 
   const body = await readBody(request);
   const catalog = await fetchCatalog(env);
   // POST /admin/channels { channel, name? }
   if (parts.length === 2 && parts[1] === "channels" && method === "POST") {
-    const id = channelId(body.channel);
-    if (!id) return json({ success: false, error: "رقم القناة يجب أن يكون من 1 إلى 20" }, 400);
+    const requested = body.channel === undefined || body.channel === null || body.channel === "" ? null : channelId(body.channel);
+    if (body.channel !== undefined && body.channel !== null && body.channel !== "" && !requested)
+      return json({ success: false, error: "رقم القناة يجب أن يكون بين 1 و999999" }, 400);
+    const existingIds = Object.keys(catalog).filter(key => /^[1-9]\d{0,5}$/.test(key)).map(Number);
+    const id = requested || String(Math.max(0, ...existingIds) + 1);
+    if (Number(id) > CHANNEL_MAX) return json({ success: false, error: "تم بلوغ الحد العملي لأرقام القنوات (999999)" }, 400);
     if (catalog[id]) return json({ success: false, error: "القناة موجودة بالفعل" }, 409);
     catalog[id] = [];
     catalog._meta ||= {};
@@ -278,9 +275,9 @@ async function adminRoute(request, env, url, parts) {
     return json({ success: true, channel: id });
   }
   const id = channelId(parts[2]);
-  if (!id) return json({ success: false, error: "رقم القناة يجب أن يكون من 1 إلى 20" }, 400);
+  if (!id) return json({ success: false, error: "رقم القناة يجب أن يكون بين 1 و999999" }, 400);
   if (method === "DELETE" && parts.length === 3) {
-    return json({ success: false, error: "خانة القناة ثابتة من 1 إلى 20؛ احذف الفيديوهات منفردة مع إبقاء الخانة جاهزة" }, 405);
+    return json({ success: false, error: "لا تحذف القناة حتى لا تفقد روابطها؛ أوقف نشرها بدلاً من ذلك" }, 405);
   }
   if (method === "PATCH" && parts.length === 3) {
     if (!catalog[id]) return json({ success: false, error: "القناة غير موجودة" }, 404);
