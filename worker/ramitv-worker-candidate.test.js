@@ -25,15 +25,39 @@ test("preserves unknown legacy fields and supports channel IDs above 20 without 
   assert.deepEqual(catalog.legacy_note, { keep: true });
 });
 
-test("does not publish a channel merely because it has videos or a legacy enabled flag", () => {
+test("does not publish a channel merely because it has videos when no enable flag is set", () => {
   const catalog = normalizeCatalog({
     "1": sample["1"],
-    "_meta": { "1": { name: "Legacy active-looking channel", enabled: true } }
+    "_meta": { "1": { name: "Unpublished channel" } }
   });
   assert.equal(catalog._meta["1"].published, false);
   assert.equal(summarize(catalog).channels.length, 0);
-  catalog._meta["1"].published = true;
+});
+
+test("migrates an explicitly enabled legacy channel into the shared published catalog", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "2": [],
+    "_meta": {
+      "1": { name: "RAMI TV 1", enabled: true },
+      "2": { name: "Empty channel", enabled: true }
+    }
+  });
+  assert.equal(catalog._meta["1"].published, true);
   assert.equal(summarize(catalog).channels.length, 1);
+  assert.equal(summarize(catalog).channels[0].channel, "1");
+  assert.equal(summarize(catalog).channels[0].videoCount, 2);
+  assert.equal(catalog._meta["2"].published, true);
+  assert.equal(summarize(catalog).channels.some(item => item.channel === "2"), false);
+});
+
+test("an explicit published=false overrides a legacy enabled=true flag", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": { name: "Explicitly hidden", enabled: true, published: false } }
+  });
+  assert.equal(catalog._meta["1"].published, false);
+  assert.equal(summarize(catalog).channels.length, 0);
 });
 
 test("summarizes active shared channels in the existing array response shape", () => {
@@ -48,7 +72,7 @@ test("viewer playback endpoint hides a channel until admin explicitly publishes 
   const originalFetch = globalThis.fetch;
   const hiddenCatalog = {
     "1": sample["1"],
-    "_meta": { "1": { name: "Hidden", enabled: true } }
+    "_meta": { "1": { name: "Hidden", enabled: false } }
   };
   globalThis.fetch = async input => {
     assert.ok(String(input).startsWith("https://gist.githubusercontent.com/"));
