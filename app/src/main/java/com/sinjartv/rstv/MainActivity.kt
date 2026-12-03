@@ -2581,12 +2581,19 @@ private fun ChannelCard(
             }
             IconButton(onClick = onToggleFavorite) {
                 Icon(
-                    Icons.Outlined.Favorite,
+                    if (favorite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
                     contentDescription = if (favorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
                     tint = if (favorite) AccentRed else MutedText
                 )
             }
             TextButton(onClick = onPlay) {
+                Icon(
+                    if (active) Icons.Outlined.Equalizer else Icons.Outlined.PlayArrow,
+                    contentDescription = null,
+                    tint = AccentRed,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(4.dp))
                 Text(if (active) "يعمل" else "تشغيل", color = AccentRed, fontWeight = FontWeight.Bold)
             }
         }
@@ -2680,6 +2687,16 @@ private fun ProgrammeCard(programme: GuideProgramme) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(programme.title, color = SoftWhite, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Icon(
+                    when (programmeState) {
+                        "يعرض الآن" -> Icons.Outlined.PlayCircle
+                        "لاحقاً" -> Icons.Outlined.Schedule
+                        else -> Icons.Outlined.CheckCircle
+                    },
+                    contentDescription = programmeState,
+                    tint = if (programmeState == "يعرض الآن") AccentRed else Silver,
+                    modifier = Modifier.size(16.dp)
+                )
                 Text(programmeState, color = if (programmeState == "يعرض الآن") AccentRed else Silver, fontSize = 10.sp)
             }
             Text("$start  —  $end  •  ${programme.channelId}", color = MutedText, fontSize = 11.sp)
