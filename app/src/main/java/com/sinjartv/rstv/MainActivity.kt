@@ -3192,13 +3192,37 @@ private fun LocalRamiAdminContent(
             scope.launch {
                 runCatching {
                     withContext(Dispatchers.IO) {
-                        val source = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-                            ?: throw IllegalStateException("تعذر قراءة الصورة")
+                        // Read image bounds first so very large gallery photos are never decoded at full resolution.
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        context.contentResolver.openInputStream(uri)?.use {
+                            BitmapFactory.decodeStream(it, null, bounds)
+                        }
+                        require(bounds.outWidth > 0 && bounds.outHeight > 0) { "ملف الصورة غير صالح" }
+                        var sampleSize = 1
+                        while (maxOf(bounds.outWidth / sampleSize, bounds.outHeight / sampleSize) > 1024) {
+                            sampleSize *= 2
+                        }
+                        val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                        val source = context.contentResolver.openInputStream(uri)?.use {
+                            BitmapFactory.decodeStream(it, null, decodeOptions)
+                        } ?: throw IllegalStateException("تعذر قراءة الصورة")
                         val scale = minOf(1f, 512f / maxOf(source.width, source.height).toFloat())
-                        val bitmap = if (scale < 1f) android.graphics.Bitmap.createScaledBitmap(source, (source.width * scale).toInt(), (source.height * scale).toInt(), true) else source
-                        val bytes = ByteArrayOutputStream().use { out ->
-                            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
-                            out.toByteArray()
+                        val bitmap = if (scale < 1f) {
+                            android.graphics.Bitmap.createScaledBitmap(
+                                source,
+                                (source.width * scale).toInt().coerceAtLeast(1),
+                                (source.height * scale).toInt().coerceAtLeast(1),
+                                true
+                            )
+                        } else source
+                        val bytes = try {
+                            ByteArrayOutputStream().use { out ->
+                                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
+                                out.toByteArray()
+                            }
+                        } finally {
+                            if (bitmap !== source) bitmap.recycle()
+                            source.recycle()
                         }
                         require(bytes.size <= 350 * 1024) { "حجم الشعار بعد الضغط أكبر من 350KB" }
                         RamiTvCloudCatalog.uploadChannelLogo(cloudAdminToken, cloudChannelNumber, "image/jpeg", Base64.encodeToString(bytes, Base64.NO_WRAP))
