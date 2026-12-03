@@ -3002,20 +3002,39 @@ private fun LocalRamiScheduleSection(channel: LocalRamiChannelConfig) {
 
 @Composable
 private fun SettingsAction(title: String, description: String, onClick: () -> Unit) {
+    val actionIcon = when {
+        title.contains("تشغيل") -> Icons.Outlined.Tv
+        title.contains("خلفية") -> Icons.Outlined.Home
+        title.contains("قائمة") || title.contains("مصادر") -> Icons.Outlined.CloudDownload
+        title.contains("دليل") -> Icons.Outlined.CalendarToday
+        title.contains("مفضلة") -> Icons.Outlined.Favorite
+        title.contains("فيلم") || title.contains("فيديو") -> Icons.Outlined.VideoLibrary
+        else -> Icons.Outlined.Settings
+    }
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth()
+            .border(1.dp, Silver.copy(alpha = 0.10f), RoundedCornerShape(15.dp))
+            .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = PanelBlack),
-        shape = RoundedCornerShape(13.dp)
+        shape = RoundedCornerShape(15.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, color = SoftWhite, fontWeight = FontWeight.SemiBold)
+            Box(
+                modifier = Modifier.size(42.dp)
+                    .background(PanelRaised, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(actionIcon, contentDescription = null, tint = AccentRed, modifier = Modifier.size(23.dp))
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = SoftWhite, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 Text(description, color = MutedText, fontSize = 10.sp)
             }
-            Text("›", color = AccentRed, fontSize = 24.sp)
+            Icon(Icons.Outlined.Settings, contentDescription = "فتح الإعداد", tint = Silver.copy(alpha = 0.75f), modifier = Modifier.size(19.dp))
         }
     }
 }
