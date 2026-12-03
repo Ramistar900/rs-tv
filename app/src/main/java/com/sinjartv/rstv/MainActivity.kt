@@ -761,12 +761,8 @@ private fun RSTVHome() {
 
     fun showSourceLibrary() {
         RoyalUiSounds.play(context, RoyalUiSound.NAV_OPEN_MENU)
-        showingSourceLibrary = true
-        selectedChannel = null
         searchQuery = ""
-        exoPlayer?.stop()
-        exoPlayer?.clearMediaItems()
-        status = "تعرض الآن مكتبة القنوات المجمّعة، بما فيها قنوات RAMİ TV المحلية."
+        status = "تم تحديث قائمة البث المباشر بالقنوات المحمّلة."
         libraryRevision++
         selectedTab = RSTVTab.LIVE
     }
@@ -2422,10 +2418,12 @@ private fun OnlineSourcesContent(
                 )
                 Button(
                     onClick = onShowLibrary,
-                    enabled = sourceLibraryCount > 0,
+                    enabled = sourceLibraryChannelCount > 0,
                     colors = ButtonDefaults.buttonColors(containerColor = AccentRed)
                 ) {
-                    Text("عرض مكتبة القنوات المحمّلة ($sourceLibraryChannelCount)")
+                    Icon(Icons.Outlined.Tv, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text("فتح البث المباشر ($sourceLibraryChannelCount)")
                 }
                 Text(
                     "هذه الصفحة لتنزيل حزم IPTV فقط؛ لا تشغّل الفيديو هنا ولا تستبدل قائمتك المحلية. افتح «البث المباشر» لمشاهدة القنوات. تُزال روابط البث المتطابقة عند دمج المصادر. وجود رابط HTTPS في فهرس عام لا يثبت وحده ترخيص القناة أو استمرار عملها.",
