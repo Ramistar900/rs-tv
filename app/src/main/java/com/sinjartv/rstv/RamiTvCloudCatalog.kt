@@ -46,13 +46,14 @@ internal object RamiTvCloudCatalog {
             RegexOption.IGNORE_CASE
         ).matches(uri.path.orEmpty())
         return host == "ramitv.taimd359.workers.dev" && stablePath &&
-            uri.rawQuery == null && uri.rawFragment == null && uri.port == -1
+            uri.rawQuery == null && uri.rawFragment == null && (uri.port == -1 || uri.port == 443)
     }
 
     private fun isSupportedMediaUri(uri: URI): Boolean {
         val host = uri.host?.lowercase().orEmpty()
         val archiveUrl = host == "archive.org" || host.endsWith(".archive.org")
         return uri.scheme.equals("https", true) && uri.userInfo == null &&
+            (uri.port == -1 || uri.port == 443) &&
             (archiveUrl || isStableVcdnUri(uri))
     }
 
