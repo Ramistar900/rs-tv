@@ -105,13 +105,12 @@ jobs:
       - name: Confirm the protected admin catalog endpoint rejects unauthenticated requests
         run: |
           set -euo pipefail
-          code="$(curl --silent --show-error --output /tmp/rami-login-check.json --write-out '%{http_code}' \
-            --request POST 'https://ramitv.taimd359.workers.dev/admin/login' \
-            --header 'Content-Type: application/json' --data '{}')"
+          code="$(curl --silent --show-error --output /tmp/rami-admin-check.json --write-out '%{http_code}' \
+            --request GET 'https://ramitv.taimd359.workers.dev/admin/catalog')"
           if [ "$code" = "503" ]; then
-            echo "Admin login secrets or rate-limit binding are not configured. Do not proceed with admin use."
-            cat /tmp/rami-login-check.json
+            echo "The protected admin catalog endpoint returned an unexpected service error."
+            cat /tmp/rami-admin-check.json
             exit 1
           fi
-          test "$code" = "401" || { echo "Unexpected admin login preflight status: $code"; cat /tmp/rami-login-check.json; exit 1; }
-          echo "Admin login endpoint is configured and rejects an empty PIN as expected."
+          test "$code" = "401" || { echo "Unexpected admin login preflight status: $code"; cat /tmp/rami-admin-check.json; exit 1; }
+          echo "The protected admin catalog endpoint correctly rejects unauthenticated requests."
