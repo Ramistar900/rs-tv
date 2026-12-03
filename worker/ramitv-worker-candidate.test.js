@@ -582,3 +582,53 @@ test("creates sequential RAMI channel IDs beyond 20 and keeps them in the shared
     globalThis.fetch = originalFetch;
   }
 });
+
+test("channel metadata updates preserve unknown legacy fields", async () => {
+  const originalFetch = globalThis.fetch;
+  let gist = {
+    "1": sample["1"],
+    "_meta": {
+      "1": {
+        name: "RAMI TV 1",
+        enabled: true,
+        published: true,
+        customLegacySetting: { keep: true }
+      }
+    }
+  };
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), {
+        status: 200,
+        headers: { "content-type": "application/json" }
+      });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected fetch: " + address);
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/admin/channel/1", {
+      method: "PATCH",
+      headers: {
+        authorization: "Bearer unit-test-admin-token",
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ logoSizeDp: 120, logoPosition: "top_left" })
+    }), {
+      ADMIN_TOKEN: "unit-test-admin-token",
+      GITHUB_TOKEN: "unit-test-github-token"
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(gist._meta["1"].customLegacySetting, { keep: true });
+    assert.equal(gist._meta["1"].logoSizeDp, 120);
+    assert.equal(gist._meta["1"].logoPosition, "top_left");
+    assert.equal(gist._meta["1"].published, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
