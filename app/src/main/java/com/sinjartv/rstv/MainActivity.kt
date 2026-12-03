@@ -1032,11 +1032,10 @@ private fun RSTVHome() {
                         addRemotePlaylistPackageToLibrary(playlistPackage)
                     },
                     onShowSourceLibrary = ::showSourceLibrary,
-                    channels = when {
-                        selectedTab == RSTVTab.FAVORITES -> favoriteChannels
-                        selectedTab == RSTVTab.RAMI -> visibleSourceLibraryChannels
-                        selectedTab == RSTVTab.LIVE && showingSourceLibrary -> visibleSourceLibraryChannels
-                        else -> visibleChannels
+                    channels = when (selectedTab) {
+                        RSTVTab.FAVORITES -> favoriteChannels
+                        else -> (visibleChannels + visibleSourceLibraryChannels)
+                            .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                     },
                     recentChannels = recentChannels,
                     programmes = programmes.toList(),
@@ -1153,11 +1152,10 @@ private fun RSTVHome() {
                         addRemotePlaylistPackageToLibrary(playlistPackage)
                     },
                             onShowSourceLibrary = ::showSourceLibrary,
-                            channels = when {
-                                selectedTab == RSTVTab.FAVORITES -> favoriteChannels
-                                selectedTab == RSTVTab.RAMI -> visibleSourceLibraryChannels
-                                selectedTab == RSTVTab.LIVE && showingSourceLibrary -> visibleSourceLibraryChannels
-                                else -> visibleChannels
+                            channels = when (selectedTab) {
+                                RSTVTab.FAVORITES -> favoriteChannels
+                                else -> (visibleChannels + visibleSourceLibraryChannels)
+                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                             },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
@@ -1239,11 +1237,10 @@ private fun RSTVHome() {
                         addRemotePlaylistPackageToLibrary(playlistPackage)
                     },
                             onShowSourceLibrary = ::showSourceLibrary,
-                            channels = when {
-                                selectedTab == RSTVTab.FAVORITES -> favoriteChannels
-                                selectedTab == RSTVTab.RAMI -> visibleSourceLibraryChannels
-                                selectedTab == RSTVTab.LIVE && showingSourceLibrary -> visibleSourceLibraryChannels
-                                else -> visibleChannels
+                            channels = when (selectedTab) {
+                                RSTVTab.FAVORITES -> favoriteChannels
+                                else -> (visibleChannels + visibleSourceLibraryChannels)
+                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                             },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
@@ -2001,16 +1998,11 @@ private fun LiveContent(
                 BrandMark()
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        if (showingSourceLibrary) "مكتبة مصادر IPTV المجمّعة" else "البث المباشر",
+                        "البث المباشر",
                         color = SoftWhite,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    if (showingSourceLibrary) {
-                        TextButton(onClick = onShowUserPlaylist) {
-                            Text("العودة إلى قائمتي المحلية", color = AccentRed)
-                        }
-                    }
                 }
                 TextButton(onClick = {
                     RoyalUiSounds.play(context, RoyalUiSound.NAV_OPEN_MENU)
