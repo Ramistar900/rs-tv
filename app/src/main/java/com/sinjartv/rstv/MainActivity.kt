@@ -3151,7 +3151,7 @@ private fun LocalRamiAdminContent(
                 Text("تحكم موحد بالقنوات والفيديوهات والشعار", color = MutedText, fontSize = 11.sp)
             }
             IconButton(onClick = onClose) {
-                Icon(Icons.Outlined.Home, contentDescription = "إغلاق لوحة الإدارة", tint = AccentRed)
+                Icon(Icons.Outlined.Close, contentDescription = "إغلاق لوحة الإدارة", tint = AccentRed)
             }
         }
         LazyColumn(
@@ -3268,7 +3268,7 @@ private fun LocalRamiAdminContent(
                                     cloudAdminBusy = false
                                 }
                             }, modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Outlined.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Outlined.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("حفظ إعدادات القسم")
                             }
@@ -3325,7 +3325,7 @@ private fun LocalRamiAdminContent(
                             )
                         ) { Text(if (cloudAdminBusy) "جارٍ النشر..." else "إضافة الفيديو إلى القناة المشتركة") }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = Silver, modifier = Modifier.size(22.dp))
+                            Icon(Icons.Outlined.Image, contentDescription = null, tint = Silver, modifier = Modifier.size(22.dp))
                             Text("الشعار ومكان ظهوره", color = Silver, fontWeight = FontWeight.Bold)
                         }
                         OutlinedTextField(
@@ -3341,7 +3341,7 @@ private fun LocalRamiAdminContent(
                             onClick = { cloudLogoPicker.launch(arrayOf("image/*")) },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Outlined.VideoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("اختيار شعار من الجهاز")
                         }
