@@ -1,0 +1,7 @@
+name = "ramitv"
+main = "worker/ramitv-worker-candidate.js"
+compatibility_date = "2026-12-03"
+workers_dev = true
+
+[observability]
+enabled = true
