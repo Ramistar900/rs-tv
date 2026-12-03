@@ -104,8 +104,12 @@ function normalizeCatalog(input) {
       // Preserve the existing production catalog's explicit legacy enabled flag.
       // An explicit published=false always wins; otherwise enabled=true is the
       // backward-compatible signal that the old admin UI had activated the channel.
-      published: meta?.published === undefined ? meta?.enabled === true : meta.published === true,
-      enabled: meta?.published === undefined ? meta?.enabled === true : meta.published === true
+      published: meta?.published === undefined
+        ? (meta?.enabled ?? legacyChannelMeta.enabled) === true
+        : meta.published === true,
+      enabled: meta?.published === undefined
+        ? (meta?.enabled ?? legacyChannelMeta.enabled) === true
+        : meta.published === true
     };
   }
   return out;
