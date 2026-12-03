@@ -3303,6 +3303,12 @@ private fun LocalRamiAdminContent(
                                         createdId to RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
                                     } }.onSuccess { (createdId, loadedChannels) ->
                                         cloudChannelNumber = createdId
+                                        // Never carry the previous channel's logo or media URL into a new slot.
+                                        cloudLogoUrl = ""
+                                        cloudLogoSize = 96
+                                        cloudLogoPosition = "top_right"
+                                        cloudMediaUrl = ""
+                                        cloudDuration = "21600"
                                         cloudAdminStatus = "تم إنشاء RAMİ TV $createdId. أضف الفيديو ثم فعّل القناة."
                                         cloudAdminChannels.clear()
                                         cloudAdminChannels.addAll(loadedChannels)
