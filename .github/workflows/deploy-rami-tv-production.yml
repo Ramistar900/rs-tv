@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   deploy-production:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_production == true && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rami-tv-logo-library' || github.ref == 'refs/heads/fix/rami-admin-pin-session-20261202') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_production == true && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout explicitly approved revision
@@ -85,7 +85,7 @@ jobs:
             'https://ramitv.taimd359.workers.dev/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92')"
           test "$code" = "302" || { echo "Expected HTTP 302; received $code."; exit 1; }
 
-      - name: Confirm admin login is configured without exposing credentials
+      - name: Confirm the protected admin catalog endpoint rejects unauthenticated requests
         run: |
           set -euo pipefail
           code="$(curl --silent --show-error --output /tmp/rami-login-check.json --write-out '%{http_code}' \
