@@ -3087,7 +3087,7 @@ private fun LocalRamiAdminContent(
     var cloudChannelNumber by remember { mutableStateOf("1") }
     var cloudChannelName by remember { mutableStateOf("") }
     var cloudMediaUrl by remember { mutableStateOf("") }
-    var cloudDuration by remember { mutableStateOf("") }
+    var cloudDuration by remember { mutableStateOf("21600") }
     var cloudLogoUrl by remember { mutableStateOf("") }
     var cloudLogoSize by remember { mutableIntStateOf(96) }
     var cloudLogoPosition by remember { mutableStateOf("top_right") }
@@ -3176,6 +3176,7 @@ private fun LocalRamiAdminContent(
                                 onValueChange = { cloudDuration = it.filter { ch -> ch.isDigit() || ch == '.' }.take(10) },
                                 label = { Text("مدة الفيديو بالثواني") },
                                 placeholder = { Text("21600 = 6 ساعات") },
+                                supportingText = { Text("المدة الافتراضية 6 ساعات، ويمكن تغييرها من الاختصارات أدناه", fontSize = 9.sp) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier.weight(1f)
@@ -3231,10 +3232,19 @@ private fun LocalRamiAdminContent(
                                         } else {
                                             "تم الإبقاء على اسم القناة دون تغيير"
                                         }
-                                        RamiTvCloudCatalog.saveLogoSettings(
-                                            cloudAdminToken, cloudChannelNumber,
-                                            cloudLogoUrl.takeIf { it.isNotBlank() }, cloudLogoSize, cloudLogoPosition
-                                        )
+                                        if (cloudLogoUrl.isNotBlank()) {
+                                            RamiTvCloudCatalog.saveLogoSettings(
+                                                cloudAdminToken, cloudChannelNumber,
+                                                cloudLogoUrl.trim(), cloudLogoSize, cloudLogoPosition
+                                            )
+                                        } else {
+                                            // An empty optional logo field means "keep the current logo", not delete it.
+                                            RamiTvCloudCatalog.saveLogoSettings(
+                                                cloudAdminToken, cloudChannelNumber,
+                                                cloudAdminChannels.firstOrNull { it.channel == cloudChannelNumber }?.logoUrl,
+                                                cloudLogoSize, cloudLogoPosition
+                                            )
+                                        }
                                         val loaded = RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
                                         nameMessage to loaded
                                     } }.onSuccess { (message, loadedChannels) ->
@@ -3259,12 +3269,17 @@ private fun LocalRamiAdminContent(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
+                        Text(
+                            "لإضافة الفيديو: أدخل رمز الإدارة والرابط، ثم اختر مدة التشغيل. المدة المضبوطة حالياً: ${cloudDuration.ifBlank { "غير محددة" }} ثانية.",
+                            color = MutedText,
+                            fontSize = 10.sp
+                        )
                         Button(
                             enabled = !cloudAdminBusy &&
                                 cloudAdminToken.length >= 32 &&
                                 cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true &&
-                                cloudDuration.toDoubleOrNull()?.let { it > 0.0 } == true &&
-                                cloudMediaUrl.startsWith("https://"),
+                                cloudDuration.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true &&
+                                cloudMediaUrl.trim().startsWith("https://"),
                             onClick = {
                                 val channelId = cloudChannelNumber.trim()
                                 val duration = cloudDuration.toDoubleOrNull() ?: 0.0
@@ -3283,7 +3298,7 @@ private fun LocalRamiAdminContent(
                                     }.onSuccess { message ->
                                         cloudAdminStatus = message
                                         cloudMediaUrl = ""
-                                        cloudDuration = ""
+                                        cloudDuration = "21600"
                                         onCloudCatalogChanged()
                                     }.onFailure { error ->
                                         cloudAdminStatus = error.message ?: "تعذر نشر الفيديو"
@@ -3325,7 +3340,7 @@ private fun LocalRamiAdminContent(
                                 onClick = { cloudLogoSize = (cloudLogoSize + 8).coerceAtMost(180) },
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Icon(Icons.Outlined.VideoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("تكبير الشعار")
                             }
