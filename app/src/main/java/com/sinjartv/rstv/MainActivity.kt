@@ -1039,7 +1039,7 @@ private fun RSTVHome() {
                     remotePlaylistStatus = remotePlaylistStatus,
                     sourceLibraryStatus = sourceLibraryStatus,
                     sourceLibraryCount = sourceLibraryCount,
-                    sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size,
+                    sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size,
                     onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
@@ -1159,7 +1159,7 @@ private fun RSTVHome() {
                             remotePlaylistStatus = remotePlaylistStatus,
                             sourceLibraryStatus = sourceLibraryStatus,
                             sourceLibraryCount = sourceLibraryCount,
-                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size,
+                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size,
                             onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
@@ -1244,7 +1244,7 @@ private fun RSTVHome() {
                             remotePlaylistStatus = remotePlaylistStatus,
                             sourceLibraryStatus = sourceLibraryStatus,
                             sourceLibraryCount = sourceLibraryCount,
-                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size,
+                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size,
                             onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
