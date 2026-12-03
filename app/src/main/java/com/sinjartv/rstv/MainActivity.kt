@@ -3172,7 +3172,7 @@ private fun LocalRamiAdminContent(
             uri.userInfo == null && (uri.port == -1 || uri.port == 443) &&
             (archiveUrl || stableVcdnUrl)
     } == true
-    val validCloudChannelNumber = cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true
+    val validCloudChannelNumber = cloudChannelNumber.matches(Regex("[1-9][0-9]{0,5}"))
     val validCloudDuration = cloudDuration.toDoubleOrNull()?.let { it.isFinite() && it in 1.0..604800.0 } == true
     val canAppendVideo = !cloudAdminBusy && cloudAdminToken.length >= 32 &&
         validCloudChannelNumber && validCloudDuration && supportedMediaUrl
@@ -3317,7 +3317,7 @@ private fun LocalRamiAdminContent(
                                 }
                             }, modifier = Modifier.weight(1f)) { Text("إنشاء قناة جديدة") }
                             Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 &&
-                                cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true, onClick = {
+                                validCloudChannelNumber, onClick = {
                                 cloudAdminBusy = true
                                 scope.launch {
                                     runCatching { withContext(Dispatchers.IO) {
@@ -3410,7 +3410,7 @@ private fun LocalRamiAdminContent(
                         )
                         Button(
                             enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 &&
-                                cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true,
+                                validCloudChannelNumber,
                             onClick = { cloudLogoPicker.launch(arrayOf("image/*")) },
                             modifier = Modifier.fillMaxWidth()
                         ) {
