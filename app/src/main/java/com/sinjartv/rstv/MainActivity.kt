@@ -3174,11 +3174,27 @@ private fun LocalRamiAdminContent(
                             OutlinedTextField(
                                 value = cloudDuration,
                                 onValueChange = { cloudDuration = it.filter { ch -> ch.isDigit() || ch == '.' }.take(10) },
-                                label = { Text("المدة بالثواني") },
+                                label = { Text("مدة الفيديو بالثواني") },
+                                placeholder = { Text("21600 = 6 ساعات") },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier.weight(1f)
                             )
+                        }
+                        Text("اختيار سريع لمدة الفيديو", color = MutedText, fontSize = 10.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("30د" to "1800", "1س" to "3600", "3س" to "10800").forEach { (label, seconds) ->
+                                TextButton(onClick = { cloudDuration = seconds }, modifier = Modifier.weight(1f)) {
+                                    Text(label, color = Silver)
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("6س" to "21600", "12س" to "43200", "24س" to "86400").forEach { (label, seconds) ->
+                                TextButton(onClick = { cloudDuration = seconds }, modifier = Modifier.weight(1f)) {
+                                    Text(label, color = Silver)
+                                }
+                            }
                         }
                         OutlinedTextField(
                             value = cloudChannelName,
@@ -3204,22 +3220,25 @@ private fun LocalRamiAdminContent(
                                 }
                             }, modifier = Modifier.weight(1f)) { Text("إنشاء قناة جديدة") }
                             Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 &&
-                                cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true &&
-                                cloudChannelName.isNotBlank(), onClick = {
+                                cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true, onClick = {
                                 cloudAdminBusy = true
                                 scope.launch {
                                     runCatching { withContext(Dispatchers.IO) {
-                                        val nameMessage = RamiTvCloudCatalog.saveChannelName(
-                                            cloudAdminToken, cloudChannelNumber, cloudChannelName
-                                        )
-                                        val logoMessage = RamiTvCloudCatalog.saveLogoSettings(
+                                        val nameMessage = if (cloudChannelName.isNotBlank()) {
+                                            RamiTvCloudCatalog.saveChannelName(
+                                                cloudAdminToken, cloudChannelNumber, cloudChannelName
+                                            )
+                                        } else {
+                                            "تم الإبقاء على اسم القناة دون تغيير"
+                                        }
+                                        RamiTvCloudCatalog.saveLogoSettings(
                                             cloudAdminToken, cloudChannelNumber,
                                             cloudLogoUrl.takeIf { it.isNotBlank() }, cloudLogoSize, cloudLogoPosition
                                         )
                                         val loaded = RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
-                                        Triple(nameMessage, logoMessage, loaded)
-                                    } }.onSuccess { (nameMessage, logoMessage, loadedChannels) ->
-                                        cloudAdminStatus = "$nameMessage — تم حفظ إعدادات الشعار."
+                                        nameMessage to loaded
+                                    } }.onSuccess { (message, loadedChannels) ->
+                                        cloudAdminStatus = "$message — تم حفظ إعدادات الشعار والمكان والحجم."
                                         cloudAdminChannels.clear()
                                         cloudAdminChannels.addAll(loadedChannels)
                                         onCloudCatalogChanged()
@@ -3229,7 +3248,7 @@ private fun LocalRamiAdminContent(
                             }, modifier = Modifier.weight(1f)) {
                                 Icon(Icons.Outlined.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("حفظ إعدادات القناة")
+                                Text("حفظ إعدادات القسم")
                             }
                         }
                         OutlinedTextField(
