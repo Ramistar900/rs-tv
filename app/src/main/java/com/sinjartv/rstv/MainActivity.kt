@@ -3004,10 +3004,13 @@ private fun LocalRamiScheduleSection(channel: LocalRamiChannelConfig) {
 private fun SettingsAction(title: String, description: String, onClick: () -> Unit) {
     val actionIcon = when {
         title.contains("تشغيل") -> Icons.Outlined.Tv
-        title.contains("خلفية") -> Icons.Outlined.Home
+        title.contains("خلفية") || title.contains("الموجات") || title.contains("المدينة") ||
+            title.contains("الجبال") || title.contains("الطبيعة") -> Icons.Outlined.Image
         title.contains("قائمة") || title.contains("مصادر") -> Icons.Outlined.CloudDownload
         title.contains("دليل") -> Icons.Outlined.CalendarToday
         title.contains("مفضلة") -> Icons.Outlined.Favorite
+        title.contains("سجل") -> Icons.Outlined.History
+        title.contains("حذف") || title.contains("مسح") -> Icons.Outlined.Delete
         title.contains("فيلم") || title.contains("فيديو") -> Icons.Outlined.VideoLibrary
         else -> Icons.Outlined.Settings
     }
@@ -3034,7 +3037,7 @@ private fun SettingsAction(title: String, description: String, onClick: () -> Un
                 Text(title, color = SoftWhite, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 Text(description, color = MutedText, fontSize = 10.sp)
             }
-            Icon(Icons.Outlined.Settings, contentDescription = "فتح الإعداد", tint = Silver.copy(alpha = 0.75f), modifier = Modifier.size(19.dp))
+            Icon(Icons.Outlined.ChevronRight, contentDescription = "فتح الإعداد", tint = Silver.copy(alpha = 0.75f), modifier = Modifier.size(19.dp))
         }
     }
 }
