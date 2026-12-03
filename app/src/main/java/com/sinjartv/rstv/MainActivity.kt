@@ -1953,7 +1953,7 @@ private fun LiveContent(
                     contentDescription = "شعار القناة",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .align(if (selectedChannel.logoPosition == "top_left") Alignment.TopStart else Alignment.TopEnd)
+                        .align(if (selectedChannel.logoPosition == "top_left") Alignment.TopLeft else Alignment.TopRight)
                         .padding(24.dp)
                         .size(selectedChannel.logoSizeDp.coerceIn(48, 180).dp)
                 )
@@ -3157,6 +3157,30 @@ private fun LocalRamiAdminContent(
     var cloudAdminStatus by remember { mutableStateOf("أدخل رمز Worker لإضافة فيديو مشترك.") }
     var cloudAdminBusy by remember { mutableStateOf(false) }
     val cloudAdminChannels = remember { mutableStateListOf<RamiTvAdminChannel>() }
+    val parsedMediaUri = remember(cloudMediaUrl) {
+        runCatching { java.net.URI(cloudMediaUrl.trim()) }.getOrNull()
+    }
+    val mediaHost = parsedMediaUri?.host?.lowercase().orEmpty()
+    val supportedMediaUrl = parsedMediaUri?.let { uri ->
+        val archiveUrl = mediaHost == "archive.org" || mediaHost.endsWith(".archive.org")
+        val stableVcdnUrl = mediaHost == "ramitv.taimd359.workers.dev" &&
+            Regex("^/vcdn/play/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", RegexOption.IGNORE_CASE)
+                .matches(uri.path.orEmpty()) &&
+            uri.rawQuery == null && uri.rawFragment == null && uri.port == -1
+        uri.scheme.equals("https", ignoreCase = true) && (archiveUrl || stableVcdnUrl)
+    } == true
+    val validCloudChannelNumber = cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true
+    val validCloudDuration = cloudDuration.toDoubleOrNull()?.let { it.isFinite() && it in 1.0..604800.0 } == true
+    val canAppendVideo = !cloudAdminBusy && cloudAdminToken.length >= 32 &&
+        validCloudChannelNumber && validCloudDuration && supportedMediaUrl
+    val addVideoDisabledReason = when {
+        cloudAdminBusy -> "جارٍ تنفيذ طلب آخر؛ انتظر حتى ينتهي."
+        cloudAdminToken.length < 32 -> "أدخل رمز إدارة Worker الصحيح (32 حرفاً على الأقل) لتفعيل زر الإضافة."
+        !validCloudChannelNumber -> "أدخل رقم قناة صحيحاً بين 1 و999999."
+        !validCloudDuration -> "حدد مدة من ثانية واحدة حتى 7 أيام."
+        !supportedMediaUrl -> "أدخل رابط HTTPS من Archive.org أو رابط VCDN الثابت المعتمد."
+        else -> "البيانات مكتملة؛ زر إضافة الفيديو جاهز."
+    }
     val cloudLogoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -3330,11 +3354,7 @@ private fun LocalRamiAdminContent(
                             fontSize = 10.sp
                         )
                         Button(
-                            enabled = !cloudAdminBusy &&
-                                cloudAdminToken.length >= 32 &&
-                                cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true &&
-                                cloudDuration.toDoubleOrNull()?.let { it.isFinite() && it > 0.0 } == true &&
-                                cloudMediaUrl.trim().startsWith("https://"),
+                            enabled = canAppendVideo,
                             onClick = {
                                 val channelId = cloudChannelNumber.trim()
                                 val duration = cloudDuration.toDoubleOrNull() ?: 0.0
@@ -3367,6 +3387,7 @@ private fun LocalRamiAdminContent(
                                 contentColor = ScreenBlack
                             )
                         ) { Text(if (cloudAdminBusy) "جارٍ النشر..." else "إضافة الفيديو إلى القناة المشتركة") }
+                        Text(addVideoDisabledReason, color = if (canAppendVideo) Silver else MutedText, fontSize = 10.sp)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Outlined.Image, contentDescription = null, tint = Silver, modifier = Modifier.size(22.dp))
                             Text("الشعار ومكان ظهوره", color = Silver, fontWeight = FontWeight.Bold)
