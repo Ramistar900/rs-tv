@@ -101,8 +101,11 @@ function normalizeCatalog(input) {
         (legacyChannelMeta.logoUrl ? String(legacyChannelMeta.logoUrl).slice(0, 2048) : null),
       logoSizeDp: Math.max(48, Math.min(180, Number(meta?.logoSizeDp) || 96)),
       logoPosition: meta?.logoPosition === "top_left" ? "top_left" : "top_right",
-      published: meta?.published === true,
-      enabled: meta?.published === true
+      // Preserve the existing production catalog's explicit legacy enabled flag.
+      // An explicit published=false always wins; otherwise enabled=true is the
+      // backward-compatible signal that the old admin UI had activated the channel.
+      published: meta?.published === undefined ? meta?.enabled === true : meta.published === true,
+      enabled: meta?.published === undefined ? meta?.enabled === true : meta.published === true
     };
   }
   return out;
