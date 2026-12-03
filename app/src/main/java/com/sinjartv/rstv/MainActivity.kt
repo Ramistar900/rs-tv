@@ -1423,11 +1423,6 @@ private fun ScreenBody(
             modifier = modifier
         )
         RSTVTab.SOURCES -> OnlineSourcesContent(
-            onAddRamiPackage = {
-                context.getSharedPreferences("rami_tv_live_package", Context.MODE_PRIVATE)
-                    .edit().putBoolean("added", true).apply()
-                onShowSourceLibrary()
-            },
             status = remotePlaylistStatus,
             sourceLibraryStatus = sourceLibraryStatus,
             sourceLibraryCount = sourceLibraryCount,
@@ -2370,7 +2365,6 @@ private fun FullscreenChannelSelectorDialog(
 
 @Composable
 private fun OnlineSourcesContent(
-    onAddRamiPackage: () -> Unit,
     status: String,
     sourceLibraryStatus: String,
     sourceLibraryCount: Int,
@@ -2397,20 +2391,15 @@ private fun OnlineSourcesContent(
             ))
     }
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("باقات ومصادر IPTV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Icon(Icons.Outlined.CloudDownload, contentDescription = null, tint = AccentRed, modifier = Modifier.size(25.dp))
+            Text("باقات ومصادر IPTV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        }
         Text(
             "كل القنوات تُكتشف عبر قوائم IPTV بصيغة M3U. اختر القارة أو الدولة؛ سوريا ولبنان والعراق وبقية الدول العربية مفصولة كلٌّ على حدة.",
             color = MutedText,
             fontSize = 11.sp
         )
-        Button(
-            onClick = onAddRamiPackage,
-            colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("إضافة باقة قنوات RAMİ TV إلى قسم البث المباشر", fontWeight = FontWeight.Bold)
-        }
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = PanelRaised),
@@ -2638,13 +2627,20 @@ private fun GuideContent(
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("دليل البرامج", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = AccentRed, modifier = Modifier.size(23.dp))
+                    Text("دليل البرامج", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                }
                 Text("XMLTV • الآن وما سيأتي لاحقاً", color = MutedText, fontSize = 11.sp)
             }
             Button(
                 onClick = onImportGuide,
                 colors = ButtonDefaults.buttonColors(containerColor = AccentRed)
-            ) { Text("استيراد XMLTV") }
+            ) {
+                Icon(Icons.Outlined.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("استيراد XMLTV")
+            }
         }
         if (programmes.isEmpty()) {
             EmptyState("لا يوجد دليل برامج بعد", "استورد ملف XMLTV من مزودك. اربط البرامج بالقنوات باستخدام tvg-id.")
@@ -3727,7 +3723,10 @@ private fun MoviesLibraryContent(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("الأفلام والمسلسلات", color = SoftWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = AccentRed, modifier = Modifier.size(25.dp))
+            Text("الأفلام والمسلسلات", color = SoftWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        }
         Text(
             "قسم مستقل لبيانات الأفلام والمسلسلات: العناوين، الملخصات، التصنيفات، الملصقات، وسنوات الإصدار.",
             color = MutedText,
@@ -3748,6 +3747,8 @@ private fun MoviesLibraryContent(modifier: Modifier = Modifier) {
                 TextButton(onClick = {
                     uriHandler.openUri("https://www.themoviedb.org/")
                 }) {
+                    Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(5.dp))
                     Text("زيارة TMDB", color = AccentRed)
                 }
             }
