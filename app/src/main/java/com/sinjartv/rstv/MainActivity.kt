@@ -2467,6 +2467,8 @@ private fun OnlineSourcesContent(
                                 colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
+                                Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Text("تنزيل الباقة الموحّدة إلى المكتبة")
                             }
                         }
@@ -2488,7 +2490,15 @@ private fun ChannelLibraryContent(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(title, color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(
+                if (title.contains("مفضلة")) Icons.Outlined.Favorite else Icons.Outlined.VideoLibrary,
+                contentDescription = null,
+                tint = AccentRed,
+                modifier = Modifier.size(23.dp)
+            )
+            Text(title, color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        }
         Text(subtitle, color = MutedText, fontSize = 12.sp)
         if (channels.isEmpty()) {
             EmptyState("القائمة فارغة", "أضف قنوات إلى المفضلة من صفحة البث المباشر.")
@@ -2604,7 +2614,10 @@ private fun CompactChannelCard(channel: RSTVChannel, onClick: () -> Unit) {
                 Text(channel.name, color = SoftWhite, fontWeight = FontWeight.SemiBold)
                 Text(channel.group ?: "قناة", color = MutedText, fontSize = 10.sp)
             }
-            Text("متابعة", color = AccentRed, fontSize = 11.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = AccentRed, modifier = Modifier.size(17.dp))
+                Text("متابعة", color = AccentRed, fontSize = 11.sp)
+            }
         }
     }
 }
@@ -2829,7 +2842,10 @@ private fun LocalRamiScheduleSection(channel: LocalRamiChannelConfig) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("برامج القناة", color = Silver, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = AccentRed, modifier = Modifier.size(18.dp))
+                        Text("برامج القناة", color = Silver, fontWeight = FontWeight.Bold)
+                    }
                     Text("جدولة أسبوعية؛ نهاية البرنامج تُحدَّد تلقائياً بنهاية الفيديو.", color = MutedText, fontSize = 10.sp)
                 }
                 Button(
@@ -2843,7 +2859,11 @@ private fun LocalRamiScheduleSection(channel: LocalRamiChannelConfig) {
                         showEditor = true
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack)
-                ) { Text("+ إضافة برنامج") }
+                ) {
+                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("إضافة برنامج")
+                }
             }
             if (channel.videoUris.isEmpty()) {
                 Text("أضف فيديوهات إلى مكتبة هذه القناة أولاً.", color = MutedText, fontSize = 11.sp)
@@ -2866,13 +2886,25 @@ private fun LocalRamiScheduleSection(channel: LocalRamiChannelConfig) {
                             Text(dayNames + if (entry.enabled) " • مفعّل" else " • متوقف مؤقتاً",
                                 color = MutedText, fontSize = 10.sp)
                         }
-                        TextButton(onClick = { editEntry(entry) }) { Text("تعديل", color = Silver) }
+                        TextButton(onClick = { editEntry(entry) }) {
+                            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text("تعديل", color = Silver)
+                        }
                         TextButton(onClick = {
                             persist(schedules.map { if (it.id == entry.id) it.copy(enabled = !it.enabled) else it })
-                        }) { Text(if (entry.enabled) "إيقاف" else "تفعيل", color = Silver) }
+                        }) {
+                            Icon(if (entry.enabled) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text(if (entry.enabled) "إيقاف" else "تفعيل", color = Silver)
+                        }
                         TextButton(onClick = {
                             persist(schedules.filterNot { it.id == entry.id })
-                        }) { Text("حذف", color = AccentRed) }
+                        }) {
+                            Icon(Icons.Outlined.Delete, contentDescription = null, tint = AccentRed, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text("حذف", color = AccentRed)
+                        }
                     }
                 }
             }
