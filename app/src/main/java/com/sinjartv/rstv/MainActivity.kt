@@ -3167,8 +3167,10 @@ private fun LocalRamiAdminContent(
         val stableVcdnUrl = mediaHost == "ramitv.taimd359.workers.dev" &&
             Regex("^/vcdn/play/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", RegexOption.IGNORE_CASE)
                 .matches(uri.path.orEmpty()) &&
-            uri.rawQuery == null && uri.rawFragment == null && uri.port == -1
-        uri.scheme.equals("https", ignoreCase = true) && (archiveUrl || stableVcdnUrl)
+            uri.rawQuery == null && uri.rawFragment == null && (uri.port == -1 || uri.port == 443)
+        uri.scheme.equals("https", ignoreCase = true) &&
+            uri.userInfo == null && (uri.port == -1 || uri.port == 443) &&
+            (archiveUrl || stableVcdnUrl)
     } == true
     val validCloudChannelNumber = cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true
     val validCloudDuration = cloudDuration.toDoubleOrNull()?.let { it.isFinite() && it in 1.0..604800.0 } == true
