@@ -155,9 +155,13 @@ internal object RamiTvCloudCatalog {
         require(logoUrl == null || (logoUrl.startsWith("https://") && logoUrl.length <= 2048)) { "أدخل رابط صورة HTTPS عاماً" }
         require(sizeDp in 48..180) { "حجم الشعار يجب أن يكون بين 48 و180" }
         require(position == "top_left" || position == "top_right") { "موضع الشعار غير صالح" }
+        val payload = JSONObject()
+            .put("logoSizeDp", sizeDp)
+            .put("logoPosition", position)
+        // Omit logoUrl when no new URL is supplied so existing channel artwork is preserved.
+        if (logoUrl != null) payload.put("logoUrl", logoUrl)
         val result = requestAdminJson(
-            "$WORKER_BASE/admin/channel/$channelId", adminToken, "PATCH",
-            JSONObject().put("logoUrl", logoUrl).put("logoSizeDp", sizeDp).put("logoPosition", position)
+            "$WORKER_BASE/admin/channel/$channelId", adminToken, "PATCH", payload
         )
         require(result.optBoolean("success")) { "تعذر حفظ إعدادات الشعار" }
         return "تم حفظ إعدادات شعار RAMİ TV $channelId"
