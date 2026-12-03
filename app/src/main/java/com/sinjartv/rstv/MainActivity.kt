@@ -3232,19 +3232,11 @@ private fun LocalRamiAdminContent(
                                         } else {
                                             "تم الإبقاء على اسم القناة دون تغيير"
                                         }
-                                        if (cloudLogoUrl.isNotBlank()) {
-                                            RamiTvCloudCatalog.saveLogoSettings(
-                                                cloudAdminToken, cloudChannelNumber,
-                                                cloudLogoUrl.trim(), cloudLogoSize, cloudLogoPosition
-                                            )
-                                        } else {
-                                            // An empty optional logo field means "keep the current logo", not delete it.
-                                            RamiTvCloudCatalog.saveLogoSettings(
-                                                cloudAdminToken, cloudChannelNumber,
-                                                cloudAdminChannels.firstOrNull { it.channel == cloudChannelNumber }?.logoUrl,
-                                                cloudLogoSize, cloudLogoPosition
-                                            )
-                                        }
+                                        RamiTvCloudCatalog.saveLogoSettings(
+                                            cloudAdminToken, cloudChannelNumber,
+                                            cloudLogoUrl.trim().takeIf { it.isNotBlank() },
+                                            cloudLogoSize, cloudLogoPosition
+                                        )
                                         val loaded = RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
                                         nameMessage to loaded
                                     } }.onSuccess { (message, loadedChannels) ->
