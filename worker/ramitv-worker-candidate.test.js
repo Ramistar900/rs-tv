@@ -51,6 +51,19 @@ test("migrates an explicitly enabled legacy channel into the shared published ca
   assert.equal(summarize(catalog).channels.some(item => item.channel === "2"), false);
 });
 
+test("migrates enabled flags stored inside legacy channel objects", () => {
+  const catalog = normalizeCatalog({
+    "1": {
+      name: "Legacy object channel",
+      enabled: true,
+      videos: sample["1"]
+    }
+  });
+  assert.equal(catalog._meta["1"].name, "Legacy object channel");
+  assert.equal(catalog._meta["1"].published, true);
+  assert.equal(summarize(catalog).channels.length, 1);
+});
+
 test("an explicit published=false overrides a legacy enabled=true flag", () => {
   const catalog = normalizeCatalog({
     "1": sample["1"],
