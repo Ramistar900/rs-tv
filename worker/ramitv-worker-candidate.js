@@ -287,6 +287,8 @@ async function adminRoute(request, env, url, parts) {
     catalog._meta ||= {};
     const old = channelMeta(catalog, id);
     catalog._meta[id] = {
+      // Preserve metadata written by older admin tools or future app versions.
+      ...old,
       name: body.name === undefined ? old.name : String(body.name).trim().slice(0, 80),
       logoUrl: body.logoUrl === undefined ? old.logoUrl : (body.logoUrl ? String(body.logoUrl).slice(0, 2048) : null),
       logoSizeDp: body.logoSizeDp === undefined ? old.logoSizeDp : Math.max(48, Math.min(180, Number(body.logoSizeDp) || 96)),
