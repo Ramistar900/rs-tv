@@ -77,13 +77,29 @@ jobs:
         run: |
           npx --yes wrangler@4 deploy --config worker/wrangler.toml
 
-      - name: Verify public health and stable playback route
+      - name: Verify public health and the existing RAMI TV 1 catalog and playback
         run: |
           set -euo pipefail
           curl --fail --silent --show-error 'https://ramitv.taimd359.workers.dev/health'
-          code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-            'https://ramitv.taimd359.workers.dev/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92')"
-          test "$code" = "302" || { echo "Expected HTTP 302; received $code."; exit 1; }
+          curl --fail --silent --show-error 'https://ramitv.taimd359.workers.dev/api/channels' --output /tmp/rami-channels.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const catalog = JSON.parse(fs.readFileSync('/tmp/rami-channels.json', 'utf8'));
+          const channel = (catalog.channels || []).find(item => String(item.channel) === '1');
+          if (!catalog.success || !channel || Number(channel.videoCount) < 1) {
+            throw new Error('RAMI TV 1 is not visible with at least one video after deployment.');
+          }
+          console.log('RAMI TV 1 is published with ' + channel.videoCount + ' video(s).');
+          NODE
+          curl --fail --silent --show-error 'https://ramitv.taimd359.workers.dev/api/channel/1' --output /tmp/rami-channel-1.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const playback = JSON.parse(fs.readFileSync('/tmp/rami-channel-1.json', 'utf8'));
+          if (!playback.success || !Array.isArray(playback.videos) || playback.videos.length < 1) {
+            throw new Error('RAMI TV 1 playback endpoint did not return a valid playlist.');
+          }
+          console.log('RAMI TV 1 playback endpoint returned ' + playback.videos.length + ' video(s).');
+          NODE
 
       - name: Confirm the protected admin catalog endpoint rejects unauthenticated requests
         run: |
