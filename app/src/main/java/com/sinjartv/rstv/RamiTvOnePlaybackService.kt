@@ -37,6 +37,9 @@ class RamiTvOnePlaybackService : MediaSessionService() {
     private var localSession: MediaSession? = null
     private var scheduledPlaybackChannelId: Int? = null
     private var scheduledResumeIndex: Int = 0
+    // Keep local playback silent after the app leaves the foreground, including
+    // when a scheduled programme ends and the normal playlist is restored.
+    private var localAudioMutedForBackground: Boolean = false
     private val scheduleHandler = Handler(Looper.getMainLooper())
     private val scheduleTicker = object : Runnable {
         override fun run() {
@@ -263,6 +266,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         // The silent background-continuation rule applies only to local RAMİ channels.
         // IPTV keeps its existing audio/background policy unchanged.
         if (playbackPreferences().getString(KEY_ACTIVE_TYPE, null) == TYPE_LOCAL) {
+            localAudioMutedForBackground = true
             localPlayer?.volume = 0f
         }
     }
@@ -270,6 +274,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
     private fun restoreForegroundAudio() {
         // Restore only RAMİ audio. Do not alter IPTV volume or playback behaviour.
         if (playbackPreferences().getString(KEY_ACTIVE_TYPE, null) == TYPE_LOCAL) {
+            localAudioMutedForBackground = false
             localPlayer?.volume = 1f
             iptvPlayer?.volume = 0f
         }
@@ -296,6 +301,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
             .getBoolean(KEY_KEEP_BACKGROUND, false)
         if (activeType == TYPE_LOCAL && keepInBackground) {
             saveCurrentLocalState()
+            localAudioMutedForBackground = true
             localPlayer?.volume = 0f
             super.onTaskRemoved(rootIntent)
             return
@@ -411,7 +417,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         )
         // Keep IPTV's selected audio untouched; RAMİ stays muted until selected again.
         playbackPlayer.volume = if (
-            preferences.getString(KEY_ACTIVE_TYPE, null) == TYPE_LOCAL
+            preferences.getString(KEY_ACTIVE_TYPE, null) == TYPE_LOCAL && !localAudioMutedForBackground
         ) 1f else 0f
         preferences.edit().putInt(KEY_ACTIVE_CHANNEL_ID, channelId).apply()
         playbackPlayer.prepare()
