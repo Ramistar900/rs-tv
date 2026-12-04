@@ -389,7 +389,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
             return
         }
 
-        val nextIndex = if (scheduledResumeIndex >= channel.videoUris.size) 0 else scheduledResumeIndex
+        val nextIndex = if (scheduledResumeIndex >= playableVideoUris.size) 0 else scheduledResumeIndex
         playbackPlayer.repeatMode = Player.REPEAT_MODE_ALL
         playbackPlayer.setMediaItems(
             playableVideoUris.map { MediaItem.fromUri(Uri.parse(it)) },
