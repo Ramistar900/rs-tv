@@ -340,19 +340,19 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         if (channelId <= 0 || !playbackPlayer.isPlaying || playbackPlayer.mediaItemCount == 0) return
         if (scheduledPlaybackChannelId != null) return
 
-        val channel = LocalRamiChannelStore.load(this, channelId)
-        val readableUris = readableLocalVideoUris(channel.videoUris).toSet()
-        if (readableUris.isEmpty()) return
         val now = Calendar.getInstance()
         val due = RamiProgrammeScheduleStore.load(this, channelId)
             .asSequence()
-            .filter { it.enabled && it.videoUri in readableUris }
+            .filter { it.enabled }
             .mapNotNull { entry -> mostRecentStart(now, entry)?.let { entry to it } }
             .firstOrNull { (entry, start) ->
                 now.timeInMillis - start.timeInMillis in 0 until entry.durationMs
             } ?: return
         val entry = due.first
         val start = due.second
+        // Check only the programme that is due. Scanning every local file every second
+        // would waste I/O on channels with large playlists.
+        if (readableLocalVideoUris(listOf(entry.videoUri)).isEmpty()) return
         val marker = "schedule_started_" + entry.id
         val dateKey = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(start.time)
         val schedulePrefs = getSharedPreferences(SCHEDULE_STATE_PREFS, MODE_PRIVATE)
