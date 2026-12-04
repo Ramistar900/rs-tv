@@ -175,8 +175,6 @@ private enum class RSTVTab(
 ) {
     HOME("الرئيسية", Icons.Outlined.Home),
     LIVE("البث المباشر", Icons.Outlined.Tv),
-    RAMI("RAMİ TV", Icons.Outlined.Tv),
-    RAMI_ONE("RAMİ TV 1", Icons.Outlined.Tv),
     SOURCES("مصادر IPTV", Icons.Outlined.CloudDownload),
     MOVIES("أفلام ومسلسلات", Icons.Outlined.VideoLibrary),
     FAVORITES("المفضلة", Icons.Outlined.Favorite),
@@ -342,7 +340,6 @@ private fun RSTVHome() {
     val sourceLibraryChannels = remember { mutableStateListOf<RSTVChannel>() }
     var sourceLibraryStatus by remember { mutableStateOf("لم تتم إضافة مصادر بعد") }
     var sourceLibraryCount by remember { mutableIntStateOf(0) }
-    var showingSourceLibrary by remember { mutableStateOf(false) }
     var countryPackageSources by remember { mutableStateOf(RemotePlaylistSources.countryPackages(emptyList()) + RemotePlaylistSources.douboCountryPackages()) }
     var remoteCatalogSources by remember { mutableStateOf<List<RemoteCatalogSourceDefinition>>(emptyList()) }
     var remoteCatalogChannels by remember { mutableStateOf<List<RSTVChannel>>(emptyList()) }
@@ -630,9 +627,6 @@ private fun RSTVHome() {
                 sourceLibraryChannels.addAll(merged)
                 sourceLibraryCount = latestSources.size
                 libraryRevision++
-            }
-            if (channels.isEmpty() && (sourceLibraryChannels.isNotEmpty() || remoteCatalogChannels.isNotEmpty())) {
-                showingSourceLibrary = true
             }
             sourceLibraryStatus = buildString {
                 append("مصادر محفوظة: $sourceLibraryCount • قنوات القوائم: ${sourceLibraryChannels.size}")
@@ -1071,14 +1065,6 @@ private fun RSTVHome() {
                     player = if (activePlaybackType == "local") localPlaybackController else exoPlayer,
                     status = status,
                     skippedUnsafeLinks = skippedUnsafeLinks,
-                    showingSourceLibrary = showingSourceLibrary,
-                    onShowUserPlaylist = {
-                        RoyalUiSounds.play(context, RoyalUiSound.NAV_BACK)
-                        showingSourceLibrary = false
-                        selectedChannel = null
-                        searchQuery = ""
-                        status = "تمت العودة إلى قائمة المستخدم المحلية"
-                    },
                     onNavigate = ::navigateToTab,
                     onImportPlaylist = {
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_ADD)
@@ -1191,14 +1177,6 @@ private fun RSTVHome() {
                             player = if (activePlaybackType == "local") localPlaybackController else exoPlayer,
                             status = status,
                             skippedUnsafeLinks = skippedUnsafeLinks,
-                            showingSourceLibrary = showingSourceLibrary,
-                            onShowUserPlaylist = {
-                                RoyalUiSounds.play(context, RoyalUiSound.NAV_BACK)
-                                showingSourceLibrary = false
-                                selectedChannel = null
-                                searchQuery = ""
-                                status = "تمت العودة إلى قائمة المستخدم المحلية"
-                            },
                             onNavigate = ::navigateToTab,
                             onImportPlaylist = {
                                 RoyalUiSounds.play(context, RoyalUiSound.ACTION_ADD)
@@ -1276,14 +1254,6 @@ private fun RSTVHome() {
                             player = if (activePlaybackType == "local") localPlaybackController else exoPlayer,
                             status = status,
                             skippedUnsafeLinks = skippedUnsafeLinks,
-                            showingSourceLibrary = showingSourceLibrary,
-                            onShowUserPlaylist = {
-                                RoyalUiSounds.play(context, RoyalUiSound.NAV_BACK)
-                                showingSourceLibrary = false
-                                selectedChannel = null
-                                searchQuery = ""
-                                status = "تمت العودة إلى قائمة المستخدم المحلية"
-                            },
                             onNavigate = ::navigateToTab,
                             onImportPlaylist = {
                                 RoyalUiSounds.play(context, RoyalUiSound.ACTION_ADD)
@@ -1414,8 +1384,6 @@ private fun ScreenBody(
     player: MediaController?,
     status: String,
     skippedUnsafeLinks: Int,
-    showingSourceLibrary: Boolean,
-    onShowUserPlaylist: () -> Unit,
     onLocalChannelSelected: () -> Unit,
     onNavigate: (RSTVTab) -> Unit,
     onImportPlaylist: () -> Unit,
@@ -1447,8 +1415,7 @@ private fun ScreenBody(
             modifier = modifier
         )
         RSTVTab.MOVIES -> MoviesLibraryContent(modifier = modifier)
-        RSTVTab.RAMI_ONE -> RamiTvOneContent(modifier = modifier)
-        RSTVTab.LIVE, RSTVTab.RAMI -> LiveContent(
+        RSTVTab.LIVE -> LiveContent(
             channels = channels,
             selectedChannel = selectedChannel,
             isFullscreenPlayer = isFullscreenPlayer,
@@ -1462,13 +1429,9 @@ private fun ScreenBody(
             player = player,
             status = status,
             skippedUnsafeLinks = skippedUnsafeLinks,
-            showingSourceLibrary = showingSourceLibrary,
-            onShowUserPlaylist = onShowUserPlaylist,
             onLocalChannelSelected = onLocalChannelSelected,
             activePlaybackType = activePlaybackType,
             localRamiChannels = emptyList(),
-            showLocalRamiPackage = context.getSharedPreferences("rami_tv_live_package", Context.MODE_PRIVATE)
-                .getBoolean("added", false),
             modifier = modifier
         )
         RSTVTab.FAVORITES -> ChannelLibraryContent(
@@ -1836,7 +1799,6 @@ private fun LocalRamiLiveChannelsContent(
 private fun LiveContent(
     channels: List<RSTVChannel>,
     localRamiChannels: List<LocalRamiChannelConfig>,
-    showLocalRamiPackage: Boolean,
     selectedChannel: RSTVChannel?,
     isFullscreenPlayer: Boolean,
     onExitFullscreen: () -> Unit,
@@ -1849,8 +1811,6 @@ private fun LiveContent(
     player: MediaController?,
     status: String,
     skippedUnsafeLinks: Int,
-    showingSourceLibrary: Boolean,
-    onShowUserPlaylist: () -> Unit,
     onLocalChannelSelected: () -> Unit,
     activePlaybackType: String,
     modifier: Modifier = Modifier
@@ -3613,206 +3573,6 @@ private fun LocalRamiBroadcastOverlay(
                 modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .background(Color(0xDD101010)).padding(horizontal = 18.dp, vertical = 9.dp)
             )
-        }
-    }
-}
-
-@Composable
-private fun RamiTvOneContent(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val preferences = remember(context) {
-        context.getSharedPreferences("rami_tv_one_library", Context.MODE_PRIVATE)
-    }
-    val videoUris = remember(context) {
-        mutableStateListOf<String>().apply {
-            val ordered = preferences.getString("video_uris_ordered", null)
-            if (ordered != null) {
-                runCatching {
-                    val saved = org.json.JSONArray(ordered)
-                    for (index in 0 until saved.length()) add(saved.getString(index))
-                }
-            } else {
-                addAll(preferences.getStringSet("video_uris", emptySet()).orEmpty().sorted())
-            }
-        }
-    }
-    var isWatching by remember {
-        mutableStateOf(preferences.getBoolean("channel_active", false))
-    }
-    var mediaController by remember { mutableStateOf<MediaController?>(null) }
-
-    fun saveVideoUris() {
-        preferences.edit()
-            .putString("video_uris_ordered", org.json.JSONArray(videoUris.toList()).toString())
-            .putStringSet("video_uris", videoUris.toSet())
-            .apply()
-    }
-
-    val videoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenMultipleDocuments()
-    ) { selectedUris ->
-        selectedUris.forEach { uri ->
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-            val value = uri.toString()
-            if (value !in videoUris) videoUris.add(value)
-        }
-        saveVideoUris()
-    }
-
-    DisposableEffect(context) {
-        val token = SessionToken(
-            context,
-            ComponentName(context, RamiTvOnePlaybackService::class.java)
-        )
-        val controllerFuture = MediaController.Builder(context, token)
-            .setConnectionHints(RamiPlaybackCommands.localSessionHints())
-            .buildAsync()
-        controllerFuture.addListener(
-            {
-                mediaController = runCatching { controllerFuture.get() }.getOrNull()
-            },
-            MoreExecutors.directExecutor()
-        )
-        onDispose {
-            MediaController.releaseFuture(controllerFuture)
-            mediaController = null
-        }
-    }
-
-    BackHandler(enabled = isWatching) {
-        // Leaving the viewer must not stop the channel service.
-        isWatching = false
-    }
-
-    if (isWatching) {
-        Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { viewContext ->
-                    PlayerView(viewContext).apply {
-                        player = mediaController
-                        useController = false
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                        setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                        keepScreenOn = true
-                    }
-                },
-                update = { view ->
-                    view.player = mediaController
-                    view.useController = false
-                    view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    view.keepScreenOn = true
-                }
-            )
-            Text(
-                text = "RAMİ TV 1",
-                color = Color(0xFFE3D1A0),
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Black,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(22.dp)
-                    .background(Color.Black.copy(alpha = 0.42f), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
-            )
-        }
-    } else {
-        Column(
-            modifier = modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text("RAMİ TV 1", color = SoftWhite, fontSize = 23.sp, fontWeight = FontWeight.Black)
-            Text(
-                "قائمة فيديوهات محلية مستقلة. ستعمل بالتتابع وتُعاد تلقائياً من البداية، حتى عند مغادرة شاشة القناة.",
-                color = MutedText,
-                fontSize = 13.sp
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = { videoPicker.launch(arrayOf("video/*")) },
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack)
-                ) {
-                    Text("إضافة فيديوهات")
-                }
-                Button(
-                    onClick = {
-                        if (videoUris.isNotEmpty() && mediaController != null) {
-                            if (RamiPlaybackCommands.playLocal(mediaController, 1, videoUris.toList())) {
-                                preferences.edit().putBoolean("channel_active", true).apply()
-                                isWatching = true
-                            }
-                        }
-                    },
-                    enabled = videoUris.isNotEmpty() && mediaController != null,
-                    colors = ButtonDefaults.buttonColors(containerColor = PanelRaised, contentColor = SoftWhite)
-                ) {
-                    Text("تشغيل القناة")
-                }
-                if (preferences.getBoolean("channel_active", false)) {
-                    Button(
-                        onClick = {
-                            mediaController?.stop()
-                            mediaController?.clearMediaItems()
-                            preferences.edit().putBoolean("channel_active", false).apply()
-                            isWatching = false
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = PanelBlack, contentColor = AccentRed)
-                    ) {
-                        Text("إيقاف القناة")
-                    }
-                }
-            }
-            Text("عدد الفيديوهات: ${videoUris.size}", color = Silver, fontSize = 13.sp)
-            if (videoUris.isEmpty()) {
-                EmptyState(
-                    title = "القناة جاهزة لإضافة الفيديوهات",
-                    description = "اختر فيديو واحداً أو عدة فيديوهات من ملفات جهازك للبدء."
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(videoUris.toList(), key = { it }) { uriString ->
-                        val uri = Uri.parse(uriString)
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = PanelBlack),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    uri.lastPathSegment?.substringAfterLast('/') ?: "فيديو محلي",
-                                    color = SoftWhite,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 2
-                                )
-                                TextButton(onClick = {
-                                    videoUris.remove(uriString)
-                                    saveVideoUris()
-                                    runCatching {
-                                        context.contentResolver.releasePersistableUriPermission(
-                                            uri,
-                                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                        )
-                                    }
-                                }) {
-                                    Text("إزالة", color = AccentRed)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }
