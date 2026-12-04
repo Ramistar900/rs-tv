@@ -1464,7 +1464,7 @@ private fun ScreenBody(
             skippedUnsafeLinks = skippedUnsafeLinks,
             onLocalChannelSelected = onLocalChannelSelected,
             activePlaybackType = activePlaybackType,
-            localRamiChannels = visibleLocalRamiChannels,
+            localRamiChannels = localRamiChannels,
             modifier = modifier
         )
         RSTVTab.FAVORITES -> ChannelLibraryContent(
