@@ -3732,7 +3732,20 @@ private fun LocalRamiBroadcastOverlay(
     val logo = remember(config.logoUri) {
         config.logoUri?.let { raw ->
             runCatching {
-                context.contentResolver.openInputStream(Uri.parse(raw))?.use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                val uri = Uri.parse(raw)
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, bounds)
+                }
+                require(bounds.outWidth > 0 && bounds.outHeight > 0) { "ملف الشعار غير صالح" }
+                var sampleSize = 1
+                while (maxOf(bounds.outWidth / sampleSize, bounds.outHeight / sampleSize) > 1024) {
+                    sampleSize *= 2
+                }
+                val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                context.contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, options)?.asImageBitmap()
+                }
             }.getOrNull()
         }
     }
