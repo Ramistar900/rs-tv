@@ -3563,13 +3563,20 @@ private fun LocalRamiChannelEditor(
     ) { uris ->
         if (uris.isNotEmpty()) {
             runCatching {
-                val retained = uris.map { uri ->
+                // Do not save a document URI unless its read permission survives process
+                // restarts. Some document providers reject persistable grants; skip those
+                // entries instead of reporting a video as added when playback cannot reopen it.
+                val retained = uris.mapNotNull { uri ->
                     runCatching {
                         context.contentResolver.takePersistableUriPermission(
                             uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                         )
-                    }
-                    uri.toString()
+                        context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { true }
+                            ?: false
+                    }.getOrNull()?.takeIf { it }?.let { uri.toString() }
+                }
+                require(retained.isNotEmpty()) {
+                    "لم يتمكن التطبيق من حفظ إذن الوصول إلى أي فيديو محدد. اختر الفيديوهات من مدير ملفات يدعم أذونات الوصول الدائمة."
                 }
                 val latest = LocalRamiChannelStore.load(context, channel.id)
                 LocalRamiChannelStore.save(
@@ -3577,7 +3584,7 @@ private fun LocalRamiChannelEditor(
                     latest.copy(videoUris = (latest.videoUris + retained).distinct())
                 )
             }.onSuccess {
-                message = "تمت إضافة الفيديوهات المحددة."
+                message = "تمت إضافة الفيديوهات الصالحة بنجاح."
                 onSaved()
             }.onFailure { message = it.message ?: "تعذرت إضافة الفيديوهات." }
         }
