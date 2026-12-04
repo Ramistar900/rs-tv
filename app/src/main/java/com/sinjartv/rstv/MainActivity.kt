@@ -814,7 +814,7 @@ private fun RSTVHome() {
     fun playChannel(channel: RSTVChannel) {
         if ("local-rami-tv" in channel.sourceIds) {
             val channelId = channel.tvgId?.removePrefix("rami-local-")?.toIntOrNull()
-            val local = channelId?.let { LocalRamiChannelStore.load(context, it) }
+            val local = channelId?.let { id -> visibleLocalRamiChannels.firstOrNull { it.id == id } }
             if (channelId == null || local == null || !local.isReady) {
                 status = "قناة RAMİ TV غير جاهزة أو لا تحتوي فيديوهات صالحة."
                 return
