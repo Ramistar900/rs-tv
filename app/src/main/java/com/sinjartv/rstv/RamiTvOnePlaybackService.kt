@@ -9,6 +9,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
@@ -66,6 +67,12 @@ class RamiTvOnePlaybackService : MediaSessionService() {
                 if (playbackState == Player.STATE_ENDED && scheduledPlaybackChannelId != null) {
                     resumeNormalLocalPlaylist()
                 }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                // A scheduled file may become unreadable after it was configured. Do not
+                // leave the channel stuck with a pending schedule and a stopped player.
+                if (scheduledPlaybackChannelId != null) resumeNormalLocalPlaylist()
             }
         })
 
@@ -333,10 +340,13 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         if (channelId <= 0 || !playbackPlayer.isPlaying || playbackPlayer.mediaItemCount == 0) return
         if (scheduledPlaybackChannelId != null) return
 
+        val channel = LocalRamiChannelStore.load(this, channelId)
+        val readableUris = readableLocalVideoUris(channel.videoUris).toSet()
+        if (readableUris.isEmpty()) return
         val now = Calendar.getInstance()
         val due = RamiProgrammeScheduleStore.load(this, channelId)
             .asSequence()
-            .filter { it.enabled }
+            .filter { it.enabled && it.videoUri in readableUris }
             .mapNotNull { entry -> mostRecentStart(now, entry)?.let { entry to it } }
             .firstOrNull { (entry, start) ->
                 now.timeInMillis - start.timeInMillis in 0 until entry.durationMs
