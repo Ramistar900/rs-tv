@@ -962,8 +962,10 @@ private fun RSTVHome() {
                     },
                     onLocalChannelsChanged = {
                         scope.launch {
+                            // The Live TV list must contain only enabled channels
+                            // with at least one document that can still be opened.
                             localRamiChannels = withContext(Dispatchers.IO) {
-                                LocalRamiChannelStore.loadAll(context)
+                                LocalRamiChannelStore.readyChannels(context)
                             }
                             libraryRevision++
                         }
