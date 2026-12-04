@@ -344,6 +344,7 @@ private fun RSTVHome() {
     var remoteCatalogSources by remember { mutableStateOf<List<RemoteCatalogSourceDefinition>>(emptyList()) }
     var remoteCatalogChannels by remember { mutableStateOf<List<RSTVChannel>>(emptyList()) }
     var cloudRamiChannels by remember { mutableStateOf<List<RSTVChannel>>(emptyList()) }
+    var localRamiChannels by remember { mutableStateOf<List<LocalRamiChannelConfig>>(emptyList()) }
     var remoteCatalogRevision by remember { mutableIntStateOf(0) }
     var remoteCatalogRefreshMinutes by remember { mutableIntStateOf(15) }
     val availablePlaylistSources = remember(countryPackageSources, remoteCatalogSources) {
@@ -370,10 +371,23 @@ private fun RSTVHome() {
     var favoriteUrls by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(libraryRevision, favouriteRevision, historyRevision, searchQuery, remoteCatalogRevision) {
         val userSnapshot = channels.toList()
-        // RAMI TV viewer channels must come only from the shared Worker catalog.
-        // Legacy device-local playlists are deliberately excluded from the public channel list.
-        val sourceSnapshot = (sourceLibraryChannels.toList() + remoteCatalogChannels + cloudRamiChannels)
-            .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+        // Shared Worker channels and ready device-local scheduled RAMI channels share the
+        // same Live TV collection, search, favourites, and channel numbering.
+        val localRamiLiveChannels = localRamiChannels.map { channel ->
+            RSTVChannel(
+                name = channel.name.ifBlank { "RAMİ TV ${channel.id}" },
+                tvgId = "rami-local-${channel.id}",
+                group = "RAMİ TV",
+                logoUrl = null,
+                streamUrl = "rami-local://channel/${channel.id}",
+                sourceIds = setOf("local-rami-tv"),
+                sourceNames = setOf("RAMİ TV المحلية"),
+                sourceProviders = setOf("جهاز المستخدم")
+            )
+        }
+        val sourceSnapshot = (
+            sourceLibraryChannels.toList() + remoteCatalogChannels + cloudRamiChannels + localRamiLiveChannels
+        ).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
         val (favoriteSnapshot, historySnapshot) = withContext(Dispatchers.IO) {
             LocalLibraryStore.favoriteStreams(context) to LocalLibraryStore.history(context)
         }
@@ -551,19 +565,25 @@ private fun RSTVHome() {
     }
 
     LaunchedEffect(Unit) {
-        suspend fun refreshCloudRamiChannels() {
-            val loaded = withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadChannels(context) }
-            cloudRamiChannels = loaded
+        suspend fun refreshRamiChannels() {
+            runCatching {
+                withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadChannels(context) }
+            }.onSuccess { cloudRamiChannels = it }
+                .onFailure { if (cloudRamiChannels.isEmpty()) status = "تعذر تحميل قنوات RAMİ TV المشتركة" }
+
+            // Keep configured local channels only when their saved video URIs remain readable.
+            // These channels are inserted into the regular Live TV list, not a separate card.
+            runCatching {
+                withContext(Dispatchers.IO) { LocalRamiChannelStore.readyChannels(context) }
+            }.onSuccess { localRamiChannels = it }
+
             remoteCatalogRevision++
         }
-        runCatching { refreshCloudRamiChannels() }
-            .onFailure { if (cloudRamiChannels.isEmpty()) status = "تعذر تحميل قنوات RAMİ TV المشتركة" }
-        // Refresh shared channel visibility and metadata every five minutes.
-        // The Worker uses a short cache window and the app keeps the last valid snapshot offline.
+        refreshRamiChannels()
+        // Refresh shared and local channel visibility every five minutes.
         while (true) {
             delay(5 * 60 * 1000L)
-            runCatching { refreshCloudRamiChannels() }
-                .onFailure { /* Keep the last valid cloud channel snapshot. */ }
+            refreshRamiChannels()
         }
     }
 
@@ -1034,7 +1054,7 @@ private fun RSTVHome() {
                     remotePlaylistStatus = remotePlaylistStatus,
                     sourceLibraryStatus = sourceLibraryStatus,
                     sourceLibraryCount = sourceLibraryCount,
-                    sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size,
+                    sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size + localRamiChannels.size,
                     onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
@@ -1047,6 +1067,7 @@ private fun RSTVHome() {
                     },
                     recentChannels = recentChannels,
                     programmes = programmes.toList(),
+                            localRamiChannels = localRamiChannels,
                     selectedChannel = selectedChannel,
                     isFullscreenPlayer = isFullscreenPlayer,
                     onExitFullscreen = {
@@ -1146,7 +1167,7 @@ private fun RSTVHome() {
                             remotePlaylistStatus = remotePlaylistStatus,
                             sourceLibraryStatus = sourceLibraryStatus,
                             sourceLibraryCount = sourceLibraryCount,
-                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size,
+                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size + localRamiChannels.size,
                             onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
@@ -1159,6 +1180,7 @@ private fun RSTVHome() {
                             },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
+                            localRamiChannels = localRamiChannels,
                             selectedChannel = selectedChannel,
                             isFullscreenPlayer = isFullscreenPlayer,
                             onExitFullscreen = {
@@ -1223,7 +1245,7 @@ private fun RSTVHome() {
                             remotePlaylistStatus = remotePlaylistStatus,
                             sourceLibraryStatus = sourceLibraryStatus,
                             sourceLibraryCount = sourceLibraryCount,
-                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size,
+                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size + localRamiChannels.size,
                             onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
@@ -1236,6 +1258,7 @@ private fun RSTVHome() {
                             },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
+                            localRamiChannels = localRamiChannels,
                             selectedChannel = selectedChannel,
                             isFullscreenPlayer = isFullscreenPlayer,
                             onExitFullscreen = {
@@ -1372,6 +1395,7 @@ private fun ScreenBody(
     channels: List<RSTVChannel>,
     recentChannels: List<RSTVChannel>,
     programmes: List<GuideProgramme>,
+    localRamiChannels: List<LocalRamiChannelConfig>,
     selectedChannel: RSTVChannel?,
     isFullscreenPlayer: Boolean,
     onExitFullscreen: () -> Unit,
@@ -1431,7 +1455,7 @@ private fun ScreenBody(
             skippedUnsafeLinks = skippedUnsafeLinks,
             onLocalChannelSelected = onLocalChannelSelected,
             activePlaybackType = activePlaybackType,
-            localRamiChannels = emptyList(),
+            localRamiChannels = localRamiChannels,
             modifier = modifier
         )
         RSTVTab.FAVORITES -> ChannelLibraryContent(
@@ -1689,108 +1713,6 @@ private fun orderedChannelGroups(channels: List<RSTVChannel>): List<Pair<String,
             ?.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
             ?.takeIf { it.isNotEmpty() }
             ?.let { category to it }
-    }
-}
-
-@Composable
-private fun LocalRamiLiveChannelsContent(
-    channels: List<LocalRamiChannelConfig>,
-    onLocalChannelSelected: () -> Unit,
-    showPlayerSurface: Boolean
-) {
-    val context = LocalContext.current
-    var mediaController by remember { mutableStateOf<MediaController?>(null) }
-    var controllerReady by remember { mutableStateOf(false) }
-    val playbackPreferences = remember(context) { context.getSharedPreferences("rs_tv_playback_state", Context.MODE_PRIVATE) }
-    var activeLocalChannelId by remember {
-        mutableIntStateOf(
-            if (playbackPreferences.getString("active_media_type", null) == "local")
-                playbackPreferences.getInt("active_local_channel_id", -1)
-            else -1
-        )
-    }
-
-    DisposableEffect(context) {
-        val token = SessionToken(
-            context,
-            ComponentName(context, RamiTvOnePlaybackService::class.java)
-        )
-        val future = MediaController.Builder(context, token)
-            .setConnectionHints(RamiPlaybackCommands.localSessionHints())
-            .buildAsync()
-        future.addListener({
-            mediaController = runCatching { future.get() }.getOrNull()
-            controllerReady = mediaController != null
-        }, MoreExecutors.directExecutor())
-        onDispose {
-            MediaController.releaseFuture(future)
-            mediaController = null
-            controllerReady = false
-        }
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = PanelRaised),
-        shape = RoundedCornerShape(14.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text("قنوات RAMİ TV المحلية", color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text("القنوات المفعّلة التي تحتوي على فيديوهات صالحة فقط. يعمل مشغل RAMİ بشكل مستقل ويواصل الفيديو أثناء مشاهدة IPTV.", color = MutedText, fontSize = 10.sp)
-            if (showPlayerSurface && activeLocalChannelId in channels.map { it.id } && controllerReady) {
-                Box(Modifier.fillMaxWidth().height(190.dp).background(Color.Black, RoundedCornerShape(12.dp))) {
-                    AndroidView(
-                        modifier = Modifier.fillMaxSize(),
-                        factory = { viewContext ->
-                            PlayerView(viewContext).apply {
-                                player = mediaController
-                                useController = false
-                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                keepScreenOn = true
-                            }
-                        },
-                        update = { view ->
-                            view.player = mediaController
-                            view.useController = false
-                            view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            view.keepScreenOn = true
-                        },
-                        onRelease = { view -> view.player = null }
-                    )
-                }
-            }
-            channels.forEach { channel ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(channel.name, color = Color(channel.primaryColor), fontWeight = FontWeight.Bold)
-                        Text("${channel.videoUris.size} فيديو", color = MutedText, fontSize = 10.sp)
-                    }
-                    Button(
-                        enabled = controllerReady && channel.videoUris.isNotEmpty(),
-                        onClick = {
-                            onLocalChannelSelected()
-                            if (RamiPlaybackCommands.playLocal(mediaController, channel.id, channel.videoUris)) {
-                                activeLocalChannelId = channel.id
-                                RoyalUiSounds.play(context, RoyalUiSound.TV_CHANNEL_CHANGE)
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack)
-                    ) {
-                        Text("تشغيل")
-                    }
-                }
-            }
-            if (!controllerReady) {
-                Text("جارٍ تجهيز مشغل القنوات المحلية…", color = MutedText, fontSize = 10.sp)
-            }
-        }
     }
 }
 
