@@ -115,17 +115,18 @@ object RamiProgrammeScheduleStore {
     }
 
     private fun weeklySegments(entry: RamiProgrammeSchedule): List<Pair<Long, Long>> {
-        val start = entry.startMinute.toLong()
-        val duration = (entry.durationMs + 59_999L) / 60_000L
+        // Keep millisecond precision: rounding a 59m30s video up to 60 minutes
+        // would incorrectly reject a programme scheduled exactly at 19:00.
+        val start = entry.startMinute.toLong() * 60_000L
         return entry.weekdays.flatMap { day ->
-            val absoluteStart = (day - 1L) * 24L * 60L + start
-            val absoluteEnd = absoluteStart + duration
-            if (absoluteEnd <= RamiProgrammeSchedule.WEEK_MINUTES) {
+            val absoluteStart = (day - 1L) * 24L * 60L * 60_000L + start
+            val absoluteEnd = absoluteStart + entry.durationMs
+            if (absoluteEnd <= RamiProgrammeSchedule.WEEK_MS) {
                 listOf(absoluteStart to absoluteEnd)
             } else {
                 listOf(
-                    absoluteStart to RamiProgrammeSchedule.WEEK_MINUTES.toLong(),
-                    0L to (absoluteEnd - RamiProgrammeSchedule.WEEK_MINUTES)
+                    absoluteStart to RamiProgrammeSchedule.WEEK_MS,
+                    0L to (absoluteEnd - RamiProgrammeSchedule.WEEK_MS)
                 )
             }
         }
