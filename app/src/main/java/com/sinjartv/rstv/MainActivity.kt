@@ -3495,7 +3495,7 @@ private fun LocalRamiChannelManagerContent(onChannelsChanged: () -> Unit) {
                         runCatching { LocalRamiChannelStore.createChannel(context) }
                             .onSuccess { created ->
                                 reload()
-                                managerStatus = "تم إنشاء \${created.name}. أضف فيديو واحداً على الأقل ثم فعّل القناة."
+                                managerStatus = "تم إنشاء ${created.name}. أضف فيديو واحداً على الأقل ثم فعّل القناة."
                             }
                             .onFailure { managerStatus = it.message ?: "تعذر إنشاء القناة" }
                     },
@@ -3515,7 +3515,7 @@ private fun LocalRamiChannelManagerContent(onChannelsChanged: () -> Unit) {
                         channel = channel,
                         onSaved = {
                             reload()
-                            managerStatus = "تم حفظ إعدادات \${channel.name}."
+                            managerStatus = "تم حفظ إعدادات ${channel.name}."
                         }
                     )
                 }
@@ -3575,8 +3575,8 @@ private fun LocalRamiChannelEditor(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("RAMİ TV \${channel.id}", color = SoftWhite, fontWeight = FontWeight.Bold)
-                    Text("\${channel.videoUris.size} فيديو • \${if (channel.active) "مفعّلة" else "متوقفة"}", color = MutedText, fontSize = 10.sp)
+                    Text("RAMİ TV ${channel.id}", color = SoftWhite, fontWeight = FontWeight.Bold)
+                    Text("${channel.videoUris.size} فيديو • ${if (channel.active) "مفعّلة" else "متوقفة"}", color = MutedText, fontSize = 10.sp)
                 }
                 Button(
                     enabled = channel.videoUris.isNotEmpty(),
@@ -3610,7 +3610,7 @@ private fun LocalRamiChannelEditor(
                         val latest = LocalRamiChannelStore.load(context, channel.id)
                         saveConfig(
                             latest.copy(
-                                name = name.trim().ifBlank { "RAMİ TV \${channel.id}" },
+                                name = name.trim().ifBlank { "RAMİ TV ${channel.id}" },
                                 tickerText = tickerText,
                                 tickerEnabled = tickerText.isNotBlank()
                             ),
@@ -3647,7 +3647,7 @@ private fun LocalRamiChannelEditor(
             channel.videoUris.forEachIndexed { index, rawUri ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        Uri.parse(rawUri).lastPathSegment ?: "فيديو \${index + 1}",
+                        Uri.parse(rawUri).lastPathSegment ?: "فيديو ${index + 1}",
                         color = MutedText,
                         fontSize = 10.sp,
                         maxLines = 1,
