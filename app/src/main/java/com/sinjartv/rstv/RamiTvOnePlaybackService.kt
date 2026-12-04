@@ -191,8 +191,10 @@ class RamiTvOnePlaybackService : MediaSessionService() {
     private fun playLocal(args: Bundle) {
         val channelId = args.getInt(KEY_CHANNEL_ID, -1)
         require(channelId > 0) { "Invalid local RAMİ TV channel" }
-        val videoUris = args.getStringArrayList(KEY_VIDEO_URIS).orEmpty()
-            .filter { it.startsWith("content://") || it.startsWith("file://") }
+        val videoUris = readableLocalVideoUris(
+            args.getStringArrayList(KEY_VIDEO_URIS).orEmpty()
+                .filter { it.startsWith("content://") || it.startsWith("file://") }
+        )
         require(videoUris.isNotEmpty()) { "The local channel has no valid videos" }
 
         val preferences = playbackPreferences()
@@ -378,10 +380,11 @@ class RamiTvOnePlaybackService : MediaSessionService() {
     private fun resumeNormalLocalPlaylist() {
         val channelId = scheduledPlaybackChannelId ?: return
         val channel = LocalRamiChannelStore.load(this, channelId)
+        val playableVideoUris = readableLocalVideoUris(channel.videoUris)
         val playbackPlayer = localPlayer ?: return
         val preferences = playbackPreferences()
         scheduledPlaybackChannelId = null
-        if (channel.videoUris.isEmpty()) {
+        if (playableVideoUris.isEmpty()) {
             preferences.edit().putString(KEY_ACTIVE_TYPE, TYPE_STOPPED).apply()
             return
         }
@@ -389,7 +392,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         val nextIndex = if (scheduledResumeIndex >= channel.videoUris.size) 0 else scheduledResumeIndex
         playbackPlayer.repeatMode = Player.REPEAT_MODE_ALL
         playbackPlayer.setMediaItems(
-            channel.videoUris.map { MediaItem.fromUri(Uri.parse(it)) },
+            playableVideoUris.map { MediaItem.fromUri(Uri.parse(it)) },
             nextIndex,
             0L
         )
@@ -401,6 +404,14 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         playbackPlayer.prepare()
         playbackPlayer.play()
     }
+
+    private fun readableLocalVideoUris(uris: List<String>): List<String> =
+        uris.distinct().filter { rawUri ->
+            runCatching {
+                contentResolver.openAssetFileDescriptor(Uri.parse(rawUri), "r")?.use { true }
+                    ?: false
+            }.getOrDefault(false)
+        }
 
     private fun playbackPreferences() = getSharedPreferences(PLAYBACK_PREFS, MODE_PRIVATE)
     private fun channelIndexKey(channelId: Int) = "channel_${channelId}_media_index"
