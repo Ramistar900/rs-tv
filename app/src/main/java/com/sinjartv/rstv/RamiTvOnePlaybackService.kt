@@ -281,18 +281,18 @@ class RamiTvOnePlaybackService : MediaSessionService() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         val activeType = playbackPreferences().getString(KEY_ACTIVE_TYPE, null)
 
-        if (activeType == TYPE_LOCAL) {
-            // Only RAMİ channels get the new always-continue-silently behaviour.
+        // The background-playback setting applies to local RAMİ channels as well:
+        // continue silently only when the user explicitly enabled it.
+        val keepInBackground = getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
+            .getBoolean(KEY_KEEP_BACKGROUND, false)
+        if (activeType == TYPE_LOCAL && keepInBackground) {
             saveCurrentLocalState()
             localPlayer?.volume = 0f
             super.onTaskRemoved(rootIntent)
             return
         }
-
-        // IPTV keeps its previous behaviour and the user's existing background setting.
-        val keepInBackground = getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
-            .getBoolean(KEY_KEEP_BACKGROUND, false)
-        if (keepInBackground) {
+        if (activeType != TYPE_LOCAL && keepInBackground) {
+            // Preserve the existing IPTV background behaviour.
             super.onTaskRemoved(rootIntent)
             return
         }
