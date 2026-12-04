@@ -2717,9 +2717,12 @@ private fun SettingsContent(
 private fun LocalRamiScheduleSection(channel: LocalRamiChannelConfig) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val schedules = remember(channel.id) {
+    val schedules = remember(channel.id, channel.videoUris) {
         mutableStateListOf<RamiProgrammeSchedule>().apply {
-            addAll(RamiProgrammeScheduleStore.load(context, channel.id))
+            addAll(
+                RamiProgrammeScheduleStore.load(context, channel.id)
+                    .filter { it.videoUri in channel.videoUris }
+            )
         }
     }
     var showEditor by remember { mutableStateOf(false) }
@@ -3534,6 +3537,23 @@ private fun LocalRamiChannelEditor(
     var tickerText by remember(channel.id, channel.tickerText) { mutableStateOf(channel.tickerText) }
     var message by remember(channel.id) { mutableStateOf("") }
 
+    val logoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+                val latest = LocalRamiChannelStore.load(context, channel.id)
+                LocalRamiChannelStore.save(context, latest.copy(logoUri = uri.toString()))
+            }.onSuccess {
+                message = "تم تحديث شعار القناة."
+                onSaved()
+            }.onFailure { message = it.message ?: "تعذر حفظ شعار القناة." }
+        }
+    }
+
     val videoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
@@ -3620,12 +3640,31 @@ private fun LocalRamiChannelEditor(
                     modifier = Modifier.weight(1f)
                 ) { Text("حفظ الاسم والشريط") }
                 Button(
+                    onClick = { logoPicker.launch(arrayOf("image/*")) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (channel.logoUri.isNullOrBlank()) "اختيار الشعار" else "تغيير الشعار")
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(
                     onClick = { videoPicker.launch(arrayOf("video/*")) },
                     modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Outlined.VideoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("إضافة فيديو")
+                }
+                if (!channel.logoUri.isNullOrBlank()) {
+                    TextButton(
+                        onClick = {
+                            val latest = LocalRamiChannelStore.load(context, channel.id)
+                            saveConfig(latest.copy(logoUri = null), "تم حذف شعار القناة.")
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("حذف الشعار", color = AccentRed) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -3658,6 +3697,11 @@ private fun LocalRamiChannelEditor(
                         LocalRamiChannelStore.save(
                             context,
                             latest.copy(videoUris = latest.videoUris.filterNot { it == rawUri })
+                        )
+                        RamiProgrammeScheduleStore.save(
+                            context,
+                            RamiProgrammeScheduleStore.loadAll(context)
+                                .filterNot { it.channelId == channel.id && it.videoUri == rawUri }
                         )
                         onSaved()
                     }) {
