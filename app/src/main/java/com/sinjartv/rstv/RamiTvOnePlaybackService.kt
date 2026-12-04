@@ -350,13 +350,16 @@ class RamiTvOnePlaybackService : MediaSessionService() {
             } ?: return
         val entry = due.first
         val start = due.second
-        // Check only the programme that is due. Scanning every local file every second
-        // would waste I/O on channels with large playlists.
-        if (readableLocalVideoUris(listOf(entry.videoUri)).isEmpty()) return
         val marker = "schedule_started_" + entry.id
         val dateKey = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(start.time)
         val schedulePrefs = getSharedPreferences(SCHEDULE_STATE_PREFS, MODE_PRIVATE)
+        // Check the per-day marker before touching the document provider. Once a
+        // programme has started, later ticker passes must not reopen its file.
         if (schedulePrefs.getString(marker, null) == dateKey) return
+
+        // Validate only the one programme that is actually due. Avoid scanning the
+        // channel playlist or reopening an already-started scheduled document.
+        if (readableLocalVideoUris(listOf(entry.videoUri)).isEmpty()) return
 
         scheduledResumeIndex = (playbackPlayer.currentMediaItemIndex + 1).coerceAtLeast(0)
         saveCurrentLocalState()
