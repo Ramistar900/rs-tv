@@ -209,6 +209,10 @@ class RamiTvOnePlaybackService : MediaSessionService() {
 
         val preferences = playbackPreferences()
         val playbackPlayer = localPlayer ?: throw IllegalStateException("Local RAMİ player is unavailable")
+        // An explicit local-channel selection means the app is back in the foreground.
+        // Clear any stale background mute so a later scheduled-programme resume
+        // restores audio instead of leaving the channel unexpectedly silent.
+        localAudioMutedForBackground = false
         val activeChannelId = preferences.getInt(KEY_ACTIVE_CHANNEL_ID, -1)
 
         // A scheduled programme belongs to the local timeline. Returning from IPTV restores
