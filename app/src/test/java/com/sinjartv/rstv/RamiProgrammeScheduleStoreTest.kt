@@ -35,6 +35,17 @@ class RamiProgrammeScheduleStoreTest {
     }
 
     @Test
+    fun preservesSubMinuteDurationWhenCheckingAdjacentProgrammes() {
+        val first = entry("first", minute = 18 * 60, days = setOf(1), durationMinutes = 59)
+            .copy(durationMs = 59 * 60_000L + 30_000L)
+        val next = entry("next", minute = 19 * 60, days = setOf(1), durationMinutes = 30)
+        assertFalse(RamiProgrammeScheduleStore.hasConflict(next, listOf(first)))
+
+        val overlapping = first.copy(durationMs = 60 * 60_000L + 1L)
+        assertTrue(RamiProgrammeScheduleStore.hasConflict(next, listOf(overlapping)))
+    }
+
+    @Test
     fun detectsOverlapAcrossMidnightAndWeekBoundary() {
         val saturday = entry("late-saturday", minute = 23 * 60, days = setOf(7), durationMinutes = 120)
         val sunday = entry("early-sunday", minute = 30, days = setOf(1), durationMinutes = 30)
