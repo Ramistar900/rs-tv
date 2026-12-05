@@ -371,8 +371,7 @@ private fun RSTVHome() {
     var favoriteUrls by remember { mutableStateOf<Set<String>>(emptySet()) }
     LaunchedEffect(libraryRevision, favouriteRevision, historyRevision, searchQuery, remoteCatalogRevision, cloudRamiChannels) {
         val userSnapshot = channels.toList()
-        // Shared Worker channels and ready device-local scheduled RAMI channels share the
-        // same Live TV collection. Shared channel IDs take precedence over legacy local IDs.
+        // RAMI cloud channels are merged into the main Live TV collection.
         val sourceSnapshot = (
             sourceLibraryChannels.toList() + remoteCatalogChannels + cloudRamiChannels
         ).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
@@ -1255,6 +1254,7 @@ private fun RSTVHome() {
                             remotePlaylistStatus = remotePlaylistStatus,
                             sourceLibraryStatus = sourceLibraryStatus,
                             sourceLibraryCount = sourceLibraryCount,
+                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size,
                             onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
