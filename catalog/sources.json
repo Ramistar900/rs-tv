@@ -215,7 +215,7 @@
   ],
   "channel_discovery_mode": "IPTV_M3U_ONLY",
   "country_package_policy": {
-    "doubo_country_packages": 128,
+    "doubo_country_packages": 124,
     "doubo_country_url_template": "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/countries/{country_code_lowercase}.m3u",
     "united_kingdom_country_path": "uk",
     "arab_countries_are_separate_packages": true,
