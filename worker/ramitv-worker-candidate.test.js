@@ -314,8 +314,9 @@ test("the legacy ADMIN_TOKEN is never accepted directly as an admin bearer token
 test("tampered signed admin sessions are rejected before any catalog access", async () => {
   const env = testEnv();
   const token = await login(env);
-  const replacement = token.endsWith("A") ? "B" : "A";
-  const tampered = token.slice(0, -1) + replacement;
+  const [payloadPart, signaturePart] = token.split(".");
+  const replacement = signaturePart.startsWith("A") ? "B" : "A";
+  const tampered = payloadPart + "." + replacement + signaturePart.slice(1);
   const response = await handleRequest(new Request("https://worker.test/admin/catalog", {
     method: "GET",
     headers: { authorization: "Bearer " + tampered }
