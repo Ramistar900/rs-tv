@@ -13,6 +13,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.media.MediaMetadataRetriever
 import android.os.Bundle
+import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -2004,29 +2005,6 @@ private fun LiveContent(
                 )
             }
             PlayerWatermark(Modifier.align(Alignment.BottomEnd).padding(18.dp))
-            IconButton(
-                onClick = {
-                    if (showChannelTable) {
-                        RoyalUiSounds.play(context, RoyalUiSound.NAV_BACK)
-                        showChannelTable = false
-                    } else {
-                        RoyalUiSounds.play(context, RoyalUiSound.MEDIA_FULLSCREEN_EXIT)
-                        onExitFullscreen()
-                    }
-                },
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(12.dp)
-                    .background(Color.Black.copy(alpha = 0.48f), CircleShape)
-                    .size(46.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.ChevronRight,
-                    contentDescription = "رجوع خطوة للخلف",
-                    tint = Color.White,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -2034,9 +2012,12 @@ private fun LiveContent(
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) {
                             false
-                        } else when (event.key) {
-                            Key.Back, Key.Escape -> {
-                                if (showChannelTable) {
+                        } else if (
+                            event.key == Key.Back ||
+                            event.key == Key.Escape ||
+                            event.nativeKeyEvent.keyCode == AndroidKeyEvent.KEYCODE_TV_EXIT
+                        ) {
+                            if (showChannelTable) {
                                     RoyalUiSounds.play(context, RoyalUiSound.NAV_BACK)
                                     showChannelTable = false
                                 } else {
@@ -2044,7 +2025,7 @@ private fun LiveContent(
                                     onExitFullscreen()
                                 }
                                 true
-                            }
+                        } else when (event.key) {
                             Key.DirectionCenter, Key.Enter -> {
                                 showChannelTable = true
                                 true
