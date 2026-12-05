@@ -152,7 +152,9 @@ internal object RamiTvCloudCatalog {
                 val type = item.optString("type")
                 require(type in setOf("image", "gif", "video", "text", "table")) { "Unsupported advertising scene type" }
                 val duration = item.optInt("durationSeconds", 0)
-                require(duration in 1..86400) { "Invalid advertising scene duration" }
+                require(duration in 1..86400)
+                if (type == "video") require(duration <= 300) { "Invalid advertising scene duration" }
+                if (type == "video") require(duration <= 300) { "Advertising videos must be 5 minutes or shorter" }
                 val rowsArray = item.optJSONArray("rows")
                 val rows = if (rowsArray == null) emptyList() else buildList {
                     for (rowIndex in 0 until rowsArray.length()) {
@@ -237,6 +239,7 @@ internal object RamiTvCloudCatalog {
         scenes.forEach { scene ->
             require(scene.type in setOf("image", "gif", "video", "text", "table"))
             require(scene.durationSeconds in 1..86400)
+            if (scene.type == "video") require(scene.durationSeconds <= 300) { "الفيديو الإعلاني يجب ألا يتجاوز 5 دقائق" }
             payload.put(JSONObject().apply {
                 put("id", scene.id)
                 put("type", scene.type)
