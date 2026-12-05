@@ -36,6 +36,25 @@ jobs:
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "CLOUDFLARE_API_TOKEN is missing."; exit 1; }
 
+      - name: Verify required Worker authentication secrets before deployment
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 secret list --config wrangler.toml > /tmp/rami-worker-secrets.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const secrets = JSON.parse(fs.readFileSync('/tmp/rami-worker-secrets.json', 'utf8'));
+          const names = new Set(secrets.map(item => item.name));
+          const required = ['ADMIN_PIN', 'ADMIN_SESSION_SECRET', 'GITHUB_TOKEN'];
+          const missing = required.filter(name => !names.has(name));
+          if (missing.length) {
+            throw new Error('Production deployment blocked; configure these Worker secrets first: ' + missing.join(', '));
+          }
+          console.log('All required Worker authentication and catalog secrets are configured.');
+          NODE
+
       - name: Preflight the live catalog before any production deployment
         run: |
           set -euo pipefail
@@ -101,6 +120,15 @@ jobs:
           }
           console.log('RAMI TV 1 playback endpoint returned ' + playback.videos.length + ' video(s).');
           NODE
+
+      - name: Verify PIN login is configured without exposing a valid PIN
+        run: |
+          set -euo pipefail
+          code="$(curl --silent --show-error --output /tmp/rami-admin-login-check.json --write-out '%{http_code}' \
+            --request POST --header 'Content-Type: application/json' --data '{}' \
+            'https://ramitv.taimd359.workers.dev/admin/session')"
+          test "$code" = "401" || { echo "PIN login is not ready (expected 401 for an empty PIN, received $code)."; cat /tmp/rami-admin-login-check.json; exit 1; }
+          echo "PIN login is configured and rejects an empty PIN."
 
       - name: Confirm the protected admin catalog endpoint rejects unauthenticated requests
         run: |
