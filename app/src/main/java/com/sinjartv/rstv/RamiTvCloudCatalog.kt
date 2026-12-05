@@ -17,7 +17,8 @@ internal data class RamiTvCloudPlayback(
     val videos: List<RamiTvCloudVideo>,
     val itemIndex: Int,
     val offsetSeconds: Double,
-    val serverTimeMs: Long
+    val serverTimeMs: Long,
+    val scheduled: Boolean = false
 )
 
 internal data class RamiTvAdminChannel(
@@ -160,7 +161,8 @@ internal object RamiTvCloudCatalog {
             videos = videos,
             itemIndex = adjustedIndex,
             offsetSeconds = adjustedOffset.coerceAtLeast(0.0),
-            serverTimeMs = root.optLong("serverTimeMs", 0L)
+            serverTimeMs = root.optLong("serverTimeMs", 0L),
+            scheduled = root.optBoolean("scheduled", false)
         )
     }
 
