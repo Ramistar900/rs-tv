@@ -81,7 +81,6 @@ function normalizeCatalog(input) {
     : {};
   // Normalize only channel keys that actually exist; no fixed 20-channel limit.
   const channelIds = new Set([
-    ...Array.from({ length: 20 }, (_, index) => String(index + 1)),
     ...Object.keys(input).filter(key => /^[1-9]\d{0,5}$/.test(key)),
     ...Object.keys(out._meta).filter(key => /^[1-9]\d{0,5}$/.test(key))
   ]);
@@ -406,6 +405,16 @@ async function adminRoute(request, env, url, parts) {
   }
   if (parts.length === 3 && parts[1] === "catalog" && parts[2] === "initialize" && method === "POST") {
     const catalog = await fetchCatalog(env);
+    catalog._meta ||= {};
+    for (let number = 1; number <= 20; number++) {
+      const id = String(number);
+      if (!catalog[id]) catalog[id] = [];
+      if (!catalog._meta[id]) catalog._meta[id] = {
+        name: "RAMI TV " + id, logoUrl: null, logoAnimation: "none",
+        tickerBackground: "black", tickerShape: "rounded", schedule: [],
+        enabled: false, published: false
+      };
+    }
     await writeCatalog(env, catalog);
     const channels = Object.keys(catalog).filter(id => /^[1-9]\d{0,5}$/.test(id))
       .sort((a, b) => Number(a) - Number(b))
