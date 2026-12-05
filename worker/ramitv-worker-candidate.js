@@ -81,6 +81,7 @@ function normalizeCatalog(input) {
     : {};
   // Normalize only channel keys that actually exist; no fixed 20-channel limit.
   const channelIds = new Set([
+    ...Array.from({ length: 20 }, (_, index) => String(index + 1)),
     ...Object.keys(input).filter(key => /^[1-9]\d{0,5}$/.test(key)),
     ...Object.keys(out._meta).filter(key => /^[1-9]\d{0,5}$/.test(key))
   ]);
@@ -103,6 +104,10 @@ function normalizeCatalog(input) {
         (legacyChannelMeta.logoUrl ? String(legacyChannelMeta.logoUrl).slice(0, 2048) : null),
       logoSizeDp: Math.max(48, Math.min(180, Number(meta?.logoSizeDp) || 96)),
       logoPosition: meta?.logoPosition === "top_left" ? "top_left" : "top_right",
+      logoAnimation: ["none", "float", "pulse", "slide"].includes(meta?.logoAnimation) ? meta.logoAnimation : "none",
+      tickerBackground: ["black", "red", "blue", "green", "gold", "purple"].includes(meta?.tickerBackground) ? meta.tickerBackground : "black",
+      tickerShape: ["square", "rounded", "pill"].includes(meta?.tickerShape) ? meta.tickerShape : "rounded",
+      schedule: normalizeProgrammeSchedule(meta?.schedule),
       // Preserve the existing production catalog's explicit legacy enabled flag.
       // An explicit published=false always wins; otherwise enabled=true is the
       // backward-compatible signal that the old admin UI had activated the channel.
@@ -162,19 +167,60 @@ function summarize(catalog) {
   }
   return { channels, invalidChannels };
 }
+function normalizeProgrammeSchedule(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > MAX_VIDEOS_PER_CHANNEL) throw new Error("جدول البرامج غير صالح");
+  return value.map(entry => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) throw new Error("موعد البرنامج غير صالح");
+    const videoIndex = Number(entry.videoIndex);
+    const startTime = String(entry.startTime || "");
+    const weekdays = entry.weekdays === undefined ? [0, 1, 2, 3, 4, 5, 6] : entry.weekdays;
+    if (!Number.isInteger(videoIndex) || videoIndex < 0 || videoIndex >= MAX_VIDEOS_PER_CHANNEL ||
+        !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(startTime) ||
+        !Array.isArray(weekdays) || weekdays.length < 1 ||
+        weekdays.some(day => !Number.isInteger(day) || day < 0 || day > 6)) {
+      throw new Error("يجب تحديد فيديو ووقت صحيح بنظام 24 ساعة وأيام الأسبوع");
+    }
+    return { videoIndex, startTime, weekdays: [...new Set(weekdays)].sort() };
+  }).sort((a, b) => a.startTime.localeCompare(b.startTime));
+}
+function damascusClock(nowMs) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Damascus", weekday: "short", hour: "2-digit", minute: "2-digit",
+    hourCycle: "h23", numberingSystem: "latn"
+  }).formatToParts(new Date(nowMs));
+  const get = type => parts.find(part => part.type === type)?.value || "";
+  const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  return { day: weekdays.indexOf(get("weekday")), time: get("hour") + ":" + get("minute") };
+}
 function playback(catalog, id, nowMs = Date.now()) {
   const videos = catalog[id] || [];
   if (!videos.length) return null;
   const totalDuration = videos.reduce((sum, item) => sum + item.duration, 0);
   const syncEpochSeconds = nowMs / 1000;
   const playlistOffsetSeconds = totalDuration > 0 ? (syncEpochSeconds % totalDuration) : 0;
-  let remaining = playlistOffsetSeconds;
+  const meta = channelMeta(catalog, id);
+  const clock = damascusClock(nowMs);
+  const todaysSchedule = normalizeProgrammeSchedule(meta.schedule)
+    .filter(entry => entry.weekdays.includes(clock.day) && entry.videoIndex < videos.length);
+  let activeSchedule = null;
+  for (const entry of todaysSchedule) if (entry.startTime <= clock.time) activeSchedule = entry;
   let itemIndex = 0;
-  while (itemIndex < videos.length - 1 && remaining >= videos[itemIndex].duration) {
-    remaining -= videos[itemIndex].duration;
-    itemIndex++;
+  let remaining = playlistOffsetSeconds;
+  let scheduled = false;
+  if (activeSchedule) {
+    itemIndex = activeSchedule.videoIndex;
+    const [hour, minute] = activeSchedule.startTime.split(":").map(Number);
+    const [nowHour, nowMinute] = clock.time.split(":").map(Number);
+    remaining = Math.max(0, (nowHour * 60 + nowMinute - hour * 60 - minute) * 60);
+    scheduled = true;
+  } else {
+    while (itemIndex < videos.length - 1 && remaining >= videos[itemIndex].duration) {
+      remaining -= videos[itemIndex].duration;
+      itemIndex++;
+    }
   }
-  const offsetSeconds = remaining;
+  const offsetSeconds = Math.min(remaining, Math.max(0, videos[itemIndex].duration - 1));
   const nextItemIndex = (itemIndex + 1) % videos.length;
   return {
     success: true,
@@ -398,6 +444,10 @@ async function adminRoute(request, env, url, parts) {
       logoUrl: body.logoUrl === undefined ? old.logoUrl : (body.logoUrl ? String(body.logoUrl).slice(0, 2048) : null),
       logoSizeDp: body.logoSizeDp === undefined ? old.logoSizeDp : Math.max(48, Math.min(180, Number(body.logoSizeDp) || 96)),
       logoPosition: body.logoPosition === undefined ? old.logoPosition : (body.logoPosition === "top_left" ? "top_left" : "top_right"),
+      logoAnimation: body.logoAnimation === undefined ? old.logoAnimation : (["none", "float", "pulse", "slide"].includes(body.logoAnimation) ? body.logoAnimation : "none"),
+      tickerBackground: body.tickerBackground === undefined ? old.tickerBackground : (["black", "red", "blue", "green", "gold", "purple"].includes(body.tickerBackground) ? body.tickerBackground : "black"),
+      tickerShape: body.tickerShape === undefined ? old.tickerShape : (["square", "rounded", "pill"].includes(body.tickerShape) ? body.tickerShape : "rounded"),
+      schedule: body.schedule === undefined ? old.schedule : normalizeProgrammeSchedule(body.schedule),
       // The admin toggle is the only way to publish a channel to viewers.
       published: body.enabled === undefined ? old.published === true : Boolean(body.enabled),
       enabled: body.enabled === undefined ? old.published === true : Boolean(body.enabled)
