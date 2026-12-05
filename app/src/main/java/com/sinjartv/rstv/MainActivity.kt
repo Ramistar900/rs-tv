@@ -3334,6 +3334,12 @@ private fun LocalRamiAdminContent(
                 LocalRamiChannelManagerContent(onChannelsChanged = onLocalChannelsChanged)
             }
             item {
+                RamiAdSceneAdminPanel(
+                    sessionToken = adminSessionToken,
+                    onSaved = onCloudCatalogChanged
+                )
+            }
+            item {
                 Card(colors = CardDefaults.cardColors(containerColor = PanelBlack)) {
                     Column(
                         Modifier.fillMaxWidth().padding(12.dp),
@@ -3716,10 +3722,6 @@ private fun LocalRamiAdminContent(
                     }
                 }
             }
-            RamiAdSceneAdminPanel(
-                sessionToken = adminSessionToken,
-                onSaved = onCloudCatalogChanged
-            )
             // Legacy device-local channel controls are intentionally removed from
             // the shared administration screen. RAMI viewer state is controlled by Worker.
         }
