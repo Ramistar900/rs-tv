@@ -1,10 +1,39 @@
 import unittest
+from email.message import Message
+from urllib.request import Request
 from unittest.mock import patch
 
-from probe_channel_streams import probe_stream, run_audit, _probe_hls
+from probe_channel_streams import HttpsPublicRedirectHandler, probe_stream, run_audit, _probe_hls
 
 
 class StreamProbeTests(unittest.TestCase):
+
+    @patch("probe_channel_streams.public_host", return_value=True)
+    def test_allows_https_redirect_to_public_cdn_host(self, _):
+        handler = HttpsPublicRedirectHandler()
+        request = Request("https://origin.example/live.m3u8")
+        redirected = handler.redirect_request(
+            request, None, 302, "Found", Message(), "https://cdn.example/live.m3u8"
+        )
+        self.assertEqual(redirected.full_url, "https://cdn.example/live.m3u8")
+
+    def test_rejects_http_downgrade_redirect(self):
+        handler = HttpsPublicRedirectHandler()
+        request = Request("https://origin.example/live.m3u8")
+        with self.assertRaisesRegex(ValueError, "unsafe_redirect"):
+            handler.redirect_request(
+                request, None, 302, "Found", Message(), "http://cdn.example/live.m3u8"
+            )
+
+    @patch("probe_channel_streams.public_host", return_value=False)
+    def test_rejects_redirect_to_non_public_host(self, _):
+        handler = HttpsPublicRedirectHandler()
+        request = Request("https://origin.example/live.m3u8")
+        with self.assertRaisesRegex(ValueError, "redirect_host_not_public"):
+            handler.redirect_request(
+                request, None, 302, "Found", Message(), "https://internal.example/live.m3u8"
+            )
+
     def test_rejects_non_https_before_network(self):
         self.assertEqual(probe_stream("http://example.org/live")["status"], "unsafe_url")
 
