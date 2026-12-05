@@ -69,7 +69,7 @@ internal fun RamiAdSceneRenderer(
     var sceneIndex by remember(channelId) { mutableStateOf(0) }
 
     LaunchedEffect(channelId) {
-        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdScenes(channelId) } }
+        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminAdScenes(sessionToken, channelId) } }
             .onSuccess { scenes = it; loadError = null }
             .onFailure { loadError = it.message ?: "تعذر تحميل مشاهد القناة الإعلانية" }
     }
