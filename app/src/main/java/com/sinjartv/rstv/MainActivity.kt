@@ -162,6 +162,7 @@ import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 private val ScreenBlack = Color(0xFF08090C)
 private val PanelBlack = Color(0xFF151515)
@@ -1915,6 +1916,12 @@ private fun LiveContent(
                         .align(if (selectedChannel.logoPosition == "top_left") AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
                         .padding(24.dp)
                         .size(selectedChannel.logoSizeDp.coerceIn(48, 180).dp)
+                )
+            }
+            if ("rami-cloud-tv" in selectedChannel.sourceIds) {
+                RamiCloudBroadcastOverlay(
+                    channel = selectedChannel,
+                    modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
             if (selectedChannel.tvgId?.startsWith("rami-local-") == true) {
@@ -3859,6 +3866,74 @@ private fun LocalRamiChannelEditor(
             }
             LocalRamiScheduleSection(channel = LocalRamiChannelStore.load(context, channel.id))
             if (message.isNotBlank()) Text(message, color = MutedText, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun RamiCloudBroadcastOverlay(
+    channel: RSTVChannel,
+    modifier: Modifier = Modifier
+) {
+    var hour by remember(channel.streamUrl) { mutableStateOf("00") }
+    var minute by remember(channel.streamUrl) { mutableStateOf("00") }
+    var colonVisible by remember(channel.streamUrl) { mutableStateOf(true) }
+    LaunchedEffect(channel.streamUrl) {
+        val formatter = SimpleDateFormat("HH:mm", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("Asia/Damascus")
+            isLenient = false
+        }
+        while (true) {
+            val parts = formatter.format(Date()).split(":")
+            hour = parts.getOrElse(0) { "00" }
+            minute = parts.getOrElse(1) { "00" }
+            colonVisible = !colonVisible
+            delay(500L)
+        }
+    }
+    val tickerColor = when (channel.tickerBackground) {
+        "red" -> Color(0xFF9E1B24)
+        "blue" -> Color(0xFF123F78)
+        "green" -> Color(0xFF17633E)
+        "gold" -> Color(0xFF8A6818)
+        "purple" -> Color(0xFF553078)
+        else -> Color(0xDD101010)
+    }
+    val tickerShape = when (channel.tickerShape) {
+        "square" -> RoundedCornerShape(0.dp)
+        "pill" -> RoundedCornerShape(50)
+        else -> RoundedCornerShape(9.dp)
+    }
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.weight(1f).heightIn(min = 46.dp)
+                .background(tickerColor, tickerShape).padding(horizontal = 14.dp, vertical = 8.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(
+                "بث مباشر • ${channel.name}",
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+        Column(
+            modifier = Modifier.background(tickerColor, tickerShape)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(hour, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(":", color = Color.White.copy(alpha = if (colonVisible) 1f else 0.25f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(minute, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            }
+            Text("سوريا", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
