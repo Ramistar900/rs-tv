@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,7 @@ import com.bumptech.glide.Glide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 private fun sceneColor(value: String, fallback: Color): Color =
     runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(fallback)
@@ -163,6 +165,7 @@ internal fun RamiAdSceneAdminPanel(
     sessionToken: String,
     onSaved: () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
     val scenes = remember { mutableStateListOf<RamiAdScene>() }
     var channelId by remember { mutableStateOf("21") }
     var channelName by remember { mutableStateOf("RAMI الإعلانية") }
@@ -186,7 +189,7 @@ internal fun RamiAdSceneAdminPanel(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = !busy && sessionToken.length >= 32, onClick = {
                     busy = true
-                    kotlinx.coroutines.GlobalScope.launch(Dispatchers.Main) {
+                    scope.launch {
                         runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.createChannel(sessionToken, channelName, "ad_scene") } }
                             .onSuccess { channelId = it; status = "تم إنشاء قناة المشاهد الإعلانية رقم $it." }
                             .onFailure { status = it.message ?: "تعذر إنشاء القناة" }
@@ -225,7 +228,7 @@ internal fun RamiAdSceneAdminPanel(
                 OutlinedTextField(value = duration, onValueChange = { duration = it.filter(Char::isDigit).take(5) }, label = { Text("مدة المشهد بالثواني") }, modifier = Modifier.weight(1f), singleLine = true)
                 OutlinedTextField(value = fontSize, onValueChange = { fontSize = it.filter(Char::isDigit).take(2) }, label = { Text("حجم الخط") }, modifier = Modifier.weight(1f), singleLine = true)
             }
-            Button(enabled = !busy && duration.toIntOrNull() in 1..86400 && (sceneType !in setOf("image", "gif", "video") || mediaUrl.startsWith("https://")) && (sceneType != "table" || tableText.isNotBlank()) && (sceneType != "text" || sceneText.isNotBlank()), onClick = {
+            Button(enabled = !busy && (duration.toIntOrNull() ?: 0) in 1..86400 && (sceneType !in setOf("image", "gif", "video") || mediaUrl.startsWith("https://")) && (sceneType != "table" || tableText.isNotBlank()) && (sceneType != "text" || sceneText.isNotBlank()), onClick = {
                 val rows = if (sceneType == "table") tableText.lines().filter { it.isNotBlank() }.map { it.split("|").map(String::trim) } else emptyList()
                 val equalRows = rows.isEmpty() || rows.all { it.size == rows.first().size }
                 if (!equalRows) {
