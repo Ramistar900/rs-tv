@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   deploy-production:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_production == true && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/rami-tv-logo-library' || github.ref == 'refs/heads/fix/rami-admin-pin-session-20261202') }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_production == true && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout explicitly approved revision
@@ -35,6 +35,28 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || { echo "CLOUDFLARE_API_TOKEN is missing."; exit 1; }
+
+      - name: Verify required Worker authentication secrets before deployment
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4 secret list --config wrangler.toml > /tmp/rami-worker-secrets.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const secrets = JSON.parse(fs.readFileSync('/tmp/rami-worker-secrets.json', 'utf8'));
+          const names = new Set(secrets.map(item => item.name));
+          const required = ['ADMIN_PIN', 'GITHUB_TOKEN'];
+          const missing = required.filter(name => !names.has(name));
+          if (!names.has('ADMIN_SESSION_SECRET') && !names.has('ADMIN_TOKEN')) {
+            missing.push('ADMIN_SESSION_SECRET (or the existing ADMIN_TOKEN)');
+          }
+          if (missing.length) {
+            throw new Error('Production deployment blocked; configure these Worker secrets first: ' + missing.join(', '));
+          }
+          console.log('All required Worker authentication and catalog secrets are configured.');
+          NODE
 
       - name: Preflight the live catalog before any production deployment
         run: |
@@ -71,30 +93,55 @@ jobs:
           console.log('Live catalog is readable and all existing channel video URLs are preserved.');
           NODE
 
-      - name: Deploy PIN-session Worker and login rate limiter
+      - name: Deploy the shared RAMI TV catalog Worker
+        working-directory: worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          npx --yes wrangler@4 deploy --config worker/wrangler.toml
+          npx --yes wrangler@4 deploy --config wrangler.toml
 
-      - name: Verify public health and stable playback route
+      - name: Verify public health and the existing RAMI TV 1 catalog and playback
         run: |
           set -euo pipefail
           curl --fail --silent --show-error 'https://ramitv.taimd359.workers.dev/health'
-          code="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-            'https://ramitv.taimd359.workers.dev/vcdn/play/15870cbf-2629-4eb5-b054-efbd6ed75f92')"
-          test "$code" = "302" || { echo "Expected HTTP 302; received $code."; exit 1; }
+          curl --fail --silent --show-error 'https://ramitv.taimd359.workers.dev/api/channels' --output /tmp/rami-channels.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const catalog = JSON.parse(fs.readFileSync('/tmp/rami-channels.json', 'utf8'));
+          const channel = (catalog.channels || []).find(item => String(item.channel) === '1');
+          if (!catalog.success || !channel || Number(channel.videoCount) < 1) {
+            throw new Error('RAMI TV 1 is not visible with at least one video after deployment.');
+          }
+          console.log('RAMI TV 1 is published with ' + channel.videoCount + ' video(s).');
+          NODE
+          curl --fail --silent --show-error 'https://ramitv.taimd359.workers.dev/api/channel/1' --output /tmp/rami-channel-1.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const playback = JSON.parse(fs.readFileSync('/tmp/rami-channel-1.json', 'utf8'));
+          if (!playback.success || !Array.isArray(playback.videos) || playback.videos.length < 1) {
+            throw new Error('RAMI TV 1 playback endpoint did not return a valid playlist.');
+          }
+          console.log('RAMI TV 1 playback endpoint returned ' + playback.videos.length + ' video(s).');
+          NODE
 
-      - name: Confirm admin login is configured without exposing credentials
+      - name: Verify PIN login is configured without exposing a valid PIN
         run: |
           set -euo pipefail
-          code="$(curl --silent --show-error --output /tmp/rami-login-check.json --write-out '%{http_code}' \
-            --request POST 'https://ramitv.taimd359.workers.dev/admin/login' \
-            --header 'Content-Type: application/json' --data '{}')"
+          code="$(curl --silent --show-error --output /tmp/rami-admin-login-check.json --write-out '%{http_code}' \
+            --request POST --header 'Content-Type: application/json' --data '{}' \
+            'https://ramitv.taimd359.workers.dev/admin/session')"
+          test "$code" = "401" || { echo "PIN login is not ready (expected 401 for an empty PIN, received $code)."; cat /tmp/rami-admin-login-check.json; exit 1; }
+          echo "PIN login is configured and rejects an empty PIN."
+
+      - name: Confirm the protected admin catalog endpoint rejects unauthenticated requests
+        run: |
+          set -euo pipefail
+          code="$(curl --silent --show-error --output /tmp/rami-admin-check.json --write-out '%{http_code}' \
+            --request GET 'https://ramitv.taimd359.workers.dev/admin/catalog')"
           if [ "$code" = "503" ]; then
-            echo "Admin login secrets or rate-limit binding are not configured. Do not proceed with admin use."
-            cat /tmp/rami-login-check.json
+            echo "The protected admin catalog endpoint returned an unexpected service error."
+            cat /tmp/rami-admin-check.json
             exit 1
           fi
-          test "$code" = "401" || { echo "Unexpected admin login preflight status: $code"; cat /tmp/rami-login-check.json; exit 1; }
-          echo "Admin login endpoint is configured and rejects an empty PIN as expected."
+          test "$code" = "401" || { echo "Unexpected admin catalog preflight status: $code"; cat /tmp/rami-admin-check.json; exit 1; }
+          echo "The protected admin catalog endpoint correctly rejects unauthenticated requests."
