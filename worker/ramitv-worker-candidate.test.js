@@ -301,6 +301,28 @@ test("admin endpoints reject unauthenticated requests before reading the Gist", 
 });
 
 
+test("the legacy ADMIN_TOKEN is never accepted directly as an admin bearer token", async () => {
+  const env = testEnv();
+  env.ADMIN_TOKEN = "legacy-admin-token-that-is-long-enough";
+  const response = await handleRequest(new Request("https://worker.test/admin/catalog", {
+    method: "GET",
+    headers: { authorization: "Bearer " + env.ADMIN_TOKEN }
+  }), env);
+  assert.equal(response.status, 401);
+});
+
+test("tampered signed admin sessions are rejected before any catalog access", async () => {
+  const env = testEnv();
+  const token = await login(env);
+  const replacement = token.endsWith("A") ? "B" : "A";
+  const tampered = token.slice(0, -1) + replacement;
+  const response = await handleRequest(new Request("https://worker.test/admin/catalog", {
+    method: "GET",
+    headers: { authorization: "Bearer " + tampered }
+  }), env);
+  assert.equal(response.status, 401);
+});
+
 test("authenticated admin CRUD writes only through the mocked Gist API", async () => {
   const originalFetch = globalThis.fetch;
   const writes = [];
