@@ -1951,7 +1951,7 @@ private fun LiveContent(
                     PlayerView(viewContext).apply {
                         this.player = player
                         useController = false
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                         setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                         keepScreenOn = true
                     }
@@ -1959,7 +1959,7 @@ private fun LiveContent(
                 update = { view ->
                     view.player = player
                     view.useController = false
-                    view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                    view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     view.keepScreenOn = true
                 }
             )
@@ -2008,14 +2008,24 @@ private fun LiveContent(
                     .fillMaxSize()
                     .focusRequester(fullscreenFocusRequester)
                     .onPreviewKeyEvent { event ->
-                        if (
-                            event.type == KeyEventType.KeyDown &&
-                            (event.key == Key.DirectionCenter || event.key == Key.Enter)
-                        ) {
-                            showChannelTable = true
-                            true
-                        } else {
+                        if (event.type != KeyEventType.KeyDown) {
                             false
+                        } else when (event.key) {
+                            Key.Back, Key.Escape -> {
+                                if (showChannelTable) {
+                                    RoyalUiSounds.play(context, RoyalUiSound.NAV_BACK)
+                                    showChannelTable = false
+                                } else {
+                                    RoyalUiSounds.play(context, RoyalUiSound.MEDIA_FULLSCREEN_EXIT)
+                                    onExitFullscreen()
+                                }
+                                true
+                            }
+                            Key.DirectionCenter, Key.Enter -> {
+                                showChannelTable = true
+                                true
+                            }
+                            else -> false
                         }
                     }
                     .clickable {
