@@ -417,6 +417,9 @@ private fun RSTVHome() {
     var showAdminPin by remember { mutableStateOf(false) }
     var adminPin by remember { mutableStateOf("") }
     var adminPinError by remember { mutableStateOf(false) }
+    var adminPinBusy by remember { mutableStateOf(false) }
+    var adminPinMessage by remember { mutableStateOf("") }
+    var adminSessionToken by remember { mutableStateOf("") }
     var showLocalRamiAdmin by remember { mutableStateOf(false) }
     var isFullscreenPlayer by remember { mutableStateOf(false) }
     var keepPlaybackInBackground by remember(context) {
@@ -910,32 +913,75 @@ private fun RSTVHome() {
 
     if (showAdminPin) {
         AlertDialog(
-            onDismissRequest = { showAdminPin = false; adminPin = "" },
+            onDismissRequest = {
+                showAdminPin = false
+                adminPin = ""
+                adminPinError = false
+                adminPinMessage = ""
+            },
             title = { Text("دخول الإدارة", color = SoftWhite) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("أدخل رمز الإدارة لفتح إعدادات قنوات RAMİ TV.", color = MutedText)
+                    Text("أدخل رمز PIN للتحقق من Worker وفتح إعدادات قنوات RAMİ TV.", color = MutedText)
                     OutlinedTextField(
                         value = adminPin,
-                        onValueChange = { value -> adminPin = value.filter(Char::isDigit).take(6); adminPinError = false },
+                        onValueChange = { value ->
+                            adminPin = value.filter(Char::isDigit).take(6)
+                            adminPinError = false
+                            adminPinMessage = ""
+                        },
                         label = { Text("رمز PIN") },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
                     )
-                    if (adminPinError) Text("رمز PIN غير صحيح", color = AccentRed)
+                    if (adminPinError) {
+                        Text(
+                            adminPinMessage.ifBlank { "تعذر التحقق من رمز PIN" },
+                            color = AccentRed
+                        )
+                    }
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    if (adminPin == "247569") {
-                        showAdminPin = false
-                        showLocalRamiAdmin = true
-                        adminPin = ""
-                    } else adminPinError = true
-                }) { Text("دخول", color = AccentRed) }
+                TextButton(
+                    enabled = !adminPinBusy && adminPin.length == 6,
+                    onClick = {
+                        val enteredPin = adminPin
+                        adminPinBusy = true
+                        adminPinError = false
+                        adminPinMessage = ""
+                        scope.launch {
+                            runCatching {
+                                withContext(Dispatchers.IO) {
+                                    RamiTvCloudCatalog.createAdminSession(enteredPin)
+                                }
+                            }.onSuccess { session ->
+                                adminSessionToken = session
+                                showAdminPin = false
+                                showLocalRamiAdmin = true
+                                adminPin = ""
+                                adminPinError = false
+                                adminPinMessage = ""
+                            }.onFailure { error ->
+                                adminPinError = true
+                                adminPinMessage = error.message ?: "تعذر تسجيل الدخول"
+                            }
+                            adminPinBusy = false
+                        }
+                    }
+                ) {
+                    Text(if (adminPinBusy) "جارٍ التحقق..." else "دخول", color = AccentRed)
+                }
             },
-            dismissButton = { TextButton(onClick = { showAdminPin = false; adminPin = "" }) { Text("إلغاء") } },
+            dismissButton = {
+                TextButton(onClick = {
+                    showAdminPin = false
+                    adminPin = ""
+                    adminPinError = false
+                    adminPinMessage = ""
+                }) { Text("إلغاء") }
+            },
             containerColor = PanelRaised,
             titleContentColor = SoftWhite,
             textContentColor = MutedText
@@ -949,7 +995,12 @@ private fun RSTVHome() {
         ) {
             Surface(modifier = Modifier.fillMaxSize(), color = ScreenBlack) {
                 LocalRamiAdminContent(
-                    onClose = { showLocalRamiAdmin = false; libraryRevision++ },
+                    adminSessionToken = adminSessionToken,
+                    onClose = {
+                        showLocalRamiAdmin = false
+                        adminSessionToken = ""
+                        libraryRevision++
+                    },
                     onCloudCatalogChanged = {
                         scope.launch {
                             runCatching {
@@ -3050,13 +3101,13 @@ private fun readBoundedDocument(context: Context, uri: Uri): String {
 
 @Composable
 private fun LocalRamiAdminContent(
+    adminSessionToken: String,
     onClose: () -> Unit,
     onCloudCatalogChanged: () -> Unit,
     onLocalChannelsChanged: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var cloudAdminToken by remember { mutableStateOf("") }
     var cloudChannelNumber by remember { mutableStateOf("1") }
     var cloudChannelName by remember { mutableStateOf("") }
     var cloudMediaUrl by remember { mutableStateOf("") }
@@ -3064,7 +3115,7 @@ private fun LocalRamiAdminContent(
     var cloudLogoUrl by remember { mutableStateOf("") }
     var cloudLogoSize by remember { mutableIntStateOf(96) }
     var cloudLogoPosition by remember { mutableStateOf("top_right") }
-    var cloudAdminStatus by remember { mutableStateOf("أدخل رمز Worker لإضافة فيديو مشترك.") }
+    var cloudAdminStatus by remember { mutableStateOf("تم التحقق من جلسة الإدارة؛ يمكنك إدارة القنوات المشتركة.") }
     var cloudAdminBusy by remember { mutableStateOf(false) }
     val cloudAdminChannels = remember { mutableStateListOf<RamiTvAdminChannel>() }
     val parsedMediaUri = remember(cloudMediaUrl) {
@@ -3083,11 +3134,11 @@ private fun LocalRamiAdminContent(
     } == true
     val validCloudChannelNumber = cloudChannelNumber.matches(Regex("[1-9][0-9]{0,5}"))
     val validCloudDuration = cloudDuration.toDoubleOrNull()?.let { it.isFinite() && it in 1.0..604800.0 } == true
-    val canAppendVideo = !cloudAdminBusy && cloudAdminToken.length >= 32 &&
+    val canAppendVideo = !cloudAdminBusy && adminSessionToken.length >= 32 &&
         validCloudChannelNumber && validCloudDuration && supportedMediaUrl
     val addVideoDisabledReason = when {
         cloudAdminBusy -> "جارٍ تنفيذ طلب آخر؛ انتظر حتى ينتهي."
-        cloudAdminToken.length < 32 -> "أدخل رمز إدارة Worker الصحيح (32 حرفاً على الأقل) لتفعيل زر الإضافة."
+        adminSessionToken.length < 32 -> "جلسة الإدارة غير صالحة؛ أغلق اللوحة وسجّل الدخول مجدداً."
         !validCloudChannelNumber -> "أدخل رقم قناة صحيحاً بين 1 و999999."
         !validCloudDuration -> "حدد مدة من ثانية واحدة حتى 7 أيام."
         !supportedMediaUrl -> "أدخل رابط HTTPS من Archive.org أو رابط VCDN الثابت المعتمد."
@@ -3134,7 +3185,7 @@ private fun LocalRamiAdminContent(
                             source.recycle()
                         }
                         require(bytes.size <= 350 * 1024) { "حجم الشعار بعد الضغط أكبر من 350KB" }
-                        RamiTvCloudCatalog.uploadChannelLogo(cloudAdminToken, cloudChannelNumber, "image/jpeg", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                        RamiTvCloudCatalog.uploadChannelLogo(adminSessionToken, cloudChannelNumber, "image/jpeg", Base64.encodeToString(bytes, Base64.NO_WRAP))
                     }
                 }.onSuccess { cloudLogoUrl = "https://ramitv.taimd359.workers.dev/logo/$cloudChannelNumber"; cloudAdminStatus = it; onCloudCatalogChanged() }
                     .onFailure { cloudAdminStatus = it.message ?: "تعذر رفع الشعار" }
@@ -3179,15 +3230,6 @@ private fun LocalRamiAdminContent(
                             color = MutedText,
                             fontSize = 10.sp
                         )
-                        OutlinedTextField(
-                            value = cloudAdminToken,
-                            onValueChange = { cloudAdminToken = it.take(256) },
-                            label = { Text("رمز إدارة Worker") },
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            modifier = Modifier.fillMaxWidth()
-                        )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
                                 value = cloudChannelNumber,
@@ -3231,12 +3273,12 @@ private fun LocalRamiAdminContent(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32, onClick = {
+                            Button(enabled = !cloudAdminBusy && adminSessionToken.length >= 32, onClick = {
                                 cloudAdminBusy = true
                                 scope.launch {
                                     runCatching { withContext(Dispatchers.IO) {
-                                        val createdId = RamiTvCloudCatalog.createChannel(cloudAdminToken, cloudChannelName)
-                                        createdId to RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
+                                        val createdId = RamiTvCloudCatalog.createChannel(adminSessionToken, cloudChannelName)
+                                        createdId to RamiTvCloudCatalog.loadAdminChannels(adminSessionToken)
                                     } }.onSuccess { (createdId, loadedChannels) ->
                                         cloudChannelNumber = createdId
                                         // Never carry the previous channel's logo or media URL into a new slot.
@@ -3252,24 +3294,24 @@ private fun LocalRamiAdminContent(
                                     cloudAdminBusy = false
                                 }
                             }, modifier = Modifier.weight(1f)) { Text("إنشاء قناة جديدة") }
-                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 &&
+                            Button(enabled = !cloudAdminBusy && adminSessionToken.length >= 32 &&
                                 validCloudChannelNumber, onClick = {
                                 cloudAdminBusy = true
                                 scope.launch {
                                     runCatching { withContext(Dispatchers.IO) {
                                         val nameMessage = if (cloudChannelName.isNotBlank()) {
                                             RamiTvCloudCatalog.saveChannelName(
-                                                cloudAdminToken, cloudChannelNumber, cloudChannelName
+                                                adminSessionToken, cloudChannelNumber, cloudChannelName
                                             )
                                         } else {
                                             "تم الإبقاء على اسم القناة دون تغيير"
                                         }
                                         RamiTvCloudCatalog.saveLogoSettings(
-                                            cloudAdminToken, cloudChannelNumber,
+                                            adminSessionToken, cloudChannelNumber,
                                             cloudLogoUrl.trim().takeIf { it.isNotBlank() },
                                             cloudLogoSize, cloudLogoPosition
                                         )
-                                        val loaded = RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
+                                        val loaded = RamiTvCloudCatalog.loadAdminChannels(adminSessionToken)
                                         nameMessage to loaded
                                     } }.onSuccess { (message, loadedChannels) ->
                                         cloudAdminStatus = "$message — تم حفظ إعدادات الشعار والمكان والحجم."
@@ -3294,7 +3336,7 @@ private fun LocalRamiAdminContent(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            "لإضافة الفيديو: أدخل رمز الإدارة والرابط، ثم اختر مدة التشغيل. المدة المضبوطة حالياً: ${cloudDuration.ifBlank { "غير محددة" }} ثانية.",
+                            "لإضافة الفيديو: أدخل الرابط واختر مدة التشغيل. المدة المضبوطة حالياً: ${cloudDuration.ifBlank { "غير محددة" }} ثانية.",
                             color = MutedText,
                             fontSize = 10.sp
                         )
@@ -3309,7 +3351,7 @@ private fun LocalRamiAdminContent(
                                     runCatching {
                                         withContext(Dispatchers.IO) {
                                             RamiTvCloudCatalog.appendVideo(
-                                                cloudAdminToken,
+                                                adminSessionToken,
                                                 channelId,
                                                 cloudMediaUrl.trim(),
                                                 duration
@@ -3345,7 +3387,7 @@ private fun LocalRamiAdminContent(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Button(
-                            enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 &&
+                            enabled = !cloudAdminBusy && adminSessionToken.length >= 32 &&
                                 validCloudChannelNumber,
                             onClick = { cloudLogoPicker.launch(arrayOf("image/*")) },
                             modifier = Modifier.fillMaxWidth()
@@ -3389,13 +3431,13 @@ private fun LocalRamiAdminContent(
                             Text("إدارة القنوات وحالة ظهورها", color = Silver, fontWeight = FontWeight.Bold)
                         }
                         Button(
-                            enabled = !cloudAdminBusy && cloudAdminToken.length >= 32,
+                            enabled = !cloudAdminBusy && adminSessionToken.length >= 32,
                             onClick = {
                                 cloudAdminBusy = true
                                 scope.launch {
                                     runCatching {
                                         withContext(Dispatchers.IO) {
-                                            RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
+                                            RamiTvCloudCatalog.loadAdminChannels(adminSessionToken)
                                         }
                                     }.onSuccess { loaded ->
                                         cloudAdminChannels.clear()
@@ -3444,7 +3486,7 @@ private fun LocalRamiAdminContent(
                                             runCatching {
                                                 withContext(Dispatchers.IO) {
                                                     RamiTvCloudCatalog.setChannelEnabled(
-                                                        cloudAdminToken, channel.channel, !channel.enabled
+                                                        adminSessionToken, channel.channel, !channel.enabled
                                                     )
                                                 }
                                             }.onSuccess { message ->
