@@ -167,7 +167,7 @@ function summarize(catalog) {
       totalDuration: videos.reduce((sum, item) => sum + item.duration, 0)
     });
   }
-  return { channels, invalidChannels };
+  return { channels, invalidChannels, serverTimeMs: Date.now() };
 }
 function normalizeProgrammeSchedule(value) {
   if (value === undefined || value === null) return [];
