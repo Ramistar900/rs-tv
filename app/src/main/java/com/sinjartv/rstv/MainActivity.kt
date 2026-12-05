@@ -13,7 +13,6 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.media.MediaMetadataRetriever
 import android.os.Bundle
-import android.view.KeyEvent as AndroidKeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -2014,8 +2013,7 @@ private fun LiveContent(
                             false
                         } else if (
                             event.key == Key.Back ||
-                            event.key == Key.Escape ||
-                            event.nativeKeyEvent.keyCode == AndroidKeyEvent.KEYCODE_TV_EXIT
+                            event.key == Key.Escape
                         ) {
                             if (showChannelTable) {
                                     RoyalUiSounds.play(context, RoyalUiSound.NAV_BACK)
