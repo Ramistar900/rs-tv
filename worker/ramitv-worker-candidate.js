@@ -234,7 +234,7 @@ async function readBody(request) {
 function base64UrlEncode(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
 function base64UrlDecode(value) {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
@@ -277,7 +277,7 @@ async function issueAdminSession(env) {
 }
 async function authorized(request, env) {
   const header = request.headers.get("authorization") || "";
-  const match = header.match(/^Bearer ([A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)$/);
+  const match = header.match(/^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/);
   if (!match) return false;
   try {
     const [payloadPart, signaturePart] = match[1].split(".");
@@ -295,7 +295,7 @@ async function authorized(request, env) {
   }
 }
 async function createAdminSession(request, env) {
-  if (!env.ADMIN_PIN || !/^\\d{6}$/.test(String(env.ADMIN_PIN)) ||
+  if (!env.ADMIN_PIN || !/^\d{6}$/.test(String(env.ADMIN_PIN)) ||
       !env.ADMIN_SESSION_SECRET || String(env.ADMIN_SESSION_SECRET).length < 32) {
     return json({ success: false, error: "إعداد مصادقة الإدارة غير مكتمل على Worker" }, 503);
   }
@@ -321,7 +321,7 @@ async function createAdminSession(request, env) {
     return json({ success: false, error: "طلب تسجيل الدخول غير صالح" }, 400);
   }
   const pin = typeof body.pin === "string" ? body.pin : "";
-  if (!/^\\d{6}$/.test(pin) || !constantTimeEqual(pin, String(env.ADMIN_PIN))) {
+  if (!/^\d{6}$/.test(pin) || !constantTimeEqual(pin, String(env.ADMIN_PIN))) {
     return json({ success: false, error: "رمز PIN غير صحيح" }, 401);
   }
   try {
