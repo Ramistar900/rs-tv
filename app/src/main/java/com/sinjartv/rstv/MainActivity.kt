@@ -1815,6 +1815,27 @@ private fun LiveContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    var logoMotionPhase by remember(selectedChannel?.streamUrl) { mutableStateOf(false) }
+    LaunchedEffect(selectedChannel?.streamUrl, selectedChannel?.logoAnimation) {
+        if (selectedChannel?.logoAnimation in setOf("pulse", "float", "slide")) {
+            while (true) {
+                logoMotionPhase = !logoMotionPhase
+                delay(1100L)
+            }
+        } else {
+            logoMotionPhase = false
+        }
+    }
+    val logoMotionScale by animateFloatAsState(
+        targetValue = if (selectedChannel?.logoAnimation == "pulse" && logoMotionPhase) 1.07f else 1f,
+        animationSpec = tween(durationMillis = 650),
+        label = "ramiChannelLogoPulse"
+    )
+    val logoMotionShift by animateFloatAsState(
+        targetValue = if (logoMotionPhase) 7f else -7f,
+        animationSpec = tween(durationMillis = 900),
+        label = "ramiChannelLogoMotion"
+    )
     var channelLogoBitmap by remember(selectedChannel?.logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
     LaunchedEffect(selectedChannel?.logoUrl) {
         val address = selectedChannel?.logoUrl
@@ -1916,6 +1937,12 @@ private fun LiveContent(
                         .align(if (selectedChannel.logoPosition == "top_left") AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
                         .padding(24.dp)
                         .size(selectedChannel.logoSizeDp.coerceIn(48, 180).dp)
+                        .graphicsLayer {
+                            scaleX = logoMotionScale
+                            scaleY = logoMotionScale
+                            translationY = if (selectedChannel.logoAnimation == "float") logoMotionShift else 0f
+                            translationX = if (selectedChannel.logoAnimation == "slide") logoMotionShift else 0f
+                        }
                 )
             }
             if ("rami-cloud-tv" in selectedChannel.sourceIds) {
