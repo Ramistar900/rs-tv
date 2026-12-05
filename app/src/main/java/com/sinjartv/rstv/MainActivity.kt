@@ -3917,7 +3917,7 @@ private fun RamiCloudBroadcastOverlay(
             isLenient = false
         }
         while (true) {
-            val parts = formatter.format(Date()).split(":")
+            val parts = formatter.format(Date(System.currentTimeMillis() + channel.serverTimeOffsetMs)).split(":")
             hour = parts.getOrElse(0) { "00" }
             minute = parts.getOrElse(1) { "00" }
             colonVisible = !colonVisible
