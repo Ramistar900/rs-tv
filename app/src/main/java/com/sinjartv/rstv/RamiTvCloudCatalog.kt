@@ -221,6 +221,13 @@ internal object RamiTvCloudCatalog {
         return "تم رفع شعار RAMİ TV $channelId إلى التخزين المشترك"
     }
 
+    fun initializeAdminCatalog(sessionToken: String): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        val result = requestAdminJson("$WORKER_BASE/admin/catalog/initialize", sessionToken, "POST", JSONObject())
+        require(result.optBoolean("success")) { result.optString("error", "تعذرت تهيئة أقسام القنوات") }
+        return "تم تجهيز أقسام القنوات العشرين مع الحفاظ على الفيديوهات الحالية"
+    }
+
     fun loadAdminChannels(sessionToken: String): List<RamiTvAdminChannel> {
         require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         val root = requestAdminJson("$WORKER_BASE/admin/catalog", sessionToken, "GET")
