@@ -739,3 +739,80 @@ test("channel metadata updates preserve unknown legacy fields", async () => {
   }
 });
 
+
+test("seeds twenty independent admin channel sections without replacing existing channel media", async () => {
+  const originalFetch = globalThis.fetch;
+  let gist = { "1": sample["1"], "_meta": { "1": { name: "Existing", enabled: false, published: false } }, legacy_note: "keep" };
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected fetch: " + address);
+  };
+  try {
+    const env = testEnv();
+    const token = await login(env);
+    const response = await handleRequest(new Request("https://worker.test/admin/catalog/initialize", {
+      method: "POST", headers: { authorization: `Bearer ${token}` }
+    }), env);
+    assert.equal(response.status, 200);
+    assert.equal(gist["1"].length, 2);
+    assert.equal(gist._meta["1"].name, "Existing");
+    assert.equal(gist.legacy_note, "keep");
+    for (let id = 1; id <= 20; id++) {
+      assert.ok(Array.isArray(gist[String(id)]));
+      assert.ok(gist._meta[String(id)]);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("normalizes Damascus schedule and fixed broadcast style settings", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": {
+      schedule: [{ videoIndex: 1, startTime: "17:30", weekdays: [0, 2, 6] }],
+      logoAnimation: "pulse", tickerBackground: "gold", tickerShape: "pill"
+    } }
+  });
+  assert.deepEqual(catalog._meta["1"].schedule, [
+    { videoIndex: 1, startTime: "17:30", weekdays: [0, 2, 6] }
+  ]);
+  assert.equal(catalog._meta["1"].logoAnimation, "pulse");
+  assert.equal(catalog._meta["1"].tickerBackground, "gold");
+  assert.equal(catalog._meta["1"].tickerShape, "pill");
+});
+
+test("selects scheduled video using Damascus 24-hour clock and English digits", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": {
+      published: true,
+      schedule: [{ videoIndex: 1, startTime: "17:00", weekdays: [6] }]
+    } }
+  });
+  const result = playback(catalog, "1", Date.parse("2026-12-05T15:00:00Z"));
+  assert.equal(result.scheduled, true);
+  assert.equal(result.itemIndex, 1);
+  assert.equal(result.timezone, "Asia/Damascus");
+  assert.equal(result.clockTime, "18:00");
+  assert.equal(result.clockLabel, "سوريا");
+  assert.match(result.clockTime, /^[0-9]{2}:[0-9]{2}$/);
+});
+
+test("falls back to synchronized playlist when no Damascus schedule applies", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": {
+      schedule: [{ videoIndex: 1, startTime: "19:00", weekdays: [6] }]
+    } }
+  });
+  const result = playback(catalog, "1", Date.parse("2026-12-05T15:00:00Z"));
+  assert.equal(result.scheduled, false);
+});
