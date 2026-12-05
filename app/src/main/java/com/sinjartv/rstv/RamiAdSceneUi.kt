@@ -69,7 +69,7 @@ internal fun RamiAdSceneRenderer(
     var sceneIndex by remember(channelId) { mutableStateOf(0) }
 
     LaunchedEffect(channelId) {
-        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminAdScenes(sessionToken, channelId) } }
+        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdScenes(channelId) } }
             .onSuccess { scenes = it; loadError = null }
             .onFailure { loadError = it.message ?: "تعذر تحميل مشاهد القناة الإعلانية" }
     }
@@ -203,7 +203,7 @@ internal fun RamiAdSceneAdminPanel(
                 Button(enabled = !busy && sessionToken.length >= 32 && channelId.isNotBlank(), onClick = {
                     busy = true
                     scope.launch {
-                        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdScenes(channelId) } }
+                        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminAdScenes(sessionToken, channelId) } }
                             .onSuccess { scenes.clear(); scenes.addAll(it); status = "تم تحميل ${it.size} مشهد." }
                             .onFailure { status = it.message ?: "تعذر تحميل المشاهد" }
                         busy = false
