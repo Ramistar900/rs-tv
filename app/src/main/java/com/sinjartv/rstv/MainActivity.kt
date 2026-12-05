@@ -850,8 +850,12 @@ private fun RSTVHome() {
                     val playback = withContext(Dispatchers.IO) {
                         RamiTvCloudCatalog.loadPlayback(channelId)
                     }
-                    val orderedUrls = (playback.videos.drop(playback.itemIndex) +
-                        playback.videos.take(playback.itemIndex)).map { it.url }
+                    val orderedUrls = if (playback.scheduled) {
+                        listOf(playback.videos[playback.itemIndex].url)
+                    } else {
+                        (playback.videos.drop(playback.itemIndex) +
+                            playback.videos.take(playback.itemIndex)).map { it.url }
+                    }
                     val started = RamiPlaybackCommands.playIptvPlaylist(
                         exoPlayer,
                         orderedUrls,
