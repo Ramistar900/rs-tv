@@ -161,10 +161,10 @@ jobs:
           set -euo pipefail
           tag="sinjar-tv-pr-${{ github.event.pull_request.number }}"
           release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.id')"
-          notes="$(printf 'Experimental SINJAR TV debug build for owner testing.\nThis is not a production release.\nSource commit: %s\n' "$GITHUB_SHA")"
+          notes="$(printf 'Experimental SINJAR TV debug build for owner testing.\nThis is not a production release.\nSource commit: %s\n' "${{ github.event.pull_request.head.sha }}")"
           gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" \
             -f name="SINJAR TV Test Build PR #${{ github.event.pull_request.number }}" \
-            -f target_commitish="$GITHUB_SHA" \
+            -f target_commitish="${{ github.event.pull_request.head.sha }}" \
             -F draft=true -F prerelease=true \
             -f body="$notes"
 
