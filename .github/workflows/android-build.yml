@@ -3,7 +3,7 @@ name: RS TV Android Build
 
 on:
   push:
-    branches: [main, feature/royal-ui-sounds-integration, experiment/channel-position-resume, feature/rami-tv-global-playback, feature/unified-live-channel-catalog, fix/central-rami-admin-mainline-rebase]
+    branches: [main, feature/royal-ui-sounds-integration, experiment/channel-position-resume, feature/rami-tv-global-playback, feature/unified-live-channel-catalog, fix/central-rami-admin-mainline-rebase, fix/rami-live-channel-list]
     paths:
       - "app/**"
       - "royal-ui-sounds/**"
