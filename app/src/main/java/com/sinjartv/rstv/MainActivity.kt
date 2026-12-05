@@ -3441,6 +3441,7 @@ private fun LocalRamiAdminContent(
                                 scope.launch {
                                     runCatching {
                                         withContext(Dispatchers.IO) {
+                                            RamiTvCloudCatalog.initializeAdminCatalog(adminSessionToken)
                                             RamiTvCloudCatalog.loadAdminChannels(adminSessionToken)
                                         }
                                     }.onSuccess { loaded ->
@@ -3456,61 +3457,148 @@ private fun LocalRamiAdminContent(
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("تحميل القنوات وحالة التفعيل") }
                         cloudAdminChannels.forEach { channel ->
-                            Row(
+                            var programmeTime by remember(channel.channel) { mutableStateOf("18:00") }
+                            var programmeVideo by remember(channel.channel) { mutableStateOf("0") }
+                            var logoMotion by remember(channel.channel, channel.logoAnimation) { mutableStateOf(channel.logoAnimation) }
+                            var tickerColor by remember(channel.channel, channel.tickerBackground) { mutableStateOf(channel.tickerBackground) }
+                            var tickerShape by remember(channel.channel, channel.tickerShape) { mutableStateOf(channel.tickerShape) }
+                            Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                colors = CardDefaults.cardColors(containerColor = PanelRaised),
+                                shape = RoundedCornerShape(12.dp)
                             ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(channel.name.ifBlank { "RAMİ TV ${channel.channel}" }, color = SoftWhite, fontWeight = FontWeight.Bold)
-                                    Text("رقم القناة: ${channel.channel}", color = MutedText, fontSize = 9.sp)
-                                    Text(
-                                        "${channel.videoCount} فيديو • ${if (channel.enabled) "ظاهرة للمشاهدين" else "مخفية"}",
-                                        color = MutedText,
-                                        fontSize = 10.sp
-                                    )
-                                }
-                                Button(
-                                    enabled = !cloudAdminBusy,
-                                    onClick = {
-                                        cloudChannelNumber = channel.channel
-                                        cloudChannelName = channel.name
-                                        cloudLogoUrl = channel.logoUrl.orEmpty()
-                                        cloudLogoSize = channel.logoSizeDp
-                                        cloudLogoPosition = channel.logoPosition
-                                        cloudAdminStatus = "تم اختيار القناة ${channel.channel} للتعديل."
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = PanelRaised)
-                                ) { Text("اختيار") }
-                                Button(
-                                    enabled = !cloudAdminBusy,
-                                    onClick = {
-                                        cloudAdminBusy = true
-                                        scope.launch {
-                                            runCatching {
-                                                withContext(Dispatchers.IO) {
-                                                    RamiTvCloudCatalog.setChannelEnabled(
-                                                        adminSessionToken, channel.channel, !channel.enabled
-                                                    )
-                                                }
-                                            }.onSuccess { message ->
-                                                val index = cloudAdminChannels.indexOfFirst { it.channel == channel.channel }
-                                                if (index >= 0) cloudAdminChannels[index] = channel.copy(enabled = !channel.enabled)
-                                                cloudAdminStatus = message
-                                                onCloudCatalogChanged()
-                                            }.onFailure { error ->
-                                                cloudAdminStatus = error.message ?: "تعذر تغيير حالة القناة"
-                                            }
-                                            cloudAdminBusy = false
+                                Column(
+                                    Modifier.fillMaxWidth().padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(channel.name.ifBlank { "RAMİ TV ${channel.channel}" }, color = SoftWhite, fontWeight = FontWeight.Bold)
+                                            Text("قسم مستقل • القناة ${channel.channel} • ${channel.videoCount} فيديو", color = MutedText, fontSize = 10.sp)
+                                            Text(if (channel.enabled) "ظاهرة للمشاهدين" else "مخفية", color = MutedText, fontSize = 10.sp)
                                         }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (channel.enabled) AccentRed else PanelRaised,
-                                        contentColor = SoftWhite
-                                    )
-                                ) { Text(if (channel.enabled) "إخفاء" else "تفعيل") }
+                                        Button(
+                                            enabled = !cloudAdminBusy,
+                                            onClick = {
+                                                cloudChannelNumber = channel.channel
+                                                cloudChannelName = channel.name
+                                                cloudLogoUrl = channel.logoUrl.orEmpty()
+                                                cloudLogoSize = channel.logoSizeDp
+                                                cloudLogoPosition = channel.logoPosition
+                                                cloudAdminStatus = "تم اختيار القناة ${channel.channel} للتعديل."
+                                            },
+                                            colors = ButtonDefaults.buttonColors(containerColor = ScreenBlack)
+                                        ) { Text("إعدادات القناة") }
+                                        Button(
+                                            enabled = !cloudAdminBusy,
+                                            onClick = {
+                                                cloudAdminBusy = true
+                                                scope.launch {
+                                                    runCatching {
+                                                        withContext(Dispatchers.IO) {
+                                                            RamiTvCloudCatalog.setChannelEnabled(
+                                                                adminSessionToken, channel.channel, !channel.enabled
+                                                            )
+                                                        }
+                                                    }.onSuccess { message ->
+                                                        val index = cloudAdminChannels.indexOfFirst { it.channel == channel.channel }
+                                                        if (index >= 0) cloudAdminChannels[index] = channel.copy(enabled = !channel.enabled)
+                                                        cloudAdminStatus = message
+                                                        onCloudCatalogChanged()
+                                                    }.onFailure { error ->
+                                                        cloudAdminStatus = error.message ?: "تعذر تغيير حالة القناة"
+                                                    }
+                                                    cloudAdminBusy = false
+                                                }
+                                            },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = if (channel.enabled) AccentRed else ScreenBlack,
+                                                contentColor = SoftWhite
+                                            )
+                                        ) { Text(if (channel.enabled) "إخفاء" else "تفعيل") }
+                                    }
+                                    Text("جدول البرامج • توقيت سوريا • 24 ساعة", color = SoftWhite, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                    channel.schedule.forEach { slot ->
+                                        Text(
+                                            "${slot.startTime}  ←  فيديو ${slot.videoIndex + 1}  •  أيام الأسبوع: ${slot.weekdays.joinToString()}",
+                                            color = MutedText,
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        OutlinedTextField(
+                                            value = programmeTime,
+                                            onValueChange = { programmeTime = it.filter { ch -> ch.isDigit() || ch == ':' }.take(5) },
+                                            label = { Text("الساعة HH:mm") },
+                                            singleLine = true,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        OutlinedTextField(
+                                            value = programmeVideo,
+                                            onValueChange = { programmeVideo = it.filter(Char::isDigit).take(3) },
+                                            label = { Text("رقم الفيديو") },
+                                            singleLine = true,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(onClick = {
+                                            logoMotion = when (logoMotion) {
+                                                "none" -> "float"; "float" -> "pulse"; "pulse" -> "slide"; else -> "none"
+                                            }
+                                        }) { Text("حركة الشعار: ${logoMotion}", color = Silver, fontSize = 10.sp) }
+                                        TextButton(onClick = {
+                                            tickerColor = when (tickerColor) {
+                                                "black" -> "red"; "red" -> "blue"; "blue" -> "green"; "green" -> "gold"; "gold" -> "purple"; else -> "black"
+                                            }
+                                        }) { Text("لون الشريط: ${tickerColor}", color = Silver, fontSize = 10.sp) }
+                                        TextButton(onClick = {
+                                            tickerShape = when (tickerShape) {
+                                                "square" -> "rounded"; "rounded" -> "pill"; else -> "square"
+                                            }
+                                        }) { Text("شكل الشريط: ${tickerShape}", color = Silver, fontSize = 10.sp) }
+                                    }
+                                    Button(
+                                        enabled = !cloudAdminBusy && channel.videoCount > 0 &&
+                                            programmeTime.matches(Regex("(?:[01][0-9]|2[0-3]):[0-5][0-9]")) &&
+                                            (programmeVideo.toIntOrNull() ?: 0) in 1..channel.videoCount,
+                                        onClick = {
+                                            val nextSchedule = channel.schedule + RamiTvProgrammeSlot(
+                                                videoIndex = (programmeVideo.toIntOrNull() ?: 1) - 1,
+                                                startTime = programmeTime,
+                                                weekdays = (0..6).toList()
+                                            )
+                                            cloudAdminBusy = true
+                                            scope.launch {
+                                                runCatching {
+                                                    withContext(Dispatchers.IO) {
+                                                        RamiTvCloudCatalog.saveBroadcastSettings(
+                                                            adminSessionToken, channel.channel, nextSchedule,
+                                                            logoMotion, tickerColor, tickerShape
+                                                        )
+                                                    }
+                                                }.onSuccess { message ->
+                                                    val index = cloudAdminChannels.indexOfFirst { it.channel == channel.channel }
+                                                    if (index >= 0) cloudAdminChannels[index] = channel.copy(
+                                                        schedule = nextSchedule,
+                                                        logoAnimation = logoMotion,
+                                                        tickerBackground = tickerColor,
+                                                        tickerShape = tickerShape
+                                                    )
+                                                    cloudAdminStatus = message
+                                                }.onFailure { error ->
+                                                    cloudAdminStatus = error.message ?: "تعذر حفظ إعدادات القناة"
+                                                }
+                                                cloudAdminBusy = false
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack)
+                                    ) { Text("حفظ جدول البرامج ومظهر القناة") }
+                                }
                             }
                         }
+
                     }
                 }
             }
