@@ -1114,7 +1114,7 @@ private fun RSTVHome() {
                     onPlay = ::playChannel,
                     onToggleFavorite = ::toggleFavourite,
                     isFavorite = { it.streamUrl in favoriteUrls },
-                    player = if (activePlaybackType == "local") localPlaybackController else exoPlayer,
+                    player = exoPlayer,
                     status = status,
                     skippedUnsafeLinks = skippedUnsafeLinks,
                     onNavigate = ::navigateToTab,
@@ -1197,7 +1197,7 @@ private fun RSTVHome() {
                             remotePlaylistStatus = remotePlaylistStatus,
                             sourceLibraryStatus = sourceLibraryStatus,
                             sourceLibraryCount = sourceLibraryCount,
-                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size + visibleLocalRamiChannels.size,
+                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size,
                             onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
@@ -1210,7 +1210,6 @@ private fun RSTVHome() {
                             },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
-                            localRamiChannels = visibleLocalRamiChannels,
                             selectedChannel = selectedChannel,
                             isFullscreenPlayer = isFullscreenPlayer,
                             onExitFullscreen = {
@@ -1323,8 +1322,7 @@ private fun RSTVHome() {
                                 context.getSharedPreferences(RamiTvOnePlaybackService.SETTINGS_PREFS, Context.MODE_PRIVATE)
                                     .edit().putBoolean(RamiTvOnePlaybackService.KEY_KEEP_BACKGROUND, keepPlaybackInBackground).apply()
                             },
-                            onLocalChannelSelected = { selectedChannel = null; isFullscreenPlayer = false; activePlaybackType = "local" },
-                            modifier = Modifier.weight(1f)
+                                    modifier = Modifier.weight(1f)
                         )
                     }
                     NavigationBar(
@@ -1746,7 +1744,6 @@ private fun orderedChannelGroups(channels: List<RSTVChannel>): List<Pair<String,
 // Channel logo loading state is scoped inside LiveContent so the fullscreen player can render it.
 private fun LiveContent(
     channels: List<RSTVChannel>,
-    localRamiChannels: List<LocalRamiChannelConfig>,
     selectedChannel: RSTVChannel?,
     isFullscreenPlayer: Boolean,
     onExitFullscreen: () -> Unit,
@@ -1759,7 +1756,6 @@ private fun LiveContent(
     player: MediaController?,
     status: String,
     skippedUnsafeLinks: Int,
-    onLocalChannelSelected: () -> Unit,
     activePlaybackType: String,
     modifier: Modifier = Modifier
 ) {
