@@ -26,7 +26,7 @@ permissions:
 
 concurrency:
   group: rs-tv-playlist-quality-audit
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   audit:
@@ -54,11 +54,9 @@ jobs:
         run: python tools/probe_channel_streams.py --output stream-probe-report.json
 
       - name: Rotate and test a global batch of unique stream URLs
-        if: github.event_name != 'pull_request'
         run: python tools/scan_channel_health.py --limit 600 --workers 24 --state catalog/generated/stream-health.json --output channel-health-report.json
 
       - name: Publish global channel health summary
-        if: github.event_name != 'pull_request'
         run: |
           python - <<'PY'
           import json
@@ -133,7 +131,6 @@ jobs:
 
 
       - name: Upload stream health state for the persistence job
-        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: rs-tv-stream-health-state
