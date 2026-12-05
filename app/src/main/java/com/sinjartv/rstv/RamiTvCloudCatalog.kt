@@ -101,6 +101,9 @@ internal object RamiTvCloudCatalog {
                 streamUrl = "$WORKER_BASE/api/channel/$numericId",
                 logoSizeDp = item.optInt("logoSizeDp", 96).coerceIn(48, 180),
                 logoPosition = if (item.optString("logoPosition") == "top_left") "top_left" else "top_right",
+                logoAnimation = item.optString("logoAnimation", "none"),
+                tickerBackground = item.optString("tickerBackground", "black"),
+                tickerShape = item.optString("tickerShape", "rounded"),
                 sourceIds = setOf("rami-cloud-tv"),
                 sourceNames = setOf("RAMİ TV"),
                 sourceProviders = setOf("RAMİ TV")
