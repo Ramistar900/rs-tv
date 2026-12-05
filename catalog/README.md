@@ -50,7 +50,7 @@ Different URLs for the same broadcaster may still represent separate feeds or mi
 
 An HTTPS URL, public M3U file, or successful HTTP response is not by itself evidence of permission to redistribute or watch a channel. Country lists may include geo-restricted feeds, streams may stop working, and broadcaster rights vary by competition, programme and territory. RS TV must not add pirated sources, paid channels without a valid entitlement, DRM/access-control bypasses, anonymous file hosts, or channels whose rights/source cannot be established.
 
-The app filters malformed and non-HTTPS playlist entries. Technical checks are diagnostic only; passing an endpoint or manifest check does not establish playback on every device or legal permission. Only entries with separate source/rights evidence and technical verification should be described as approved or licensed. The app must not promise that every channel is available in Türkiye.
+The app filters malformed and non-HTTPS playlist entries. The health scanner labels a stream `stale` after three consecutive 404 responses (including a first-segment 404); this is a technical availability label, not a rights rejection. Technical checks are diagnostic only; passing an endpoint or manifest check does not establish playback on every device or legal permission. Only entries with separate source/rights evidence and technical verification should be described as approved or licensed. The app must not promise that every channel is available in Türkiye.
 
 ## Movies and series packages
 
