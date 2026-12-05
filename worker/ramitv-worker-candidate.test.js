@@ -885,3 +885,42 @@ test("public advertising scenes endpoint returns scene data only for a published
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("authenticated admin can save and publish the advertising scene playlist without adding videos", async () => {
+  const originalFetch = globalThis.fetch;
+  let gist = { "21": [], "_meta": { "21": { name: "RAMI الإعلانية", channelType: "ad_scene", enabled: false, published: false } } };
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected fetch: " + address);
+  };
+  try {
+    const env = testEnv();
+    const token = await login(env);
+    const scenes = [
+      { id: "notice", type: "text", title: "تعريف", text: "RAMI TV", durationSeconds: 14 },
+      { id: "schedule", type: "table", title: "البرامج", durationSeconds: 35,
+        rows: [["الوقت", "البرنامج"], ["18:00", "الأخبار"]] }
+    ];
+    const response = await handleRequest(new Request("https://worker.test/admin/channel/21", {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ channelType: "ad_scene", scenes, enabled: true })
+    }), env);
+    assert.equal(response.status, 200);
+    assert.equal(gist["21"].length, 0);
+    assert.equal(gist._meta["21"].channelType, "ad_scene");
+    assert.equal(gist._meta["21"].published, true);
+    assert.equal(gist._meta["21"].scenes.length, 2);
+    assert.equal(gist._meta["21"].scenes[1].durationSeconds, 35);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
