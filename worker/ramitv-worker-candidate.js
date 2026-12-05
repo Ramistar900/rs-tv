@@ -80,6 +80,8 @@ function safeAdScene(value, index) {
   const durationSeconds = Number(value.durationSeconds);
   if (!Number.isInteger(durationSeconds) || durationSeconds < 1 || durationSeconds > 86400)
     throw new Error("مدة المشهد يجب أن تكون بين ثانية و24 ساعة");
+  if (type === "video" && durationSeconds > 300)
+    throw new Error("الفيديو الإعلاني يجب ألا يتجاوز 5 دقائق");
   const scene = {
     id: String(value.id || ("scene-" + (index + 1))).slice(0, 64),
     type,
