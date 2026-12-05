@@ -400,7 +400,7 @@ private fun RSTVHome() {
     var adminPinBusy by remember { mutableStateOf(false) }
     var adminPinMessage by remember { mutableStateOf("") }
     var adminSessionToken by remember { mutableStateOf("") }
-    var showLocalRamiAdmin by remember { mutableStateOf(false) }
+    var showRamiCloudAdmin by remember { mutableStateOf(false) }
     var isFullscreenPlayer by remember { mutableStateOf(false) }
     var keepPlaybackInBackground by remember(context) {
         mutableStateOf(context.getSharedPreferences(RamiTvOnePlaybackService.SETTINGS_PREFS, Context.MODE_PRIVATE)
@@ -925,7 +925,7 @@ private fun RSTVHome() {
                             }.onSuccess { session ->
                                 adminSessionToken = session
                                 showAdminPin = false
-                                showLocalRamiAdmin = true
+                                showRamiCloudAdmin = true
                                 adminPin = ""
                                 adminPinError = false
                                 adminPinMessage = ""
@@ -954,10 +954,10 @@ private fun RSTVHome() {
         )
     }
 
-    if (showLocalRamiAdmin) {
+    if (showRamiCloudAdmin) {
         Dialog(
             onDismissRequest = {
-                showLocalRamiAdmin = false
+                showRamiCloudAdmin = false
                 adminSessionToken = ""
                 libraryRevision++
             },
@@ -967,7 +967,7 @@ private fun RSTVHome() {
                 RamiCloudAdminContent(
                     adminSessionToken = adminSessionToken,
                     onClose = {
-                        showLocalRamiAdmin = false
+                        showRamiCloudAdmin = false
                         adminSessionToken = ""
                         libraryRevision++
                     },
@@ -1300,7 +1300,7 @@ private fun RSTVHome() {
                             onPlay = ::playChannel,
                             onToggleFavorite = ::toggleFavourite,
                             isFavorite = { it.streamUrl in favoriteUrls },
-                            player = if (activePlaybackType == "local") localPlaybackController else exoPlayer,
+                            player = exoPlayer,
                             status = status,
                             skippedUnsafeLinks = skippedUnsafeLinks,
                             onNavigate = ::navigateToTab,
