@@ -161,6 +161,9 @@ function summarize(catalog) {
       logoUrl: meta.logoUrl,
       logoSizeDp: meta.logoSizeDp,
       logoPosition: meta.logoPosition,
+      logoAnimation: meta.logoAnimation,
+      tickerBackground: meta.tickerBackground,
+      tickerShape: meta.tickerShape,
       videoCount: videos.length,
       totalDuration: videos.reduce((sum, item) => sum + item.duration, 0)
     });
@@ -395,7 +398,9 @@ async function adminRoute(request, env, url, parts) {
       .map(id => {
         const meta = channelMeta(catalog, id);
         return { channel: id, name: meta.name, logoUrl: meta.logoUrl, logoSizeDp: meta.logoSizeDp,
-          logoPosition: meta.logoPosition, enabled: meta.published === true, videoCount: catalog[id].length, ready: true };
+          logoPosition: meta.logoPosition, logoAnimation: meta.logoAnimation,
+          tickerBackground: meta.tickerBackground, tickerShape: meta.tickerShape,
+          schedule: meta.schedule, enabled: meta.published === true, videoCount: catalog[id].length, ready: true };
       });
     return json({ success: true, channelCount: channels.length, channels });
   }
@@ -424,7 +429,9 @@ async function adminRoute(request, env, url, parts) {
     if (catalog[id]) return json({ success: false, error: "القناة موجودة بالفعل" }, 409);
     catalog[id] = [];
     catalog._meta ||= {};
-    catalog._meta[id] = { name: String(body.name || ("RAMI TV " + id)).slice(0, 80), logoUrl: null, enabled: false, published: false };
+    catalog._meta[id] = { name: String(body.name || ("RAMI TV " + id)).slice(0, 80), logoUrl: null,
+      logoAnimation: "none", tickerBackground: "black", tickerShape: "rounded", schedule: [],
+      enabled: false, published: false };
     await writeCatalog(env, catalog);
     return json({ success: true, channel: id });
   }
