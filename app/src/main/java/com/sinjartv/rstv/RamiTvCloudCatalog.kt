@@ -21,10 +21,31 @@ internal data class RamiTvCloudPlayback(
     val scheduled: Boolean = false
 )
 
+internal data class RamiAdScene(
+    val id: String,
+    val type: String,
+    val title: String,
+    val durationSeconds: Int,
+    val backgroundColor: String,
+    val textColor: String,
+    val text: String,
+    val subtitle: String,
+    val fontSize: Int,
+    val alignment: String,
+    val verticalPosition: String,
+    val mediaUrl: String?,
+    val rows: List<List<String>>,
+    val headerRow: Boolean,
+    val cellBackground: String,
+    val headerBackground: String
+)
+
 internal data class RamiTvAdminChannel(
     val channel: String,
     val enabled: Boolean,
     val videoCount: Int,
+    val channelType: String = "video",
+    val sceneCount: Int = 0,
     val name: String = "",
     val logoUrl: String? = null,
     val logoSizeDp: Int = 96,
@@ -93,25 +114,114 @@ internal object RamiTvCloudCatalog {
             }?.toList().orEmpty()
         }
         return entries.mapNotNull { (id, item) ->
-            if (item.optInt("videoCount", 0) <= 0) return@mapNotNull null
+            val channelType = item.optString("channelType", "video")
+            val sceneCount = item.optInt("sceneCount", 0)
+            if (channelType == "ad_scene" && sceneCount <= 0) return@mapNotNull null
+            if (channelType != "ad_scene" && item.optInt("videoCount", 0) <= 0) return@mapNotNull null
             val numericId = id.toIntOrNull() ?: return@mapNotNull null
             RSTVChannel(
                 name = item.optString("name", "RAMİ TV $numericId"),
                 tvgId = "rami-cloud-$numericId",
                 group = "RAMİ TV",
                 logoUrl = item.optString("logoUrl").takeIf { it.startsWith("https://") },
-                streamUrl = "$WORKER_BASE/api/channel/$numericId",
+                streamUrl = if (channelType == "ad_scene") "$WORKER_BASE/api/channel/$numericId/scenes"
+                    else "$WORKER_BASE/api/channel/$numericId",
                 logoSizeDp = item.optInt("logoSizeDp", 96).coerceIn(48, 180),
                 logoPosition = if (item.optString("logoPosition") == "top_left") "top_left" else "top_right",
                 logoAnimation = item.optString("logoAnimation", "none"),
                 tickerBackground = item.optString("tickerBackground", "black"),
                 tickerShape = item.optString("tickerShape", "rounded"),
                 serverTimeOffsetMs = workerTimeOffsetMs,
-                sourceIds = setOf("rami-cloud-tv"),
+                sourceIds = if (channelType == "ad_scene") setOf("rami-ad-scene") else setOf("rami-cloud-tv"),
                 sourceNames = setOf("RAMİ TV"),
                 sourceProviders = setOf("RAMİ TV")
             )
         }.sortedBy { it.tvgId?.removePrefix("rami-cloud-")?.toIntOrNull() ?: Int.MAX_VALUE }
+    }
+
+    fun loadAdScenes(channelId: String): List<RamiAdScene> {
+        require(channelId.matches(Regex("\\d{1,6}"))) { "Invalid RAMI advertising channel ID" }
+        val root = requestJson("$WORKER_BASE/api/channel/$channelId/scenes")
+        require(root.optBoolean("success")) { root.optString("error", "RAMI advertising scenes unavailable") }
+        require(root.optString("channelType") == "ad_scene") { "This channel is not an advertising scene channel" }
+        val array = root.optJSONArray("scenes") ?: throw IllegalStateException("Advertising scenes are missing")
+        require(array.length() in 1..100) { "Advertising scene count is invalid" }
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val type = item.optString("type")
+                require(type in setOf("image", "gif", "video", "text", "table")) { "Unsupported advertising scene type" }
+                val duration = item.optInt("durationSeconds", 0)
+                require(duration in 1..86400) { "Invalid advertising scene duration" }
+                val rowsArray = item.optJSONArray("rows")
+                val rows = if (rowsArray == null) emptyList() else buildList {
+                    for (rowIndex in 0 until rowsArray.length()) {
+                        val row = rowsArray.optJSONArray(rowIndex) ?: continue
+                        add((0 until row.length()).map { row.optString(it) })
+                    }
+                }
+                val mediaUrl = item.optString("mediaUrl").takeIf { it.startsWith("https://") }
+                if (type in setOf("image", "gif", "video")) require(mediaUrl != null) { "Scene media URL is missing" }
+                if (type == "table") require(rows.isNotEmpty() && rows.all { it.size == rows.first().size }) { "Scene table is invalid" }
+                add(RamiAdScene(
+                    id = item.optString("id", "scene-${index + 1}"),
+                    type = type,
+                    title = item.optString("title"),
+                    durationSeconds = duration,
+                    backgroundColor = item.optString("backgroundColor", "#08090C"),
+                    textColor = item.optString("textColor", "#FFFFFF"),
+                    text = item.optString("text"),
+                    subtitle = item.optString("subtitle"),
+                    fontSize = item.optInt("fontSize", 32).coerceIn(12, 96),
+                    alignment = item.optString("alignment", "center"),
+                    verticalPosition = item.optString("verticalPosition", "center"),
+                    mediaUrl = mediaUrl,
+                    rows = rows,
+                    headerRow = item.optBoolean("headerRow", true),
+                    cellBackground = item.optString("cellBackground", "#202020"),
+                    headerBackground = item.optString("headerBackground", "#B89445")
+                ))
+            }
+        }.also { require(it.isNotEmpty()) { "Advertising scene playlist is empty" } }
+    }
+
+    fun saveAdScenes(sessionToken: String, channelId: String, scenes: List<RamiAdScene>): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
+        require(scenes.size in 1..100) { "أضف مشهداً واحداً على الأقل" }
+        val payload = org.json.JSONArray()
+        scenes.forEach { scene ->
+            require(scene.type in setOf("image", "gif", "video", "text", "table"))
+            require(scene.durationSeconds in 1..86400)
+            payload.put(JSONObject().apply {
+                put("id", scene.id)
+                put("type", scene.type)
+                put("title", scene.title)
+                put("durationSeconds", scene.durationSeconds)
+                put("backgroundColor", scene.backgroundColor)
+                put("textColor", scene.textColor)
+                put("text", scene.text)
+                put("subtitle", scene.subtitle)
+                put("fontSize", scene.fontSize)
+                put("alignment", scene.alignment)
+                put("verticalPosition", scene.verticalPosition)
+                scene.mediaUrl?.let { put("mediaUrl", it) }
+                if (scene.type == "table") {
+                    put("rows", org.json.JSONArray().apply {
+                        scene.rows.forEach { row -> put(org.json.JSONArray(row)) }
+                    })
+                    put("headerRow", scene.headerRow)
+                    put("cellBackground", scene.cellBackground)
+                    put("headerBackground", scene.headerBackground)
+                }
+            })
+        }
+        val result = requestAdminJson(
+            "$WORKER_BASE/admin/channel/$channelId", sessionToken, "PATCH",
+            JSONObject().put("channelType", "ad_scene").put("scenes", payload)
+        )
+        require(result.optBoolean("success")) { result.optString("error", "تعذر حفظ مشاهد القناة") }
+        return "تم حفظ ${scenes.size} مشهد إعلاني للقناة $channelId"
     }
 
     fun loadPlayback(channelId: String): RamiTvCloudPlayback {
@@ -247,6 +357,8 @@ internal object RamiTvCloudCatalog {
                     channel = item.optString("channel"),
                     enabled = item.optBoolean("enabled", false),
                     videoCount = item.optInt("videoCount", 0),
+                    channelType = item.optString("channelType", "video"),
+                    sceneCount = item.optInt("sceneCount", 0),
                     name = item.optString("name", "RAMİ TV " + item.optString("channel")),
                     logoUrl = item.optString("logoUrl").takeIf { it.startsWith("https://") },
                     logoSizeDp = item.optInt("logoSizeDp", 96).coerceIn(48, 180),
@@ -272,9 +384,10 @@ internal object RamiTvCloudCatalog {
         }
     }
 
-    fun createChannel(sessionToken: String, name: String? = null): String {
+    fun createChannel(sessionToken: String, name: String? = null, channelType: String = "video"): String {
         require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
-        val payload = JSONObject()
+        require(channelType == "video" || channelType == "ad_scene") { "نوع القناة غير صالح" }
+        val payload = JSONObject().put("channelType", channelType)
         if (!name.isNullOrBlank()) payload.put("name", name.trim().take(80))
         val result = requestAdminJson("$WORKER_BASE/admin/channels", sessionToken, "POST", payload)
         require(result.optBoolean("success")) { result.optString("error", "تعذر إنشاء القناة") }
