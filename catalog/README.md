@@ -15,7 +15,7 @@ The package directory is grouped by region and country. Arabic country packages 
 
 ### Doubo Public Channel Directory
 
-RS TV includes country M3U packages for the 128 countries and regions currently listed by Doubo. Each country has a separate package, including Syria, Lebanon, Iraq, the United States, Canada and Türkiye. The source directory says it is updated daily and lists channels whose broadcasters make them freely and publicly available. Its 2026-11-08 snapshot reported 2,982 listed channels across 128 countries and regions; this number changes and is not an RS TV verified-playback count.
+RS TV includes the 124 country M3U packages currently published by Doubo and verified as available by the source audit. Four country codes (BI, GH, JO and XK) were excluded because their upstream package URLs returned 404 and were not published in the checked distribution. Each available country has a separate package, including Syria, Lebanon, Iraq, the United States, Canada and Türkiye. The source directory says it is updated daily and lists channels whose broadcasters make them freely and publicly available. Counts change and are not an RS TV verified-playback count.
 
 Doubo describes its filtering policy as limiting entries to streams served from a broadcaster's own website, a broadcast-grade CDN or an official free platform; it says it excludes paid channels and channels subject to rights-holder objections. The directory/index data is CC BY 4.0 and RS TV displays attribution. This licence applies to the directory data, not the underlying programmes: stream/content rights remain with broadcasters, and geographic restrictions may apply. The directory also states that it does not provide or relay channel content.
 
@@ -62,7 +62,7 @@ Imported quality labels are hints, not verified resolution. Show 4K UHD (2160p),
 
 ## Automated playlist quality audit
 
-The read-only GitHub Actions workflow audits configured M3U endpoints for availability, playlist structure, unique HTTPS URL counts, and duplicates. Additional channel endpoint/stream scans may be skipped for pull-request runs, and even a successful endpoint response does not prove real-device playback or rights.
+The read-only GitHub Actions workflow audits configured M3U endpoints for availability, playlist structure, unique HTTPS URL counts, and duplicates. Channel endpoint samples and a rotating 600-stream health batch run on pull requests as well as scheduled audits. Repeated missing endpoints and legacy redirect failures are prioritized for rechecking; a successful endpoint response still does not prove real-device playback or rights.
 
 The health workflow must not relay, store, transcode or publish channel media. Reports are diagnostic and must not automatically promote sources to legally approved or guaranteed-working status.
 
