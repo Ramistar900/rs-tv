@@ -15,6 +15,7 @@ const WORKER_BASE = "https://ramitv.taimd359.workers.dev";
 const MAX_LOGO_BASE64_CHARS = 480 * 1024;
 const MAX_BODY_BYTES = 512 * 1024;
 const MAX_VIDEOS_PER_CHANNEL = 500;
+const MAX_AD_SCENES_PER_CHANNEL = 100;
 const CHANNEL_MIN = 1;
 const CHANNEL_MAX = 999999;
 const CACHE_TTL_SECONDS = 60;
@@ -72,6 +73,58 @@ function safeVideo(value) {
     ...(value.title ? { title: String(value.title).slice(0, 160) } : {})
   };
 }
+function safeAdScene(value, index) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("مشهد الإعلان غير صالح");
+  const type = String(value.type || "");
+  if (!["image", "gif", "video", "text", "table"].includes(type)) throw new Error("نوع المشهد غير مدعوم");
+  const durationSeconds = Number(value.durationSeconds);
+  if (!Number.isInteger(durationSeconds) || durationSeconds < 1 || durationSeconds > 86400)
+    throw new Error("مدة المشهد يجب أن تكون بين ثانية و24 ساعة");
+  const scene = {
+    id: String(value.id || ("scene-" + (index + 1))).slice(0, 64),
+    type,
+    title: String(value.title || "").slice(0, 120),
+    durationSeconds,
+    backgroundColor: String(value.backgroundColor || "#08090C").slice(0, 24),
+    textColor: String(value.textColor || "#FFFFFF").slice(0, 24),
+    text: String(value.text || "").slice(0, 4000),
+    subtitle: String(value.subtitle || "").slice(0, 1000),
+    fontSize: Math.max(12, Math.min(96, Number(value.fontSize) || 32)),
+    alignment: ["start", "center", "end"].includes(value.alignment) ? value.alignment : "center",
+    verticalPosition: ["top", "center", "bottom"].includes(value.verticalPosition) ? value.verticalPosition : "center"
+  };
+  if (["image", "gif", "video"].includes(type)) {
+    const mediaUrl = String(value.mediaUrl || "").trim();
+    let parsed;
+    try { parsed = new URL(mediaUrl); } catch { throw new Error("رابط وسائط المشهد غير صالح"); }
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port)
+      throw new Error("يجب أن يكون رابط الوسائط HTTPS آمناً");
+    if (type === "video") {
+      const host = parsed.hostname.toLowerCase();
+      if (!(host === "archive.org" || host.endsWith(".archive.org")))
+        throw new Error("الفيديو القصير يجب أن يكون من Archive.org حالياً");
+    }
+    scene.mediaUrl = mediaUrl.slice(0, 2048);
+  }
+  if (type === "table") {
+    if (!Array.isArray(value.rows) || value.rows.length < 1 || value.rows.length > 20)
+      throw new Error("الجدول يجب أن يحتوي من صف واحد إلى 20 صفاً");
+    const width = Math.max(...value.rows.map(row => Array.isArray(row) ? row.length : 0));
+    if (width < 1 || width > 10 || value.rows.some(row => !Array.isArray(row) || row.length !== width))
+      throw new Error("أعمدة الجدول غير متساوية أو تجاوزت 10 أعمدة");
+    scene.rows = value.rows.map(row => row.map(cell => String(cell ?? "").slice(0, 160)));
+    scene.headerRow = value.headerRow !== false;
+    scene.cellBackground = String(value.cellBackground || "#202020").slice(0, 24);
+    scene.headerBackground = String(value.headerBackground || "#B89445").slice(0, 24);
+  }
+  return scene;
+}
+function normalizeAdScenes(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > MAX_AD_SCENES_PER_CHANNEL)
+    throw new Error("عدد مشاهد القناة الإعلانية غير صالح");
+  return value.map(safeAdScene);
+}
 function normalizeCatalog(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("صيغة كتالوج القنوات غير صالحة");
   // Preserve unrelated catalog fields so an admin write cannot erase legacy metadata.
@@ -107,6 +160,8 @@ function normalizeCatalog(input) {
       tickerBackground: ["black", "red", "blue", "green", "gold", "purple"].includes(meta?.tickerBackground) ? meta.tickerBackground : "black",
       tickerShape: ["square", "rounded", "pill"].includes(meta?.tickerShape) ? meta.tickerShape : "rounded",
       schedule: normalizeProgrammeSchedule(meta?.schedule),
+      channelType: meta?.channelType === "ad_scene" ? "ad_scene" : "video",
+      scenes: normalizeAdScenes(meta?.scenes),
       // Preserve the existing production catalog's explicit legacy enabled flag.
       // An explicit published=false always wins; otherwise enabled=true is the
       // backward-compatible signal that the old admin UI had activated the channel.
@@ -151,10 +206,13 @@ function summarize(catalog) {
   for (const id of channelIds) {
     if (!catalog[id]) continue;
     const videos = catalog[id];
-    if (!videos.length) continue;
     const meta = channelMeta(catalog, id);
+    const isAdScene = meta.channelType === "ad_scene" && Array.isArray(meta.scenes) && meta.scenes.length > 0;
+    if (!videos.length && !isAdScene) continue;
     if (meta.published !== true) continue;
     channels.push({
+      channelType: isAdScene ? "ad_scene" : "video",
+      sceneCount: isAdScene ? meta.scenes.length : 0,
       channel: id,
       name: meta.name,
       logoUrl: meta.logoUrl,
@@ -407,7 +465,8 @@ async function adminRoute(request, env, url, parts) {
         return { channel: id, name: meta.name, logoUrl: meta.logoUrl, logoSizeDp: meta.logoSizeDp,
           logoPosition: meta.logoPosition, logoAnimation: meta.logoAnimation,
           tickerBackground: meta.tickerBackground, tickerShape: meta.tickerShape,
-          schedule: meta.schedule, enabled: meta.published === true, videoCount: catalog[id].length, ready: true };
+          schedule: meta.schedule, channelType: meta.channelType, sceneCount: meta.scenes.length,
+          scenes: meta.scenes, enabled: meta.published === true, videoCount: catalog[id].length, ready: true };
       });
     return json({ success: true, channelCount: channels.length, channels });
   }
@@ -446,9 +505,10 @@ async function adminRoute(request, env, url, parts) {
     if (catalog[id]) return json({ success: false, error: "القناة موجودة بالفعل" }, 409);
     catalog[id] = [];
     catalog._meta ||= {};
+    const channelType = body.channelType === "ad_scene" ? "ad_scene" : "video";
     catalog._meta[id] = { name: String(body.name || ("RAMI TV " + id)).slice(0, 80), logoUrl: null,
       logoAnimation: "none", tickerBackground: "black", tickerShape: "rounded", schedule: [],
-      enabled: false, published: false };
+      channelType, scenes: [], enabled: false, published: false };
     await writeCatalog(env, catalog);
     return json({ success: true, channel: id });
   }
@@ -472,6 +532,8 @@ async function adminRoute(request, env, url, parts) {
       tickerBackground: body.tickerBackground === undefined ? old.tickerBackground : (["black", "red", "blue", "green", "gold", "purple"].includes(body.tickerBackground) ? body.tickerBackground : "black"),
       tickerShape: body.tickerShape === undefined ? old.tickerShape : (["square", "rounded", "pill"].includes(body.tickerShape) ? body.tickerShape : "rounded"),
       schedule: body.schedule === undefined ? old.schedule : normalizeProgrammeSchedule(body.schedule),
+      channelType: body.channelType === undefined ? old.channelType : (body.channelType === "ad_scene" ? "ad_scene" : "video"),
+      scenes: body.scenes === undefined ? old.scenes : normalizeAdScenes(body.scenes),
       // The admin toggle is the only way to publish a channel to viewers.
       published: body.enabled === undefined ? old.published === true : Boolean(body.enabled),
       enabled: body.enabled === undefined ? old.published === true : Boolean(body.enabled)
@@ -843,13 +905,29 @@ async function handleRequest(request, env) {
       return json({ success: false, error: error.message || "Catalog unavailable" }, 502);
     }
   }
+  const sceneMatch = url.pathname.match(/^\/api\/channel\/([^/]+)\/scenes$/);
+  if (sceneMatch && request.method === "GET") {
+    const id = channelId(sceneMatch[1]);
+    if (!id) return json({ success: false, error: "Invalid channel" }, 400);
+    try {
+      const catalog = await fetchCatalog(env);
+      const meta = channelMeta(catalog, id);
+      if (meta.channelType !== "ad_scene" || !meta.scenes.length || meta.published !== true)
+        return json({ success: false, error: "Advertising scene channel unavailable" }, 404);
+      return json({ success: true, channel: id, channelType: "ad_scene", scenes: meta.scenes, serverTimeMs: Date.now() });
+    } catch (error) {
+      return json({ success: false, error: error.message || "Scene playback unavailable" }, 502);
+    }
+  }
   const playbackMatch = url.pathname.match(/^\/api\/channel\/([^/]+)$/);
   if (playbackMatch && request.method === "GET") {
     const id = channelId(playbackMatch[1]);
     if (!id) return json({ success: false, error: "Invalid channel" }, 400);
     try {
       const catalog = await fetchCatalog(env);
-      if (!catalog[id] || !catalog[id].length || channelMeta(catalog, id).published !== true) {
+      const meta = channelMeta(catalog, id);
+      if (meta.channelType === "ad_scene") return json({ success: false, error: "Use the advertising scenes endpoint" }, 409);
+      if (!catalog[id] || !catalog[id].length || meta.published !== true) {
         return json({ success: false, error: "Channel unavailable" }, 404);
       }
       return json(playback(catalog, id));
