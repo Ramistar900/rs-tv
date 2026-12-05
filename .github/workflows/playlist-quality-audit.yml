@@ -48,11 +48,9 @@ jobs:
         run: python -m unittest discover -s tools -p 'test_*.py' -v
 
       - name: Audit public playlist sources
-        if: github.event_name != 'pull_request'
         run: python tools/check_playlist_quality.py --output quality-report.json
 
       - name: Probe a small sample of channel endpoints
-        if: github.event_name != 'pull_request'
         run: python tools/probe_channel_streams.py --output stream-probe-report.json
 
       - name: Rotate and test a global batch of unique stream URLs
@@ -94,7 +92,7 @@ jobs:
           PY
 
       - name: Publish audit summary
-        if: github.event_name != 'pull_request'
+        if: always() && (success() || failure())
         run: |
           python - <<'PY'
           import json
@@ -144,7 +142,7 @@ jobs:
           retention-days: 1
 
       - name: Upload quality reports
-        if: github.event_name != 'pull_request'
+        if: always() && (success() || failure())
         uses: actions/upload-artifact@v4
         continue-on-error: true
         with:
