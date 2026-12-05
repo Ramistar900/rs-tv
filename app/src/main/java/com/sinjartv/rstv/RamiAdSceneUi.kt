@@ -142,7 +142,13 @@ internal fun RamiAdSceneRenderer(
                 }
             }
             else -> Column(
-                modifier = Modifier.fillMaxWidth(0.86f),
+                modifier = Modifier.fillMaxWidth(0.86f).align(
+                    when (scene.verticalPosition) {
+                        "top" -> Alignment.TopCenter
+                        "bottom" -> Alignment.BottomCenter
+                        else -> Alignment.Center
+                    }
+                ).padding(vertical = 28.dp),
                 horizontalAlignment = when (scene.alignment) {
                     "start" -> Alignment.Start
                     "end" -> Alignment.End
@@ -150,11 +156,9 @@ internal fun RamiAdSceneRenderer(
                 },
                 verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                Spacer(Modifier.weight(1f))
                 if (scene.title.isNotBlank()) Text(scene.title, color = sceneColor(scene.textColor, Color.White), fontSize = (scene.fontSize + 8).coerceAtMost(96).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 if (scene.text.isNotBlank()) Text(scene.text, color = sceneColor(scene.textColor, Color.White), fontSize = scene.fontSize.coerceIn(12, 96).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                 if (scene.subtitle.isNotBlank()) Text(scene.subtitle, color = sceneColor(scene.textColor, Color.White).copy(alpha = 0.82f), fontSize = 20.sp, textAlign = TextAlign.Center)
-                Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -247,6 +251,18 @@ internal fun RamiAdSceneAdminPanel(
             scenes.forEachIndexed { index, scene ->
                 Row(modifier = Modifier.fillMaxWidth().background(Color(0xFF151515), RoundedCornerShape(8.dp)).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("${index + 1}. ${scene.title.ifBlank { scene.type }} • ${scene.durationSeconds} ثانية", color = Color.White, modifier = Modifier.weight(1f), fontSize = 11.sp)
+                    TextButton(onClick = {
+                        sceneType = scene.type
+                        sceneTitle = scene.title
+                        sceneText = scene.text
+                        sceneSubtitle = scene.subtitle
+                        mediaUrl = scene.mediaUrl.orEmpty()
+                        duration = scene.durationSeconds.toString()
+                        fontSize = scene.fontSize.toString()
+                        tableText = scene.rows.joinToString("\n") { row -> row.joinToString(" | ") }
+                        scenes.removeAt(index)
+                        status = "عدّل بيانات المشهد ثم أضفه إلى التسلسل من جديد."
+                    }) { Text("تعديل", color = Color(0xFFE3D1A0)) }
                     TextButton(onClick = { scenes.removeAt(index) }) { Text("حذف", color = Color(0xFFE3D1A0)) }
                 }
             }
