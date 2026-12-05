@@ -47,8 +47,11 @@ jobs:
           import fs from 'node:fs';
           const secrets = JSON.parse(fs.readFileSync('/tmp/rami-worker-secrets.json', 'utf8'));
           const names = new Set(secrets.map(item => item.name));
-          const required = ['ADMIN_PIN', 'ADMIN_SESSION_SECRET', 'GITHUB_TOKEN'];
+          const required = ['ADMIN_PIN', 'GITHUB_TOKEN'];
           const missing = required.filter(name => !names.has(name));
+          if (!names.has('ADMIN_SESSION_SECRET') && !names.has('ADMIN_TOKEN')) {
+            missing.push('ADMIN_SESSION_SECRET (or the existing ADMIN_TOKEN)');
+          }
           if (missing.length) {
             throw new Error('Production deployment blocked; configure these Worker secrets first: ' + missing.join(', '));
           }
