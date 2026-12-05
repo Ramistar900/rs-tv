@@ -75,6 +75,7 @@ internal object RamiTvCloudCatalog {
             JSONObject(cachedJson)
         }
         require(root.optBoolean("success")) { "RAMI TV catalog request failed" }
+        val workerTimeOffsetMs = root.optLong("serverTimeMs", System.currentTimeMillis()) - System.currentTimeMillis()
         if (context != null) {
             context.getSharedPreferences("rami_tv_cloud_catalog", android.content.Context.MODE_PRIVATE)
                 .edit().putString("channels_json", root.toString()).apply()
@@ -104,6 +105,7 @@ internal object RamiTvCloudCatalog {
                 logoAnimation = item.optString("logoAnimation", "none"),
                 tickerBackground = item.optString("tickerBackground", "black"),
                 tickerShape = item.optString("tickerShape", "rounded"),
+                serverTimeOffsetMs = workerTimeOffsetMs,
                 sourceIds = setOf("rami-cloud-tv"),
                 sourceNames = setOf("RAMİ TV"),
                 sourceProviders = setOf("RAMİ TV")
