@@ -27,7 +27,17 @@ internal data class RamiTvAdminChannel(
     val name: String = "",
     val logoUrl: String? = null,
     val logoSizeDp: Int = 96,
-    val logoPosition: String = "top_right"
+    val logoPosition: String = "top_right",
+    val logoAnimation: String = "none",
+    val tickerBackground: String = "black",
+    val tickerShape: String = "rounded",
+    val schedule: List<RamiTvProgrammeSlot> = emptyList()
+)
+
+internal data class RamiTvProgrammeSlot(
+    val videoIndex: Int,
+    val startTime: String,
+    val weekdays: List<Int> = (0..6).toList()
 )
 
 /**
@@ -226,7 +236,23 @@ internal object RamiTvCloudCatalog {
                     name = item.optString("name", "RAMİ TV " + item.optString("channel")),
                     logoUrl = item.optString("logoUrl").takeIf { it.startsWith("https://") },
                     logoSizeDp = item.optInt("logoSizeDp", 96).coerceIn(48, 180),
-                    logoPosition = if (item.optString("logoPosition") == "top_left") "top_left" else "top_right"
+                    logoPosition = if (item.optString("logoPosition") == "top_left") "top_left" else "top_right",
+                    logoAnimation = item.optString("logoAnimation", "none"),
+                    tickerBackground = item.optString("tickerBackground", "black"),
+                    tickerShape = item.optString("tickerShape", "rounded"),
+                    schedule = item.optJSONArray("schedule")?.let { slots ->
+                        (0 until slots.length()).mapNotNull { slotIndex ->
+                            slots.optJSONObject(slotIndex)?.let { slot ->
+                                RamiTvProgrammeSlot(
+                                    slot.optInt("videoIndex", -1),
+                                    slot.optString("startTime"),
+                                    slot.optJSONArray("weekdays")?.let { days ->
+                                        (0 until days.length()).map { days.optInt(it) }
+                                    } ?: (0..6).toList()
+                                )
+                            }
+                        }
+                    }.orEmpty()
                 ))
             }
         }
@@ -253,6 +279,40 @@ internal object RamiTvCloudCatalog {
         )
         require(result.optBoolean("success")) { result.optString("error", "تعذر حفظ اسم القناة") }
         return "تم حفظ اسم القناة $channelId"
+    }
+
+    fun saveBroadcastSettings(
+        sessionToken: String,
+        channelId: String,
+        schedule: List<RamiTvProgrammeSlot>,
+        logoAnimation: String,
+        tickerBackground: String,
+        tickerShape: String
+    ): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
+        require(logoAnimation in setOf("none", "float", "pulse", "slide"))
+        require(tickerBackground in setOf("black", "red", "blue", "green", "gold", "purple"))
+        require(tickerShape in setOf("square", "rounded", "pill"))
+        val scheduleJson = org.json.JSONArray()
+        schedule.forEach { slot ->
+            require(slot.videoIndex >= 0 && slot.startTime.matches(Regex("(?:[01]\\d|2[0-3]):[0-5]\\d")))
+            require(slot.weekdays.isNotEmpty() && slot.weekdays.all { it in 0..6 })
+            scheduleJson.put(JSONObject().apply {
+                put("videoIndex", slot.videoIndex)
+                put("startTime", slot.startTime)
+                put("weekdays", org.json.JSONArray(slot.weekdays.distinct().sorted()))
+            })
+        }
+        val payload = JSONObject().apply {
+            put("schedule", scheduleJson)
+            put("logoAnimation", logoAnimation)
+            put("tickerBackground", tickerBackground)
+            put("tickerShape", tickerShape)
+        }
+        val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", sessionToken, "PATCH", payload)
+        require(result.optBoolean("success")) { result.optString("error", "تعذر حفظ إعدادات البث") }
+        return "تم حفظ جدول البرامج ومظهر البث للقناة $channelId بتوقيت سوريا"
     }
 
     fun setChannelEnabled(sessionToken: String, channelId: String, enabled: Boolean): String {
