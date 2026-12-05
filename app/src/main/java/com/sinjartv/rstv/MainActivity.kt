@@ -226,7 +226,8 @@ private fun deriveChannelCollections(
 
     val adultKeys = knownByKey.filterValues(AdultContentPolicy::isAdult).keys
     val integratedRamiChannels = sourceChannels.filter { channel ->
-        "local-rami-tv" in channel.sourceIds || "rami-cloud-tv" in channel.sourceIds
+        "local-rami-tv" in channel.sourceIds || "rami-cloud-tv" in channel.sourceIds ||
+            "rami-ad-scene" in channel.sourceIds
     }
     val regularUser = (userChannels + integratedRamiChannels)
         .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
@@ -236,6 +237,7 @@ private fun deriveChannelCollections(
     val regularSources = sourceChannels.filter { channel ->
         "local-rami-tv" !in channel.sourceIds &&
             "rami-cloud-tv" !in channel.sourceIds &&
+            "rami-ad-scene" !in channel.sourceIds &&
             RemotePlaylistMerger.canonicalStreamKey(channel.streamUrl, channel.httpHeaders) !in adultKeys
     }
     val knownByStreamUrl = knownByKey.values.associateBy { it.streamUrl }
@@ -832,6 +834,20 @@ private fun RSTVHome() {
             if (!RamiPlaybackCommands.playLocal(localPlaybackController, channelId, local.videoUris)) {
                 status = "مشغل القنوات المحلية غير جاهز بعد. حاول بعد لحظة."
             }
+            return
+        }
+        if ("rami-ad-scene" in channel.sourceIds) {
+            val channelId = channel.tvgId?.removePrefix("rami-ad-scene-")
+                ?.toIntOrNull()?.toString()
+            if (channelId == null) {
+                status = "معرّف قناة RAMI الإعلانية غير صالح."
+                return
+            }
+            RoyalUiSounds.play(context, RoyalUiSound.TV_CHANNEL_CHANGE)
+            selectedChannel = channel
+            selectedTab = RSTVTab.LIVE
+            activePlaybackType = "ad-scene"
+            status = "جارٍ تحميل مشاهد ${channel.name}..."
             return
         }
         if ("rami-cloud-tv" in channel.sourceIds) {
@@ -1946,24 +1962,29 @@ private fun LiveContent(
 
     if (isFullscreenPlayer && selectedChannel != null) {
         Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { viewContext ->
-                    PlayerView(viewContext).apply {
-                        this.player = player
-                        useController = false
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                        setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                        keepScreenOn = true
+            if ("rami-ad-scene" in selectedChannel.sourceIds) {
+                val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
+                RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
+            } else {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { viewContext ->
+                        PlayerView(viewContext).apply {
+                            this.player = player
+                            useController = false
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                            setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                            keepScreenOn = true
+                        }
+                    },
+                    update = { view ->
+                        view.player = player
+                        view.useController = false
+                        view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        view.keepScreenOn = true
                     }
-                },
-                update = { view ->
-                    view.player = player
-                    view.useController = false
-                    view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    view.keepScreenOn = true
-                }
-            )
+                )
+            }
             if (channelLogoBitmap != null && selectedChannel.logoUrl != null) {
                 Image(
                     bitmap = channelLogoBitmap!!.asImageBitmap(),
@@ -2091,24 +2112,29 @@ private fun LiveContent(
                                 .height(playerHeight)
                                 .background(Color.Black, RoundedCornerShape(16.dp))
                         ) {
-                            AndroidView(
-                                modifier = Modifier.fillMaxSize(),
-                                factory = { viewContext ->
-                                    PlayerView(viewContext).apply {
-                                        this.player = player
-                                        useController = false
-                                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                        setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                                        keepScreenOn = true
+                            if ("rami-ad-scene" in selectedChannel.sourceIds) {
+                                val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
+                                RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
+                            } else {
+                                AndroidView(
+                                    modifier = Modifier.fillMaxSize(),
+                                    factory = { viewContext ->
+                                        PlayerView(viewContext).apply {
+                                            this.player = player
+                                            useController = false
+                                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                            setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                                            keepScreenOn = true
+                                        }
+                                    },
+                                    update = { view ->
+                                        view.player = player
+                                        view.useController = false
+                                        view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                        view.keepScreenOn = true
                                     }
-                                },
-                                update = { view ->
-                                    view.player = player
-                                    view.useController = false
-                                    view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                    view.keepScreenOn = true
-                                }
-                            )
+                                )
+                            }
                             if ("rami-cloud-tv" in selectedChannel.sourceIds) {
                                 RamiCloudBroadcastOverlay(
                                     channel = selectedChannel,
@@ -3306,6 +3332,12 @@ private fun LocalRamiAdminContent(
         ) {
             item {
                 LocalRamiChannelManagerContent(onChannelsChanged = onLocalChannelsChanged)
+            }
+            item {
+                RamiAdSceneAdminPanel(
+                    sessionToken = adminSessionToken,
+                    onSaved = onCloudCatalogChanged
+                )
             }
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = PanelBlack)) {

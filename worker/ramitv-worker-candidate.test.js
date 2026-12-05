@@ -818,3 +818,143 @@ test("falls back to synchronized playlist when no Damascus schedule applies", ()
   const result = playback(catalog, "1", Date.parse("2026-12-05T15:00:00Z"));
   assert.equal(result.scheduled, false);
 });
+
+
+test("normalizes an independent advertising scene channel without requiring a video playlist", () => {
+  const catalog = normalizeCatalog({
+    "21": [],
+    "_meta": { "21": {
+      name: "RAMI Advertising",
+      channelType: "ad_scene",
+      published: true,
+      scenes: [
+        { id: "welcome", type: "text", text: "Welcome", durationSeconds: 12 },
+        { id: "program-grid", type: "table", durationSeconds: 30,
+          rows: [["الوقت", "البرنامج"], ["18:00", "الأخبار"]], headerRow: true }
+      ]
+    } }
+  });
+  const summary = summarize(catalog);
+  assert.equal(summary.channels.length, 1);
+  assert.equal(summary.channels[0].channel, "21");
+  assert.equal(summary.channels[0].channelType, "ad_scene");
+  assert.equal(summary.channels[0].sceneCount, 2);
+  assert.equal(summary.channels[0].videoCount, 0);
+  assert.equal(catalog._meta["21"].scenes[1].rows[1][1], "الأخبار");
+});
+
+test("rejects invalid advertising scene durations, unsupported types and malformed tables", () => {
+  assert.throws(() => normalizeCatalog({
+    "21": [],
+    "_meta": { "21": { channelType: "ad_scene", scenes: [{ type: "text", durationSeconds: 0 }] } }
+  }));
+  assert.throws(() => normalizeCatalog({
+    "21": [],
+    "_meta": { "21": { channelType: "ad_scene", scenes: [{ type: "unknown", durationSeconds: 10 }] } }
+  }));
+  assert.throws(() => normalizeCatalog({
+    "21": [],
+    "_meta": { "21": { channelType: "ad_scene", scenes: [{
+      type: "video", durationSeconds: 301, mediaUrl: "https://archive.org/download/demo/clip.mp4"
+    }] } }
+  }));
+  assert.throws(() => normalizeCatalog({
+    "21": [],
+    "_meta": { "21": { channelType: "ad_scene", scenes: [{
+      type: "table", durationSeconds: 10, rows: [["A", "B"], ["C"]]
+    }] } }
+  }));
+});
+
+test("public advertising scenes endpoint returns scene data only for a published ad-scene channel", async () => {
+  const originalFetch = globalThis.fetch;
+  const catalog = {
+    "21": [],
+    "_meta": { "21": {
+      name: "RAMI Advertising", channelType: "ad_scene", published: true,
+      scenes: [{ id: "grid", type: "table", durationSeconds: 25, rows: [["A", "B"], ["1", "2"]] }]
+    } }
+  };
+  globalThis.fetch = async input => {
+    assert.ok(String(input).startsWith("https://gist.githubusercontent.com/"));
+    return new Response(JSON.stringify(catalog), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/api/channel/21/scenes"), {});
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.channelType, "ad_scene");
+    assert.equal(body.scenes[0].durationSeconds, 25);
+    const videoResponse = await handleRequest(new Request("https://worker.test/api/channel/21"), {});
+    assert.equal(videoResponse.status, 409);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("authenticated admin can save and publish the advertising scene playlist without adding videos", async () => {
+  const originalFetch = globalThis.fetch;
+  let gist = { "21": [], "_meta": { "21": { name: "RAMI الإعلانية", channelType: "ad_scene", enabled: false, published: false } } };
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected fetch: " + address);
+  };
+  try {
+    const env = testEnv();
+    const token = await login(env);
+    const scenes = [
+      { id: "notice", type: "text", title: "تعريف", text: "RAMI TV", durationSeconds: 14 },
+      { id: "schedule", type: "table", title: "البرامج", durationSeconds: 35,
+        rows: [["الوقت", "البرنامج"], ["18:00", "الأخبار"]] }
+    ];
+    const response = await handleRequest(new Request("https://worker.test/admin/channel/21", {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ channelType: "ad_scene", scenes, enabled: true })
+    }), env);
+    assert.equal(response.status, 200);
+    assert.equal(gist["21"].length, 0);
+    assert.equal(gist._meta["21"].channelType, "ad_scene");
+    assert.equal(gist._meta["21"].published, true);
+    assert.equal(gist._meta["21"].scenes.length, 2);
+    assert.equal(gist._meta["21"].scenes[1].durationSeconds, 35);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("authenticated admin can read saved advertising scenes before the channel is published", async () => {
+  const originalFetch = globalThis.fetch;
+  const gist = {
+    "21": [],
+    "_meta": { "21": { name: "RAMI الإعلانية", channelType: "ad_scene", enabled: false, published: false,
+      scenes: [{ id: "draft", type: "text", text: "Draft scene", durationSeconds: 20 }] } }
+  };
+  globalThis.fetch = async input => {
+    assert.ok(String(input).startsWith("https://gist.githubusercontent.com/"));
+    return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const env = testEnv();
+    const token = await login(env);
+    const response = await handleRequest(new Request("https://worker.test/admin/channel/21/scenes", {
+      method: "GET", headers: { authorization: `Bearer ${token}` }
+    }), env);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.scenes[0].text, "Draft scene");
+    const publicResponse = await handleRequest(new Request("https://worker.test/api/channel/21/scenes"), env);
+    assert.equal(publicResponse.status, 404);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
