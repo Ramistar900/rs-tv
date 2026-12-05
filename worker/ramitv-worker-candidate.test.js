@@ -250,6 +250,46 @@ test("VCDN lookup rejects a successful API response without a direct playback UR
   }
 });
 
+test("PIN login creates a signed short-lived session without returning the PIN", async () => {
+  const env = testEnv();
+  const token = await login(env);
+  assert.ok(token.length >= 40);
+  assert.equal(token.includes("123456"), false);
+  const parts = token.split(".");
+  assert.equal(parts.length, 2);
+  assert.ok(parts.every(part => /^[A-Za-z0-9_-]+$/.test(part)));
+});
+
+test("PIN login rejects an incorrect PIN and applies the Worker rate limit", async () => {
+  const env = testEnv();
+  const wrongPin = await handleRequest(new Request("https://worker.test/admin/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ pin: "000000" })
+  }), env);
+  assert.equal(wrongPin.status, 401);
+
+  env.ADMIN_LOGIN_LIMITER = { limit: async () => ({ success: false }) };
+  const limited = await handleRequest(new Request("https://worker.test/admin/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ pin: "123456" })
+  }), env);
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "60");
+});
+
+test("PIN login fails closed when the Worker session secrets are missing", async () => {
+  const env = testEnv();
+  delete env.ADMIN_PIN;
+  const response = await handleRequest(new Request("https://worker.test/admin/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ pin: "123456" })
+  }), env);
+  assert.equal(response.status, 503);
+});
+
 test("admin endpoints reject unauthenticated requests before reading the Gist", async () => {
   const response = await handleRequest(
     new Request("https://worker.test/admin/channel/1", { method: "POST", body: "{}" }),
