@@ -121,7 +121,7 @@ internal object RamiTvCloudCatalog {
             val numericId = id.toIntOrNull() ?: return@mapNotNull null
             RSTVChannel(
                 name = item.optString("name", "RAMİ TV $numericId"),
-                tvgId = "rami-cloud-$numericId",
+                tvgId = if (channelType == "ad_scene") "rami-ad-scene-$numericId" else "rami-cloud-$numericId",
                 group = "RAMİ TV",
                 logoUrl = item.optString("logoUrl").takeIf { it.startsWith("https://") },
                 streamUrl = if (channelType == "ad_scene") "$WORKER_BASE/api/channel/$numericId/scenes"
