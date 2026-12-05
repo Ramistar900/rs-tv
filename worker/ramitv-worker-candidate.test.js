@@ -855,6 +855,12 @@ test("rejects invalid advertising scene durations, unsupported types and malform
   assert.throws(() => normalizeCatalog({
     "21": [],
     "_meta": { "21": { channelType: "ad_scene", scenes: [{
+      type: "video", durationSeconds: 301, mediaUrl: "https://archive.org/download/demo/clip.mp4"
+    }] } }
+  }));
+  assert.throws(() => normalizeCatalog({
+    "21": [],
+    "_meta": { "21": { channelType: "ad_scene", scenes: [{
       type: "table", durationSeconds: 10, rows: [["A", "B"], ["C"]]
     }] } }
   }));
