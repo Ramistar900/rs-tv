@@ -313,8 +313,11 @@ internal object RamiTvCloudCatalog {
             require(body.length <= 16_384) { "Worker response is too large" }
             val result = runCatching { JSONObject(body) }.getOrNull()
             if (status !in 200..299 || result?.optBoolean("success") != true) {
-                throw IllegalStateException(result?.optString("error")?.takeIf { it.isNotBlank() }
-                    ?: "Worker HTTP $status")
+                val message = result?.optString("error")?.takeIf { it.isNotBlank() }
+                    ?: "Worker HTTP $status"
+                throw IllegalStateException(
+                    if (status == 401) "انتهت جلسة الإدارة؛ أغلق اللوحة ثم أدخل PIN مجدداً" else message
+                )
             }
             return if (result.optBoolean("alreadyExists")) {
                 "هذا الفيديو موجود مسبقاً في RAMİ TV $channelId؛ لم تتم إضافة نسخة مكررة"
@@ -354,8 +357,11 @@ internal object RamiTvCloudCatalog {
             require(body.length <= 16_384) { "Worker response is too large" }
             val result = runCatching { JSONObject(body) }.getOrNull()
             if (status !in 200..299 || result?.optBoolean("success") != true) {
-                throw IllegalStateException(result?.optString("error")?.takeIf { it.isNotBlank() }
-                    ?: "Worker HTTP $status")
+                val message = result?.optString("error")?.takeIf { it.isNotBlank() }
+                    ?: "Worker HTTP $status"
+                throw IllegalStateException(
+                    if (status == 401) "انتهت جلسة الإدارة؛ أغلق اللوحة ثم أدخل PIN مجدداً" else message
+                )
             }
             return result
         } finally {
