@@ -198,7 +198,7 @@ internal fun RamiAdSceneAdminPanel(
                 }, modifier = Modifier.weight(1f)) { Text("إنشاء قناة إعلانية") }
                 Button(enabled = !busy && sessionToken.length >= 32 && channelId.isNotBlank(), onClick = {
                     busy = true
-                    kotlinx.coroutines.GlobalScope.launch(Dispatchers.Main) {
+                    scope.launch {
                         runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdScenes(channelId) } }
                             .onSuccess { scenes.clear(); scenes.addAll(it); status = "تم تحميل ${it.size} مشهد." }
                             .onFailure { status = it.message ?: "تعذر تحميل المشاهد" }
@@ -253,7 +253,7 @@ internal fun RamiAdSceneAdminPanel(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = !busy && sessionToken.length >= 32 && channelId.matches(Regex("[1-9][0-9]{0,5}")) && scenes.isNotEmpty(), onClick = {
                     busy = true
-                    kotlinx.coroutines.GlobalScope.launch(Dispatchers.Main) {
+                    scope.launch {
                         runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.saveAdScenes(sessionToken, channelId, scenes.toList()) } }
                             .onSuccess { status = it; onSaved() }
                             .onFailure { status = it.message ?: "تعذر حفظ المشاهد" }
@@ -262,7 +262,7 @@ internal fun RamiAdSceneAdminPanel(
                 }, modifier = Modifier.weight(1f)) { Text("حفظ المشاهد") }
                 Button(enabled = !busy && sessionToken.length >= 32 && channelId.matches(Regex("[1-9][0-9]{0,5}")) && scenes.isNotEmpty(), onClick = {
                     busy = true
-                    kotlinx.coroutines.GlobalScope.launch(Dispatchers.Main) {
+                    scope.launch {
                         runCatching { withContext(Dispatchers.IO) {
                             RamiTvCloudCatalog.saveAdScenes(sessionToken, channelId, scenes.toList())
                             RamiTvCloudCatalog.setChannelEnabled(sessionToken, channelId, true)
