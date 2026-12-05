@@ -320,7 +320,7 @@ async function createAdminSession(request, env) {
   } catch {
     return json({ success: false, error: "طلب تسجيل الدخول غير صالح" }, 400);
   }
-  const pin = typeof body.pin === "string" ? body.pin : "";
+  const pin = body && typeof body === "object" && typeof body.pin === "string" ? body.pin : "";
   if (!/^\d{6}$/.test(pin) || !constantTimeEqual(pin, String(env.ADMIN_PIN))) {
     return json({ success: false, error: "رمز PIN غير صحيح" }, 401);
   }
