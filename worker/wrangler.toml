@@ -3,5 +3,13 @@ main = "./ramitv-worker-candidate.js"
 compatibility_date = "2026-12-03"
 workers_dev = true
 
+[[ratelimits]]
+name = "ADMIN_LOGIN_LIMITER"
+namespace_id = "7312046"
+
+  [ratelimits.simple]
+  limit = 5
+  period = 60
+
 [observability]
 enabled = true
