@@ -243,7 +243,14 @@ function playback(catalog, id, nowMs = Date.now()) {
     syncEpochSeconds,
     nextItemIndex,
     nextItem: videos[nextItemIndex],
-    videoCount: videos.length
+    videoCount: videos.length,
+    scheduled,
+    timezone: "Asia/Damascus",
+    clockTime: clock.time,
+    clockLabel: "سوريا",
+    logoAnimation: meta.logoAnimation,
+    tickerBackground: meta.tickerBackground,
+    tickerShape: meta.tickerShape
   };
 }
 async function writeCatalog(env, catalog, extraFiles = {}) {
