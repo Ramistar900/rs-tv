@@ -1,7 +1,8 @@
 /**
  * RAMI TV Worker candidate.
  * Deploy only after isolated tests and explicit approval.
- * Secrets expected at runtime: ADMIN_TOKEN, GITHUB_TOKEN.
+ * Secrets expected at runtime: ADMIN_PIN, ADMIN_SESSION_SECRET, GITHUB_TOKEN.
+ * Admin access uses short-lived HMAC-signed sessions; the raw PIN is never an API bearer token.
  * The existing Gist is read-only during tests; writes happen only on authenticated
  * /admin routes when this candidate is deliberately deployed.
  */
@@ -230,12 +231,110 @@ async function readBody(request) {
       "؛ حجم البيانات: " + bytes.byteLength + " بايت)");
   }
 }
-function authorized(request, env) {
+function base64UrlEncode(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
+function base64UrlDecode(value) {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, char => char.charCodeAt(0));
+}
+function constantTimeEqual(left, right) {
+  const a = new TextEncoder().encode(String(left));
+  const b = new TextEncoder().encode(String(right));
+  let difference = a.length ^ b.length;
+  const length = Math.max(a.length, b.length);
+  for (let index = 0; index < length; index++) {
+    difference |= (a[index] || 0) ^ (b[index] || 0);
+  }
+  return difference === 0;
+}
+async function sessionKey(env) {
+  const secret = String(env.ADMIN_SESSION_SECRET || "");
+  if (secret.length < 32) throw new Error("ADMIN_SESSION_SECRET is not configured securely");
+  return crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign", "verify"]
+  );
+}
+async function issueAdminSession(env) {
+  const now = Math.floor(Date.now() / 1000);
+  const payload = base64UrlEncode(new TextEncoder().encode(JSON.stringify({
+    sub: "rami-admin",
+    iat: now,
+    exp: now + 4 * 60 * 60
+  })));
+  const key = await sessionKey(env);
+  const signature = new Uint8Array(await crypto.subtle.sign(
+    "HMAC", key, new TextEncoder().encode(payload)
+  ));
+  return payload + "." + base64UrlEncode(signature);
+}
+async function authorized(request, env) {
   const header = request.headers.get("authorization") || "";
-  return Boolean(env.ADMIN_TOKEN) && header === "Bearer " + env.ADMIN_TOKEN;
+  const match = header.match(/^Bearer ([A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)$/);
+  if (!match) return false;
+  try {
+    const [payloadPart, signaturePart] = match[1].split(".");
+    const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(payloadPart)));
+    const now = Math.floor(Date.now() / 1000);
+    if (payload.sub !== "rami-admin" || !Number.isInteger(payload.exp) ||
+        !Number.isInteger(payload.iat) || payload.exp <= now ||
+        payload.iat > now + 60 || payload.exp - payload.iat > 4 * 60 * 60) return false;
+    const key = await sessionKey(env);
+    return await crypto.subtle.verify(
+      "HMAC", key, base64UrlDecode(signaturePart), new TextEncoder().encode(payloadPart)
+    );
+  } catch {
+    return false;
+  }
+}
+async function createAdminSession(request, env) {
+  if (!env.ADMIN_PIN || !/^\\d{6}$/.test(String(env.ADMIN_PIN)) ||
+      !env.ADMIN_SESSION_SECRET || String(env.ADMIN_SESSION_SECRET).length < 32) {
+    return json({ success: false, error: "إعداد مصادقة الإدارة غير مكتمل على Worker" }, 503);
+  }
+  if (!env.ADMIN_LOGIN_LIMITER || typeof env.ADMIN_LOGIN_LIMITER.limit !== "function") {
+    return json({ success: false, error: "حماية محاولات الدخول غير مفعلة على Worker" }, 503);
+  }
+  const clientIp = request.headers.get("cf-connecting-ip") || "unknown";
+  let allowance;
+  try {
+    allowance = await env.ADMIN_LOGIN_LIMITER.limit({ key: clientIp });
+  } catch {
+    return json({ success: false, error: "تعذر التحقق من حد محاولات الدخول" }, 503);
+  }
+  if (!allowance?.success) {
+    return json({ success: false, error: "محاولات كثيرة؛ انتظر دقيقة ثم أعد المحاولة" }, 429, {
+      "retry-after": "60"
+    });
+  }
+  let body;
+  try {
+    body = await readBody(request);
+  } catch {
+    return json({ success: false, error: "طلب تسجيل الدخول غير صالح" }, 400);
+  }
+  const pin = typeof body.pin === "string" ? body.pin : "";
+  if (!/^\\d{6}$/.test(pin) || !constantTimeEqual(pin, String(env.ADMIN_PIN))) {
+    return json({ success: false, error: "رمز PIN غير صحيح" }, 401);
+  }
+  try {
+    const token = await issueAdminSession(env);
+    return json({ success: true, token, expiresInSeconds: 4 * 60 * 60 }, 200, {
+      "cache-control": "no-store"
+    });
+  } catch {
+    return json({ success: false, error: "تعذر إنشاء جلسة الإدارة" }, 503);
+  }
 }
 async function adminRoute(request, env, url, parts) {
-  if (!authorized(request, env)) return json({ success: false, error: "Unauthorized" }, 401);
+  if (!(await authorized(request, env))) return json({ success: false, error: "Unauthorized" }, 401);
   const method = request.method;
 
   // These catalog endpoints have no payload. Avoid parsing an empty POST body,
@@ -681,6 +780,9 @@ async function handleRequest(request, env) {
     } catch (error) {
       return json({ success: false, error: error.message || "Playback unavailable" }, 502);
     }
+  }
+  if (url.pathname === "/admin/session" && request.method === "POST") {
+    return createAdminSession(request, env);
   }
   if (url.pathname.startsWith("/admin/")) {
     try {
