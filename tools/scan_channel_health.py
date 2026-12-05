@@ -102,11 +102,16 @@ def _last_checked(entry: dict) -> datetime:
         return datetime.min.replace(tzinfo=timezone.utc)
 
 
-def _state_classification(technical_status: str) -> str:
+def _state_classification(technical_status: str, consecutive_failures: int = 0) -> str:
     if technical_status in SUCCESS_STATUSES:
         return "stream_checked"
     if technical_status in MANIFEST_STATUSES:
         return "manifest_valid"
+    # A repeated 404 is a stale endpoint, not a rights rejection. Keep the
+    # distinction explicit so consumers can hide dead URLs without conflating
+    # technical availability with legal approval.
+    if technical_status in {"not_found", "segment_not_found"} and consecutive_failures >= 3:
+        return "stale"
     return "candidate"
 
 
@@ -210,7 +215,7 @@ def run_scan(
         streams_state[record["fingerprint"]] = {
             "channel": record["name"][:120],
             "source_ids": record["source_ids"],
-            "classification": _state_classification(technical_status),
+            "classification": _state_classification(technical_status, consecutive_failures),
             "technical_status": technical_status,
             "last_checked_utc": now_iso,
             "check_count": int(previous.get("check_count", 0) or 0) + 1,
@@ -229,6 +234,7 @@ def run_scan(
         "stream_checked": 0,
         "manifest_valid": 0,
         "candidate": 0,
+        "stale": 0,
         "rights_reviewed": 0,
         "approved": 0,
         "rejected": 0,
