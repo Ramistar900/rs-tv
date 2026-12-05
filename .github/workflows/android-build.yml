@@ -153,6 +153,21 @@ jobs:
             Source commit: ${{ github.event.pull_request.head.sha }}
           files: app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Refresh test release metadata to the exact source commit
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="sinjar-tv-pr-${{ github.event.pull_request.number }}"
+          release_id="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.id')"
+          notes="$(printf 'Experimental SINJAR TV debug build for owner testing.\\nThis is not a production release.\\nSource commit: %s\\n' "$GITHUB_SHA")"
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$release_id" \\
+            -f name="SINJAR TV Test Build PR #${{ github.event.pull_request.number }}" \\
+            -f target_commitish="$GITHUB_SHA" \\
+            -F draft=true -F prerelease=true \\
+            -f body="$notes"
+
       - name: Upload SINJAR TV Debug APK for testing
         continue-on-error: true
         uses: actions/upload-artifact@v4
