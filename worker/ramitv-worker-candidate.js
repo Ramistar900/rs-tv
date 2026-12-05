@@ -1,7 +1,8 @@
 /**
  * RAMI TV Worker candidate.
  * Deploy only after isolated tests and explicit approval.
- * Secrets expected at runtime: ADMIN_PIN, ADMIN_SESSION_SECRET, GITHUB_TOKEN.
+ * Secrets expected at runtime: ADMIN_PIN, GITHUB_TOKEN, and ADMIN_SESSION_SECRET or the existing ADMIN_TOKEN.
+ * ADMIN_TOKEN is only an HMAC key fallback; it is never accepted as an API bearer token.
  * Admin access uses short-lived HMAC-signed sessions; the raw PIN is never an API bearer token.
  * The existing Gist is read-only during tests; writes happen only on authenticated
  * /admin routes when this candidate is deliberately deployed.
@@ -252,7 +253,7 @@ function constantTimeEqual(left, right) {
   return difference === 0;
 }
 async function sessionKey(env) {
-  const secret = String(env.ADMIN_SESSION_SECRET || "");
+  const secret = String(env.ADMIN_SESSION_SECRET || env.ADMIN_TOKEN || "");
   if (secret.length < 32) throw new Error("ADMIN_SESSION_SECRET is not configured securely");
   return crypto.subtle.importKey(
     "raw",
@@ -295,8 +296,9 @@ async function authorized(request, env) {
   }
 }
 async function createAdminSession(request, env) {
+  const configuredSessionSecret = String(env.ADMIN_SESSION_SECRET || env.ADMIN_TOKEN || "");
   if (!env.ADMIN_PIN || !/^\d{6}$/.test(String(env.ADMIN_PIN)) ||
-      !env.ADMIN_SESSION_SECRET || String(env.ADMIN_SESSION_SECRET).length < 32) {
+      configuredSessionSecret.length < 32) {
     return json({ success: false, error: "إعداد مصادقة الإدارة غير مكتمل على Worker" }, 503);
   }
   if (!env.ADMIN_LOGIN_LIMITER || typeof env.ADMIN_LOGIN_LIMITER.limit !== "function") {
