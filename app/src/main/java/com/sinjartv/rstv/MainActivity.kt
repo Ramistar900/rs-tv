@@ -990,7 +990,11 @@ private fun RSTVHome() {
 
     if (showLocalRamiAdmin) {
         Dialog(
-            onDismissRequest = { showLocalRamiAdmin = false },
+            onDismissRequest = {
+                showLocalRamiAdmin = false
+                adminSessionToken = ""
+                libraryRevision++
+            },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Surface(modifier = Modifier.fillMaxSize(), color = ScreenBlack) {
