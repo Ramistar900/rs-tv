@@ -2034,6 +2034,12 @@ private fun LiveContent(
                                     view.keepScreenOn = true
                                 }
                             )
+                            if ("rami-cloud-tv" in selectedChannel.sourceIds) {
+                                RamiCloudBroadcastOverlay(
+                                    channel = selectedChannel,
+                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                )
+                            }
                             PlayerWatermark(Modifier.align(Alignment.BottomEnd).padding(10.dp))
                         }
                     }
