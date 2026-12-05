@@ -40,18 +40,35 @@ def public_host(host: str) -> bool:
         return False
 
 
-class SameHostHttpsRedirectHandler(HTTPRedirectHandler):
+class HttpsPublicRedirectHandler(HTTPRedirectHandler):
+    """Allow legitimate CDN redirects without permitting HTTP downgrade or private hosts."""
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        old, new = urlsplit(req.full_url), urlsplit(newurl)
-        if new.scheme.lower() != "https" or (new.hostname or "").lower() != (old.hostname or "").lower():
-            raise HTTPError(newurl, code, "Redirect rejected: HTTPS same-host redirects only", headers, fp)
+        new = urlsplit(newurl)
+        try:
+            port = new.port
+        except ValueError as exc:
+            raise ValueError("unsafe_redirect") from exc
+        if (
+            new.scheme.lower() != "https"
+            or not new.hostname
+            or new.username is not None
+            or new.password is not None
+            or port not in (None, 443)
+        ):
+            raise ValueError("unsafe_redirect")
+        if not public_host(new.hostname):
+            raise ValueError("redirect_host_not_public_or_unresolvable")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def fetch_resource(url: str, max_bytes: int = MAX_RESPONSE_BYTES) -> dict:
     parsed = urlsplit(url)
     host = parsed.hostname or ""
-    if parsed.scheme.lower() != "https" or not host or parsed.username or parsed.password:
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("unsafe_url") from exc
+    if parsed.scheme.lower() != "https" or not host or parsed.username or parsed.password or port not in (None, 443):
         raise ValueError("unsafe_url")
     if not public_host(host):
         raise ValueError("host_not_public_or_unresolvable")
@@ -60,7 +77,7 @@ def fetch_resource(url: str, max_bytes: int = MAX_RESPONSE_BYTES) -> dict:
         "Accept": "application/vnd.apple.mpegurl,application/dash+xml,video/*,audio/*,*/*;q=0.5",
         "Range": f"bytes=0-{max_bytes - 1}",
     })
-    opener = build_opener(SameHostHttpsRedirectHandler())
+    opener = build_opener(HttpsPublicRedirectHandler())
     with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
         status = response.status
         content_type = response.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
