@@ -559,6 +559,11 @@ async function adminRoute(request, env, url, parts) {
     return json({ success: true, channel: id, logoUrl, logoSizeDp: old.logoSizeDp, logoPosition: old.logoPosition });
   }
   const videos = catalog[id];
+  if (method === "GET" && parts.length === 4 && parts[3] === "scenes") {
+    const meta = channelMeta(catalog, id);
+    if (meta.channelType !== "ad_scene") return json({ success: false, error: "Not an advertising scene channel" }, 409);
+    return json({ success: true, channel: id, channelType: "ad_scene", scenes: meta.scenes || [] });
+  }
   if (method === "GET" && parts.length === 3) {
     return json({ success: true, channel: id, metadata: channelMeta(catalog, id), videos, videoCount: videos.length });
   }
