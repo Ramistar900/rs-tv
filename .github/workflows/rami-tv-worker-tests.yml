@@ -28,3 +28,6 @@ jobs:
       - name: Run RAMI TV Worker unit tests
         working-directory: worker
         run: node --test *.test.js
+      - name: Validate Wrangler entrypoint without deploying
+        working-directory: worker
+        run: npx --yes wrangler@4 deploy --dry-run --config wrangler.toml

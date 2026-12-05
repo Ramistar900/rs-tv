@@ -20,6 +20,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -46,10 +48,28 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Equalizer
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.UploadFile
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Favorite
@@ -90,6 +110,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -142,6 +163,7 @@ import java.io.ByteArrayOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 
 private val ScreenBlack = Color(0xFF08090C)
 private val PanelBlack = Color(0xFF151515)
@@ -157,8 +179,6 @@ private enum class RSTVTab(
 ) {
     HOME("الرئيسية", Icons.Outlined.Home),
     LIVE("البث المباشر", Icons.Outlined.Tv),
-    RAMI("RAMİ TV", Icons.Outlined.Tv),
-    RAMI_ONE("RAMİ TV 1", Icons.Outlined.Tv),
     SOURCES("مصادر IPTV", Icons.Outlined.CloudDownload),
     MOVIES("أفلام ومسلسلات", Icons.Outlined.VideoLibrary),
     FAVORITES("المفضلة", Icons.Outlined.Favorite),
@@ -206,7 +226,8 @@ private fun deriveChannelCollections(
 
     val adultKeys = knownByKey.filterValues(AdultContentPolicy::isAdult).keys
     val integratedRamiChannels = sourceChannels.filter { channel ->
-        "local-rami-tv" in channel.sourceIds || "rami-cloud-tv" in channel.sourceIds
+        "local-rami-tv" in channel.sourceIds || "rami-cloud-tv" in channel.sourceIds ||
+            "rami-ad-scene" in channel.sourceIds
     }
     val regularUser = (userChannels + integratedRamiChannels)
         .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
@@ -216,6 +237,7 @@ private fun deriveChannelCollections(
     val regularSources = sourceChannels.filter { channel ->
         "local-rami-tv" !in channel.sourceIds &&
             "rami-cloud-tv" !in channel.sourceIds &&
+            "rami-ad-scene" !in channel.sourceIds &&
             RemotePlaylistMerger.canonicalStreamKey(channel.streamUrl, channel.httpHeaders) !in adultKeys
     }
     val knownByStreamUrl = knownByKey.values.associateBy { it.streamUrl }
@@ -324,11 +346,20 @@ private fun RSTVHome() {
     val sourceLibraryChannels = remember { mutableStateListOf<RSTVChannel>() }
     var sourceLibraryStatus by remember { mutableStateOf("لم تتم إضافة مصادر بعد") }
     var sourceLibraryCount by remember { mutableIntStateOf(0) }
-    var showingSourceLibrary by remember { mutableStateOf(false) }
     var countryPackageSources by remember { mutableStateOf(RemotePlaylistSources.countryPackages(emptyList()) + RemotePlaylistSources.douboCountryPackages()) }
     var remoteCatalogSources by remember { mutableStateOf<List<RemoteCatalogSourceDefinition>>(emptyList()) }
     var remoteCatalogChannels by remember { mutableStateOf<List<RSTVChannel>>(emptyList()) }
     var cloudRamiChannels by remember { mutableStateOf<List<RSTVChannel>>(emptyList()) }
+    var localRamiChannels by remember { mutableStateOf<List<LocalRamiChannelConfig>>(emptyList()) }
+    val visibleLocalRamiChannels = remember(localRamiChannels, cloudRamiChannels) {
+        val sharedChannelIds = cloudRamiChannels.mapNotNull { channel ->
+            channel.tvgId?.takeIf { it.startsWith("rami-cloud-") }
+                ?.removePrefix("rami-cloud-")?.toIntOrNull()
+        }.toSet()
+        // A published Worker channel is authoritative for its number; never show an old
+        // device-local RAMI TV 1 beside the shared RAMI TV 1.
+        localRamiChannels.filterNot { it.id in sharedChannelIds }
+    }
     var remoteCatalogRevision by remember { mutableIntStateOf(0) }
     var remoteCatalogRefreshMinutes by remember { mutableIntStateOf(15) }
     val availablePlaylistSources = remember(countryPackageSources, remoteCatalogSources) {
@@ -353,12 +384,25 @@ private fun RSTVHome() {
     var historyRevision by remember { mutableIntStateOf(0) }
     var derivedCollections by remember { mutableStateOf(DerivedChannelCollections()) }
     var favoriteUrls by remember { mutableStateOf<Set<String>>(emptySet()) }
-    LaunchedEffect(libraryRevision, favouriteRevision, historyRevision, searchQuery, remoteCatalogRevision) {
+    LaunchedEffect(libraryRevision, favouriteRevision, historyRevision, searchQuery, remoteCatalogRevision, visibleLocalRamiChannels, cloudRamiChannels) {
         val userSnapshot = channels.toList()
-        // RAMI TV viewer channels must come only from the shared Worker catalog.
-        // Legacy device-local playlists are deliberately excluded from the public channel list.
-        val sourceSnapshot = (sourceLibraryChannels.toList() + remoteCatalogChannels + cloudRamiChannels)
-            .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+        // Shared Worker channels and ready device-local scheduled RAMI channels share the
+        // same Live TV collection. Shared channel IDs take precedence over legacy local IDs.
+        val localRamiLiveChannels = visibleLocalRamiChannels.map { channel ->
+            RSTVChannel(
+                name = channel.name.ifBlank { "RAMİ TV ${channel.id}" },
+                tvgId = "rami-local-${channel.id}",
+                group = "RAMİ TV",
+                logoUrl = null,
+                streamUrl = "rami-local://channel/${channel.id}",
+                sourceIds = setOf("local-rami-tv"),
+                sourceNames = setOf("RAMİ TV المحلية"),
+                sourceProviders = setOf("جهاز المستخدم")
+            )
+        }
+        val sourceSnapshot = (
+            sourceLibraryChannels.toList() + remoteCatalogChannels + cloudRamiChannels + localRamiLiveChannels
+        ).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
         val (favoriteSnapshot, historySnapshot) = withContext(Dispatchers.IO) {
             LocalLibraryStore.favoriteStreams(context) to LocalLibraryStore.history(context)
         }
@@ -377,6 +421,9 @@ private fun RSTVHome() {
     var showAdminPin by remember { mutableStateOf(false) }
     var adminPin by remember { mutableStateOf("") }
     var adminPinError by remember { mutableStateOf(false) }
+    var adminPinBusy by remember { mutableStateOf(false) }
+    var adminPinMessage by remember { mutableStateOf("") }
+    var adminSessionToken by remember { mutableStateOf("") }
     var showLocalRamiAdmin by remember { mutableStateOf(false) }
     var isFullscreenPlayer by remember { mutableStateOf(false) }
     var keepPlaybackInBackground by remember(context) {
@@ -536,19 +583,25 @@ private fun RSTVHome() {
     }
 
     LaunchedEffect(Unit) {
-        suspend fun refreshCloudRamiChannels() {
-            val loaded = withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadChannels(context) }
-            cloudRamiChannels = loaded
+        suspend fun refreshRamiChannels() {
+            runCatching {
+                withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadChannels(context) }
+            }.onSuccess { cloudRamiChannels = it }
+                .onFailure { if (cloudRamiChannels.isEmpty()) status = "تعذر تحميل قنوات RAMİ TV المشتركة" }
+
+            // Keep configured local channels only when their saved video URIs remain readable.
+            // These channels are inserted into the regular Live TV list, not a separate card.
+            runCatching {
+                withContext(Dispatchers.IO) { LocalRamiChannelStore.readyChannels(context) }
+            }.onSuccess { localRamiChannels = it }
+
             remoteCatalogRevision++
         }
-        runCatching { refreshCloudRamiChannels() }
-            .onFailure { if (cloudRamiChannels.isEmpty()) status = "تعذر تحميل قنوات RAMİ TV المشتركة" }
-        // Refresh shared channel visibility and metadata every five minutes.
-        // The Worker uses a short cache window and the app keeps the last valid snapshot offline.
+        refreshRamiChannels()
+        // Refresh shared and local channel visibility every five minutes.
         while (true) {
             delay(5 * 60 * 1000L)
-            runCatching { refreshCloudRamiChannels() }
-                .onFailure { /* Keep the last valid cloud channel snapshot. */ }
+            refreshRamiChannels()
         }
     }
 
@@ -612,9 +665,6 @@ private fun RSTVHome() {
                 sourceLibraryChannels.addAll(merged)
                 sourceLibraryCount = latestSources.size
                 libraryRevision++
-            }
-            if (channels.isEmpty() && (sourceLibraryChannels.isNotEmpty() || remoteCatalogChannels.isNotEmpty())) {
-                showingSourceLibrary = true
             }
             sourceLibraryStatus = buildString {
                 append("مصادر محفوظة: $sourceLibraryCount • قنوات القوائم: ${sourceLibraryChannels.size}")
@@ -761,12 +811,8 @@ private fun RSTVHome() {
 
     fun showSourceLibrary() {
         RoyalUiSounds.play(context, RoyalUiSound.NAV_OPEN_MENU)
-        showingSourceLibrary = true
-        selectedChannel = null
         searchQuery = ""
-        exoPlayer?.stop()
-        exoPlayer?.clearMediaItems()
-        status = "تعرض الآن مكتبة القنوات المجمّعة، بما فيها قنوات RAMİ TV المحلية."
+        status = "تم تحديث قائمة البث المباشر بالقنوات المحمّلة."
         libraryRevision++
         selectedTab = RSTVTab.LIVE
     }
@@ -775,7 +821,7 @@ private fun RSTVHome() {
     fun playChannel(channel: RSTVChannel) {
         if ("local-rami-tv" in channel.sourceIds) {
             val channelId = channel.tvgId?.removePrefix("rami-local-")?.toIntOrNull()
-            val local = channelId?.let { LocalRamiChannelStore.load(context, it) }
+            val local = channelId?.let { id -> visibleLocalRamiChannels.firstOrNull { it.id == id } }
             if (channelId == null || local == null || !local.isReady) {
                 status = "قناة RAMİ TV غير جاهزة أو لا تحتوي فيديوهات صالحة."
                 return
@@ -788,6 +834,20 @@ private fun RSTVHome() {
             if (!RamiPlaybackCommands.playLocal(localPlaybackController, channelId, local.videoUris)) {
                 status = "مشغل القنوات المحلية غير جاهز بعد. حاول بعد لحظة."
             }
+            return
+        }
+        if ("rami-ad-scene" in channel.sourceIds) {
+            val channelId = channel.tvgId?.removePrefix("rami-ad-scene-")
+                ?.toIntOrNull()?.toString()
+            if (channelId == null) {
+                status = "معرّف قناة RAMI الإعلانية غير صالح."
+                return
+            }
+            RoyalUiSounds.play(context, RoyalUiSound.TV_CHANNEL_CHANGE)
+            selectedChannel = channel
+            selectedTab = RSTVTab.LIVE
+            activePlaybackType = "ad-scene"
+            status = "جارٍ تحميل مشاهد ${channel.name}..."
             return
         }
         if ("rami-cloud-tv" in channel.sourceIds) {
@@ -807,8 +867,12 @@ private fun RSTVHome() {
                     val playback = withContext(Dispatchers.IO) {
                         RamiTvCloudCatalog.loadPlayback(channelId)
                     }
-                    val orderedUrls = (playback.videos.drop(playback.itemIndex) +
-                        playback.videos.take(playback.itemIndex)).map { it.url }
+                    val orderedUrls = if (playback.scheduled) {
+                        listOf(playback.videos[playback.itemIndex].url)
+                    } else {
+                        (playback.videos.drop(playback.itemIndex) +
+                            playback.videos.take(playback.itemIndex)).map { it.url }
+                    }
                     val started = RamiPlaybackCommands.playIptvPlaylist(
                         exoPlayer,
                         orderedUrls,
@@ -871,32 +935,75 @@ private fun RSTVHome() {
 
     if (showAdminPin) {
         AlertDialog(
-            onDismissRequest = { showAdminPin = false; adminPin = "" },
+            onDismissRequest = {
+                showAdminPin = false
+                adminPin = ""
+                adminPinError = false
+                adminPinMessage = ""
+            },
             title = { Text("دخول الإدارة", color = SoftWhite) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("أدخل رمز الإدارة لفتح إعدادات قنوات RAMİ TV.", color = MutedText)
+                    Text("أدخل رمز PIN للتحقق من Worker وفتح إعدادات قنوات RAMİ TV.", color = MutedText)
                     OutlinedTextField(
                         value = adminPin,
-                        onValueChange = { value -> adminPin = value.filter(Char::isDigit).take(6); adminPinError = false },
+                        onValueChange = { value ->
+                            adminPin = value.filter(Char::isDigit).take(6)
+                            adminPinError = false
+                            adminPinMessage = ""
+                        },
                         label = { Text("رمز PIN") },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword)
                     )
-                    if (adminPinError) Text("رمز PIN غير صحيح", color = AccentRed)
+                    if (adminPinError) {
+                        Text(
+                            adminPinMessage.ifBlank { "تعذر التحقق من رمز PIN" },
+                            color = AccentRed
+                        )
+                    }
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    if (adminPin == "247569") {
-                        showAdminPin = false
-                        showLocalRamiAdmin = true
-                        adminPin = ""
-                    } else adminPinError = true
-                }) { Text("دخول", color = AccentRed) }
+                TextButton(
+                    enabled = !adminPinBusy && adminPin.length == 6,
+                    onClick = {
+                        val enteredPin = adminPin
+                        adminPinBusy = true
+                        adminPinError = false
+                        adminPinMessage = ""
+                        scope.launch {
+                            runCatching {
+                                withContext(Dispatchers.IO) {
+                                    RamiTvCloudCatalog.createAdminSession(enteredPin)
+                                }
+                            }.onSuccess { session ->
+                                adminSessionToken = session
+                                showAdminPin = false
+                                showLocalRamiAdmin = true
+                                adminPin = ""
+                                adminPinError = false
+                                adminPinMessage = ""
+                            }.onFailure { error ->
+                                adminPinError = true
+                                adminPinMessage = error.message ?: "تعذر تسجيل الدخول"
+                            }
+                            adminPinBusy = false
+                        }
+                    }
+                ) {
+                    Text(if (adminPinBusy) "جارٍ التحقق..." else "دخول", color = AccentRed)
+                }
             },
-            dismissButton = { TextButton(onClick = { showAdminPin = false; adminPin = "" }) { Text("إلغاء") } },
+            dismissButton = {
+                TextButton(onClick = {
+                    showAdminPin = false
+                    adminPin = ""
+                    adminPinError = false
+                    adminPinMessage = ""
+                }) { Text("إلغاء") }
+            },
             containerColor = PanelRaised,
             titleContentColor = SoftWhite,
             textContentColor = MutedText
@@ -905,12 +1012,21 @@ private fun RSTVHome() {
 
     if (showLocalRamiAdmin) {
         Dialog(
-            onDismissRequest = { showLocalRamiAdmin = false },
+            onDismissRequest = {
+                showLocalRamiAdmin = false
+                adminSessionToken = ""
+                libraryRevision++
+            },
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Surface(modifier = Modifier.fillMaxSize(), color = ScreenBlack) {
                 LocalRamiAdminContent(
-                    onClose = { showLocalRamiAdmin = false; libraryRevision++ },
+                    adminSessionToken = adminSessionToken,
+                    onClose = {
+                        showLocalRamiAdmin = false
+                        adminSessionToken = ""
+                        libraryRevision++
+                    },
                     onCloudCatalogChanged = {
                         scope.launch {
                             runCatching {
@@ -919,6 +1035,16 @@ private fun RSTVHome() {
                                 cloudRamiChannels = it
                                 remoteCatalogRevision++
                             }
+                        }
+                    },
+                    onLocalChannelsChanged = {
+                        scope.launch {
+                            // The Live TV list must contain only enabled channels
+                            // with at least one document that can still be opened.
+                            localRamiChannels = withContext(Dispatchers.IO) {
+                                LocalRamiChannelStore.readyChannels(context)
+                            }
+                            libraryRevision++
                         }
                     }
                 )
@@ -1026,20 +1152,20 @@ private fun RSTVHome() {
                     remotePlaylistStatus = remotePlaylistStatus,
                     sourceLibraryStatus = sourceLibraryStatus,
                     sourceLibraryCount = sourceLibraryCount,
-                    sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size,
+                    sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size + visibleLocalRamiChannels.size,
                     onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
                     },
                     onShowSourceLibrary = ::showSourceLibrary,
-                    channels = when {
-                        selectedTab == RSTVTab.FAVORITES -> favoriteChannels
-                        selectedTab == RSTVTab.RAMI -> visibleSourceLibraryChannels
-                        selectedTab == RSTVTab.LIVE && showingSourceLibrary -> visibleSourceLibraryChannels
-                        else -> visibleChannels
+                    channels = when (selectedTab) {
+                        RSTVTab.FAVORITES -> favoriteChannels
+                        else -> (visibleChannels + visibleSourceLibraryChannels)
+                            .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                     },
                     recentChannels = recentChannels,
                     programmes = programmes.toList(),
+                            localRamiChannels = visibleLocalRamiChannels,
                     selectedChannel = selectedChannel,
                     isFullscreenPlayer = isFullscreenPlayer,
                     onExitFullscreen = {
@@ -1058,14 +1184,6 @@ private fun RSTVHome() {
                     player = if (activePlaybackType == "local") localPlaybackController else exoPlayer,
                     status = status,
                     skippedUnsafeLinks = skippedUnsafeLinks,
-                    showingSourceLibrary = showingSourceLibrary,
-                    onShowUserPlaylist = {
-                        RoyalUiSounds.play(context, RoyalUiSound.NAV_BACK)
-                        showingSourceLibrary = false
-                        selectedChannel = null
-                        searchQuery = ""
-                        status = "تمت العودة إلى قائمة المستخدم المحلية"
-                    },
                     onNavigate = ::navigateToTab,
                     onImportPlaylist = {
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_ADD)
@@ -1147,20 +1265,20 @@ private fun RSTVHome() {
                             remotePlaylistStatus = remotePlaylistStatus,
                             sourceLibraryStatus = sourceLibraryStatus,
                             sourceLibraryCount = sourceLibraryCount,
-                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size,
+                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size + visibleLocalRamiChannels.size,
                             onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
                     },
                             onShowSourceLibrary = ::showSourceLibrary,
-                            channels = when {
-                                selectedTab == RSTVTab.FAVORITES -> favoriteChannels
-                                selectedTab == RSTVTab.RAMI -> visibleSourceLibraryChannels
-                                selectedTab == RSTVTab.LIVE && showingSourceLibrary -> visibleSourceLibraryChannels
-                                else -> visibleChannels
+                            channels = when (selectedTab) {
+                                RSTVTab.FAVORITES -> favoriteChannels
+                                else -> (visibleChannels + visibleSourceLibraryChannels)
+                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                             },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
+                            localRamiChannels = visibleLocalRamiChannels,
                             selectedChannel = selectedChannel,
                             isFullscreenPlayer = isFullscreenPlayer,
                             onExitFullscreen = {
@@ -1179,14 +1297,6 @@ private fun RSTVHome() {
                             player = if (activePlaybackType == "local") localPlaybackController else exoPlayer,
                             status = status,
                             skippedUnsafeLinks = skippedUnsafeLinks,
-                            showingSourceLibrary = showingSourceLibrary,
-                            onShowUserPlaylist = {
-                                RoyalUiSounds.play(context, RoyalUiSound.NAV_BACK)
-                                showingSourceLibrary = false
-                                selectedChannel = null
-                                searchQuery = ""
-                                status = "تمت العودة إلى قائمة المستخدم المحلية"
-                            },
                             onNavigate = ::navigateToTab,
                             onImportPlaylist = {
                                 RoyalUiSounds.play(context, RoyalUiSound.ACTION_ADD)
@@ -1233,20 +1343,20 @@ private fun RSTVHome() {
                             remotePlaylistStatus = remotePlaylistStatus,
                             sourceLibraryStatus = sourceLibraryStatus,
                             sourceLibraryCount = sourceLibraryCount,
-                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size,
+                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size + visibleLocalRamiChannels.size,
                             onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
                     },
                             onShowSourceLibrary = ::showSourceLibrary,
-                            channels = when {
-                                selectedTab == RSTVTab.FAVORITES -> favoriteChannels
-                                selectedTab == RSTVTab.RAMI -> visibleSourceLibraryChannels
-                                selectedTab == RSTVTab.LIVE && showingSourceLibrary -> visibleSourceLibraryChannels
-                                else -> visibleChannels
+                            channels = when (selectedTab) {
+                                RSTVTab.FAVORITES -> favoriteChannels
+                                else -> (visibleChannels + visibleSourceLibraryChannels)
+                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                             },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
+                            localRamiChannels = visibleLocalRamiChannels,
                             selectedChannel = selectedChannel,
                             isFullscreenPlayer = isFullscreenPlayer,
                             onExitFullscreen = {
@@ -1265,14 +1375,6 @@ private fun RSTVHome() {
                             player = if (activePlaybackType == "local") localPlaybackController else exoPlayer,
                             status = status,
                             skippedUnsafeLinks = skippedUnsafeLinks,
-                            showingSourceLibrary = showingSourceLibrary,
-                            onShowUserPlaylist = {
-                                RoyalUiSounds.play(context, RoyalUiSound.NAV_BACK)
-                                showingSourceLibrary = false
-                                selectedChannel = null
-                                searchQuery = ""
-                                status = "تمت العودة إلى قائمة المستخدم المحلية"
-                            },
                             onNavigate = ::navigateToTab,
                             onImportPlaylist = {
                                 RoyalUiSounds.play(context, RoyalUiSound.ACTION_ADD)
@@ -1391,6 +1493,7 @@ private fun ScreenBody(
     channels: List<RSTVChannel>,
     recentChannels: List<RSTVChannel>,
     programmes: List<GuideProgramme>,
+    localRamiChannels: List<LocalRamiChannelConfig>,
     selectedChannel: RSTVChannel?,
     isFullscreenPlayer: Boolean,
     onExitFullscreen: () -> Unit,
@@ -1403,8 +1506,6 @@ private fun ScreenBody(
     player: MediaController?,
     status: String,
     skippedUnsafeLinks: Int,
-    showingSourceLibrary: Boolean,
-    onShowUserPlaylist: () -> Unit,
     onLocalChannelSelected: () -> Unit,
     onNavigate: (RSTVTab) -> Unit,
     onImportPlaylist: () -> Unit,
@@ -1426,11 +1527,6 @@ private fun ScreenBody(
             modifier = modifier
         )
         RSTVTab.SOURCES -> OnlineSourcesContent(
-            onAddRamiPackage = {
-                context.getSharedPreferences("rami_tv_live_package", Context.MODE_PRIVATE)
-                    .edit().putBoolean("added", true).apply()
-                onShowSourceLibrary()
-            },
             status = remotePlaylistStatus,
             sourceLibraryStatus = sourceLibraryStatus,
             sourceLibraryCount = sourceLibraryCount,
@@ -1441,8 +1537,7 @@ private fun ScreenBody(
             modifier = modifier
         )
         RSTVTab.MOVIES -> MoviesLibraryContent(modifier = modifier)
-        RSTVTab.RAMI_ONE -> RamiTvOneContent(modifier = modifier)
-        RSTVTab.LIVE, RSTVTab.RAMI -> LiveContent(
+        RSTVTab.LIVE -> LiveContent(
             channels = channels,
             selectedChannel = selectedChannel,
             isFullscreenPlayer = isFullscreenPlayer,
@@ -1456,13 +1551,9 @@ private fun ScreenBody(
             player = player,
             status = status,
             skippedUnsafeLinks = skippedUnsafeLinks,
-            showingSourceLibrary = showingSourceLibrary,
-            onShowUserPlaylist = onShowUserPlaylist,
             onLocalChannelSelected = onLocalChannelSelected,
             activePlaybackType = activePlaybackType,
-            localRamiChannels = emptyList(),
-            showLocalRamiPackage = context.getSharedPreferences("rami_tv_live_package", Context.MODE_PRIVATE)
-                .getBoolean("added", false),
+            localRamiChannels = localRamiChannels,
             modifier = modifier
         )
         RSTVTab.FAVORITES -> ChannelLibraryContent(
@@ -1724,113 +1815,10 @@ private fun orderedChannelGroups(channels: List<RSTVChannel>): List<Pair<String,
 }
 
 @Composable
-private fun LocalRamiLiveChannelsContent(
-    channels: List<LocalRamiChannelConfig>,
-    onLocalChannelSelected: () -> Unit,
-    showPlayerSurface: Boolean
-) {
-    val context = LocalContext.current
-    var mediaController by remember { mutableStateOf<MediaController?>(null) }
-    var controllerReady by remember { mutableStateOf(false) }
-    val playbackPreferences = remember(context) { context.getSharedPreferences("rs_tv_playback_state", Context.MODE_PRIVATE) }
-    var activeLocalChannelId by remember {
-        mutableIntStateOf(
-            if (playbackPreferences.getString("active_media_type", null) == "local")
-                playbackPreferences.getInt("active_local_channel_id", -1)
-            else -1
-        )
-    }
-
-    DisposableEffect(context) {
-        val token = SessionToken(
-            context,
-            ComponentName(context, RamiTvOnePlaybackService::class.java)
-        )
-        val future = MediaController.Builder(context, token)
-            .setConnectionHints(RamiPlaybackCommands.localSessionHints())
-            .buildAsync()
-        future.addListener({
-            mediaController = runCatching { future.get() }.getOrNull()
-            controllerReady = mediaController != null
-        }, MoreExecutors.directExecutor())
-        onDispose {
-            MediaController.releaseFuture(future)
-            mediaController = null
-            controllerReady = false
-        }
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = PanelRaised),
-        shape = RoundedCornerShape(14.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text("قنوات RAMİ TV المحلية", color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text("القنوات المفعّلة التي تحتوي على فيديوهات صالحة فقط. يعمل مشغل RAMİ بشكل مستقل ويواصل الفيديو أثناء مشاهدة IPTV.", color = MutedText, fontSize = 10.sp)
-            if (showPlayerSurface && activeLocalChannelId in channels.map { it.id } && controllerReady) {
-                Box(Modifier.fillMaxWidth().height(190.dp).background(Color.Black, RoundedCornerShape(12.dp))) {
-                    AndroidView(
-                        modifier = Modifier.fillMaxSize(),
-                        factory = { viewContext ->
-                            PlayerView(viewContext).apply {
-                                player = mediaController
-                                useController = false
-                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                keepScreenOn = true
-                            }
-                        },
-                        update = { view ->
-                            view.player = mediaController
-                            view.useController = false
-                            view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            view.keepScreenOn = true
-                        },
-                        onRelease = { view -> view.player = null }
-                    )
-                }
-            }
-            channels.forEach { channel ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(channel.name, color = Color(channel.primaryColor), fontWeight = FontWeight.Bold)
-                        Text("${channel.videoUris.size} فيديو", color = MutedText, fontSize = 10.sp)
-                    }
-                    Button(
-                        enabled = controllerReady && channel.videoUris.isNotEmpty(),
-                        onClick = {
-                            onLocalChannelSelected()
-                            if (RamiPlaybackCommands.playLocal(mediaController, channel.id, channel.videoUris)) {
-                                activeLocalChannelId = channel.id
-                                RoyalUiSounds.play(context, RoyalUiSound.TV_CHANNEL_CHANGE)
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack)
-                    ) {
-                        Text("تشغيل")
-                    }
-                }
-            }
-            if (!controllerReady) {
-                Text("جارٍ تجهيز مشغل القنوات المحلية…", color = MutedText, fontSize = 10.sp)
-            }
-        }
-    }
-}
-
-@Composable
 // Channel logo loading state is scoped inside LiveContent so the fullscreen player can render it.
 private fun LiveContent(
     channels: List<RSTVChannel>,
     localRamiChannels: List<LocalRamiChannelConfig>,
-    showLocalRamiPackage: Boolean,
     selectedChannel: RSTVChannel?,
     isFullscreenPlayer: Boolean,
     onExitFullscreen: () -> Unit,
@@ -1843,13 +1831,63 @@ private fun LiveContent(
     player: MediaController?,
     status: String,
     skippedUnsafeLinks: Int,
-    showingSourceLibrary: Boolean,
-    onShowUserPlaylist: () -> Unit,
     onLocalChannelSelected: () -> Unit,
     activePlaybackType: String,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    LaunchedEffect(selectedChannel?.streamUrl, activePlaybackType, player) {
+        val channel = selectedChannel
+        val channelId = channel?.tvgId?.removePrefix("rami-cloud-")?.toIntOrNull()?.toString()
+        if (channel != null && channelId != null &&
+            "rami-cloud-tv" in channel.sourceIds && activePlaybackType == "iptv" && player != null
+        ) {
+            var currentScheduleKey = withContext(Dispatchers.IO) {
+                runCatching { RamiTvCloudCatalog.loadPlayback(channelId) }
+                    .getOrNull()?.let { "${it.scheduled}:${it.itemIndex}" }.orEmpty()
+            }
+            while (true) {
+                delay(30_000L)
+                val playback = withContext(Dispatchers.IO) {
+                    runCatching { RamiTvCloudCatalog.loadPlayback(channelId) }.getOrNull()
+                } ?: continue
+                val scheduleKey = "${playback.scheduled}:${playback.itemIndex}"
+                if (scheduleKey != currentScheduleKey) {
+                    val urls = if (playback.scheduled) {
+                        listOf(playback.videos[playback.itemIndex].url)
+                    } else {
+                        (playback.videos.drop(playback.itemIndex) +
+                            playback.videos.take(playback.itemIndex)).map { it.url }
+                    }
+                    RamiPlaybackCommands.playIptvPlaylist(
+                        player, urls, (playback.offsetSeconds * 1000.0).toLong()
+                    )
+                    currentScheduleKey = scheduleKey
+                }
+            }
+        }
+    }
+    var logoMotionPhase by remember(selectedChannel?.streamUrl) { mutableStateOf(false) }
+    LaunchedEffect(selectedChannel?.streamUrl, selectedChannel?.logoAnimation) {
+        if (selectedChannel?.logoAnimation?.let { it in setOf("pulse", "float", "slide") } == true) {
+            while (true) {
+                logoMotionPhase = !logoMotionPhase
+                delay(1100L)
+            }
+        } else {
+            logoMotionPhase = false
+        }
+    }
+    val logoMotionScale by animateFloatAsState(
+        targetValue = if (selectedChannel?.logoAnimation == "pulse" && logoMotionPhase) 1.07f else 1f,
+        animationSpec = tween(durationMillis = 650),
+        label = "ramiChannelLogoPulse"
+    )
+    val logoMotionShift by animateFloatAsState(
+        targetValue = if (logoMotionPhase) 7f else -7f,
+        animationSpec = tween(durationMillis = 900),
+        label = "ramiChannelLogoMotion"
+    )
     var channelLogoBitmap by remember(selectedChannel?.logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
     LaunchedEffect(selectedChannel?.logoUrl) {
         val address = selectedChannel?.logoUrl
@@ -1924,33 +1962,50 @@ private fun LiveContent(
 
     if (isFullscreenPlayer && selectedChannel != null) {
         Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { viewContext ->
-                    PlayerView(viewContext).apply {
-                        this.player = player
-                        useController = false
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                        setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                        keepScreenOn = true
+            if ("rami-ad-scene" in selectedChannel.sourceIds) {
+                val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
+                RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
+            } else {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize(),
+                    factory = { viewContext ->
+                        PlayerView(viewContext).apply {
+                            this.player = player
+                            useController = false
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                            setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                            keepScreenOn = true
+                        }
+                    },
+                    update = { view ->
+                        view.player = player
+                        view.useController = false
+                        view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        view.keepScreenOn = true
                     }
-                },
-                update = { view ->
-                    view.player = player
-                    view.useController = false
-                    view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-                    view.keepScreenOn = true
-                }
-            )
+                )
+            }
             if (channelLogoBitmap != null && selectedChannel.logoUrl != null) {
                 Image(
                     bitmap = channelLogoBitmap!!.asImageBitmap(),
                     contentDescription = "شعار القناة",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .align(if (selectedChannel.logoPosition == "top_left") Alignment.TopStart else Alignment.TopEnd)
+                        .align(if (selectedChannel.logoPosition == "top_left") AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
                         .padding(24.dp)
                         .size(selectedChannel.logoSizeDp.coerceIn(48, 180).dp)
+                        .graphicsLayer {
+                            scaleX = logoMotionScale
+                            scaleY = logoMotionScale
+                            translationY = if (selectedChannel.logoAnimation == "float") logoMotionShift else 0f
+                            translationX = if (selectedChannel.logoAnimation == "slide") logoMotionShift else 0f
+                        }
+                )
+            }
+            if ("rami-cloud-tv" in selectedChannel.sourceIds) {
+                RamiCloudBroadcastOverlay(
+                    channel = selectedChannel,
+                    modifier = Modifier.align(Alignment.BottomCenter)
                 )
             }
             if (selectedChannel.tvgId?.startsWith("rami-local-") == true) {
@@ -1975,14 +2030,26 @@ private fun LiveContent(
                     .fillMaxSize()
                     .focusRequester(fullscreenFocusRequester)
                     .onPreviewKeyEvent { event ->
-                        if (
-                            event.type == KeyEventType.KeyDown &&
-                            (event.key == Key.DirectionCenter || event.key == Key.Enter)
-                        ) {
-                            showChannelTable = true
-                            true
-                        } else {
+                        if (event.type != KeyEventType.KeyDown) {
                             false
+                        } else if (
+                            event.key == Key.Back ||
+                            event.key == Key.Escape
+                        ) {
+                            if (showChannelTable) {
+                                    RoyalUiSounds.play(context, RoyalUiSound.NAV_BACK)
+                                    showChannelTable = false
+                                } else {
+                                    RoyalUiSounds.play(context, RoyalUiSound.MEDIA_FULLSCREEN_EXIT)
+                                    onExitFullscreen()
+                                }
+                                true
+                        } else when (event.key) {
+                            Key.DirectionCenter, Key.Enter -> {
+                                showChannelTable = true
+                                true
+                            }
+                            else -> false
                         }
                     }
                     .clickable {
@@ -2001,16 +2068,11 @@ private fun LiveContent(
                 BrandMark()
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        if (showingSourceLibrary) "مكتبة مصادر IPTV المجمّعة" else "البث المباشر",
+                        "البث المباشر",
                         color = SoftWhite,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
-                    if (showingSourceLibrary) {
-                        TextButton(onClick = onShowUserPlaylist) {
-                            Text("العودة إلى قائمتي المحلية", color = AccentRed)
-                        }
-                    }
                 }
                 TextButton(onClick = {
                     RoyalUiSounds.play(context, RoyalUiSound.NAV_OPEN_MENU)
@@ -2050,24 +2112,35 @@ private fun LiveContent(
                                 .height(playerHeight)
                                 .background(Color.Black, RoundedCornerShape(16.dp))
                         ) {
-                            AndroidView(
-                                modifier = Modifier.fillMaxSize(),
-                                factory = { viewContext ->
-                                    PlayerView(viewContext).apply {
-                                        this.player = player
-                                        useController = false
-                                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                        setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                                        keepScreenOn = true
+                            if ("rami-ad-scene" in selectedChannel.sourceIds) {
+                                val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
+                                RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
+                            } else {
+                                AndroidView(
+                                    modifier = Modifier.fillMaxSize(),
+                                    factory = { viewContext ->
+                                        PlayerView(viewContext).apply {
+                                            this.player = player
+                                            useController = false
+                                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                            setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                                            keepScreenOn = true
+                                        }
+                                    },
+                                    update = { view ->
+                                        view.player = player
+                                        view.useController = false
+                                        view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                        view.keepScreenOn = true
                                     }
-                                },
-                                update = { view ->
-                                    view.player = player
-                                    view.useController = false
-                                    view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                    view.keepScreenOn = true
-                                }
-                            )
+                                )
+                            }
+                            if ("rami-cloud-tv" in selectedChannel.sourceIds) {
+                                RamiCloudBroadcastOverlay(
+                                    channel = selectedChannel,
+                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                )
+                            }
                             PlayerWatermark(Modifier.align(Alignment.BottomEnd).padding(10.dp))
                         }
                     }
@@ -2378,7 +2451,6 @@ private fun FullscreenChannelSelectorDialog(
 
 @Composable
 private fun OnlineSourcesContent(
-    onAddRamiPackage: () -> Unit,
     status: String,
     sourceLibraryStatus: String,
     sourceLibraryCount: Int,
@@ -2405,20 +2477,15 @@ private fun OnlineSourcesContent(
             ))
     }
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("باقات ومصادر IPTV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Icon(Icons.Outlined.CloudDownload, contentDescription = null, tint = AccentRed, modifier = Modifier.size(25.dp))
+            Text("باقات ومصادر IPTV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        }
         Text(
             "كل القنوات تُكتشف عبر قوائم IPTV بصيغة M3U. اختر القارة أو الدولة؛ سوريا ولبنان والعراق وبقية الدول العربية مفصولة كلٌّ على حدة.",
             color = MutedText,
             fontSize = 11.sp
         )
-        Button(
-            onClick = onAddRamiPackage,
-            colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack),
-            shape = RoundedCornerShape(10.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("إضافة باقة قنوات RAMİ TV إلى قسم البث المباشر", fontWeight = FontWeight.Bold)
-        }
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = PanelRaised),
@@ -2441,10 +2508,12 @@ private fun OnlineSourcesContent(
                 )
                 Button(
                     onClick = onShowLibrary,
-                    enabled = sourceLibraryCount > 0,
+                    enabled = sourceLibraryChannelCount > 0,
                     colors = ButtonDefaults.buttonColors(containerColor = AccentRed)
                 ) {
-                    Text("عرض مكتبة القنوات المحمّلة ($sourceLibraryChannelCount)")
+                    Icon(Icons.Outlined.Tv, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text("فتح البث المباشر ($sourceLibraryChannelCount)")
                 }
                 Text(
                     "هذه الصفحة لتنزيل حزم IPTV فقط؛ لا تشغّل الفيديو هنا ولا تستبدل قائمتك المحلية. افتح «البث المباشر» لمشاهدة القنوات. تُزال روابط البث المتطابقة عند دمج المصادر. وجود رابط HTTPS في فهرس عام لا يثبت وحده ترخيص القناة أو استمرار عملها.",
@@ -2488,6 +2557,8 @@ private fun OnlineSourcesContent(
                                 colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
+                                Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
                                 Text("تنزيل الباقة الموحّدة إلى المكتبة")
                             }
                         }
@@ -2509,7 +2580,15 @@ private fun ChannelLibraryContent(
     modifier: Modifier = Modifier
 ) {
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(title, color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(
+                if (title.contains("مفضلة")) Icons.Outlined.Favorite else Icons.Outlined.VideoLibrary,
+                contentDescription = null,
+                tint = AccentRed,
+                modifier = Modifier.size(23.dp)
+            )
+            Text(title, color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        }
         Text(subtitle, color = MutedText, fontSize = 12.sp)
         if (channels.isEmpty()) {
             EmptyState("القائمة فارغة", "أضف قنوات إلى المفضلة من صفحة البث المباشر.")
@@ -2589,12 +2668,19 @@ private fun ChannelCard(
             }
             IconButton(onClick = onToggleFavorite) {
                 Icon(
-                    Icons.Outlined.Favorite,
+                    if (favorite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
                     contentDescription = if (favorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
                     tint = if (favorite) AccentRed else MutedText
                 )
             }
             TextButton(onClick = onPlay) {
+                Icon(
+                    if (active) Icons.Outlined.Equalizer else Icons.Outlined.PlayArrow,
+                    contentDescription = null,
+                    tint = AccentRed,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(4.dp))
                 Text(if (active) "يعمل" else "تشغيل", color = AccentRed, fontWeight = FontWeight.Bold)
             }
         }
@@ -2618,7 +2704,10 @@ private fun CompactChannelCard(channel: RSTVChannel, onClick: () -> Unit) {
                 Text(channel.name, color = SoftWhite, fontWeight = FontWeight.SemiBold)
                 Text(channel.group ?: "قناة", color = MutedText, fontSize = 10.sp)
             }
-            Text("متابعة", color = AccentRed, fontSize = 11.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = AccentRed, modifier = Modifier.size(17.dp))
+                Text("متابعة", color = AccentRed, fontSize = 11.sp)
+            }
         }
     }
 }
@@ -2639,13 +2728,20 @@ private fun GuideContent(
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("دليل البرامج", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = AccentRed, modifier = Modifier.size(23.dp))
+                    Text("دليل البرامج", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                }
                 Text("XMLTV • الآن وما سيأتي لاحقاً", color = MutedText, fontSize = 11.sp)
             }
             Button(
                 onClick = onImportGuide,
                 colors = ButtonDefaults.buttonColors(containerColor = AccentRed)
-            ) { Text("استيراد XMLTV") }
+            ) {
+                Icon(Icons.Outlined.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("استيراد XMLTV")
+            }
         }
         if (programmes.isEmpty()) {
             EmptyState("لا يوجد دليل برامج بعد", "استورد ملف XMLTV من مزودك. اربط البرامج بالقنوات باستخدام tvg-id.")
@@ -2688,6 +2784,16 @@ private fun ProgrammeCard(programme: GuideProgramme) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(programme.title, color = SoftWhite, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Icon(
+                    when (programmeState) {
+                        "يعرض الآن" -> Icons.Outlined.PlayCircle
+                        "لاحقاً" -> Icons.Outlined.Schedule
+                        else -> Icons.Outlined.CheckCircle
+                    },
+                    contentDescription = programmeState,
+                    tint = if (programmeState == "يعرض الآن") AccentRed else Silver,
+                    modifier = Modifier.size(16.dp)
+                )
                 Text(programmeState, color = if (programmeState == "يعرض الآن") AccentRed else Silver, fontSize = 10.sp)
             }
             Text("$start  —  $end  •  ${programme.channelId}", color = MutedText, fontSize = 11.sp)
@@ -2784,9 +2890,12 @@ private fun SettingsContent(
 private fun LocalRamiScheduleSection(channel: LocalRamiChannelConfig) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val schedules = remember(channel.id) {
+    val schedules = remember(channel.id, channel.videoUris) {
         mutableStateListOf<RamiProgrammeSchedule>().apply {
-            addAll(RamiProgrammeScheduleStore.load(context, channel.id))
+            addAll(
+                RamiProgrammeScheduleStore.load(context, channel.id)
+                    .filter { it.videoUri in channel.videoUris }
+            )
         }
     }
     var showEditor by remember { mutableStateOf(false) }
@@ -2826,7 +2935,10 @@ private fun LocalRamiScheduleSection(channel: LocalRamiChannelConfig) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("برامج القناة", color = Silver, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Outlined.CalendarToday, contentDescription = null, tint = AccentRed, modifier = Modifier.size(18.dp))
+                        Text("برامج القناة", color = Silver, fontWeight = FontWeight.Bold)
+                    }
                     Text("جدولة أسبوعية؛ نهاية البرنامج تُحدَّد تلقائياً بنهاية الفيديو.", color = MutedText, fontSize = 10.sp)
                 }
                 Button(
@@ -2840,7 +2952,11 @@ private fun LocalRamiScheduleSection(channel: LocalRamiChannelConfig) {
                         showEditor = true
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack)
-                ) { Text("+ إضافة برنامج") }
+                ) {
+                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("إضافة برنامج")
+                }
             }
             if (channel.videoUris.isEmpty()) {
                 Text("أضف فيديوهات إلى مكتبة هذه القناة أولاً.", color = MutedText, fontSize = 11.sp)
@@ -2863,13 +2979,25 @@ private fun LocalRamiScheduleSection(channel: LocalRamiChannelConfig) {
                             Text(dayNames + if (entry.enabled) " • مفعّل" else " • متوقف مؤقتاً",
                                 color = MutedText, fontSize = 10.sp)
                         }
-                        TextButton(onClick = { editEntry(entry) }) { Text("تعديل", color = Silver) }
+                        TextButton(onClick = { editEntry(entry) }) {
+                            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text("تعديل", color = Silver)
+                        }
                         TextButton(onClick = {
                             persist(schedules.map { if (it.id == entry.id) it.copy(enabled = !it.enabled) else it })
-                        }) { Text(if (entry.enabled) "إيقاف" else "تفعيل", color = Silver) }
+                        }) {
+                            Icon(if (entry.enabled) Icons.Outlined.Pause else Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text(if (entry.enabled) "إيقاف" else "تفعيل", color = Silver)
+                        }
                         TextButton(onClick = {
                             persist(schedules.filterNot { it.id == entry.id })
-                        }) { Text("حذف", color = AccentRed) }
+                        }) {
+                            Icon(Icons.Outlined.Delete, contentDescription = null, tint = AccentRed, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(3.dp))
+                            Text("حذف", color = AccentRed)
+                        }
                     }
                 }
             }
@@ -2882,7 +3010,9 @@ private fun LocalRamiScheduleSection(channel: LocalRamiChannelConfig) {
             title = { Text(if (editingId == null) "إضافة برنامج" else "تعديل البرنامج", color = SoftWhite) },
             text = {
                 Column(
-                    Modifier.fillMaxWidth(),
+                    Modifier.fillMaxWidth()
+                        .heightIn(max = 520.dp)
+                        .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("اختر الفيديو", color = Silver, fontWeight = FontWeight.Bold)
@@ -3010,20 +3140,42 @@ private fun LocalRamiScheduleSection(channel: LocalRamiChannelConfig) {
 
 @Composable
 private fun SettingsAction(title: String, description: String, onClick: () -> Unit) {
+    val actionIcon = when {
+        title.contains("تشغيل") -> Icons.Outlined.Tv
+        title.contains("خلفية") || title.contains("الموجات") || title.contains("المدينة") ||
+            title.contains("الجبال") || title.contains("الطبيعة") -> Icons.Outlined.Image
+        title.contains("قائمة") || title.contains("مصادر") -> Icons.Outlined.CloudDownload
+        title.contains("دليل") -> Icons.Outlined.CalendarToday
+        title.contains("مفضلة") -> Icons.Outlined.Favorite
+        title.contains("سجل") -> Icons.Outlined.History
+        title.contains("حذف") || title.contains("مسح") -> Icons.Outlined.Delete
+        title.contains("فيلم") || title.contains("فيديو") -> Icons.Outlined.VideoLibrary
+        else -> Icons.Outlined.Settings
+    }
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth()
+            .border(1.dp, Silver.copy(alpha = 0.10f), RoundedCornerShape(15.dp))
+            .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = PanelBlack),
-        shape = RoundedCornerShape(13.dp)
+        shape = RoundedCornerShape(15.dp)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(title, color = SoftWhite, fontWeight = FontWeight.SemiBold)
+            Box(
+                modifier = Modifier.size(42.dp)
+                    .background(PanelRaised, RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(actionIcon, contentDescription = null, tint = AccentRed, modifier = Modifier.size(23.dp))
+            }
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = SoftWhite, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 Text(description, color = MutedText, fontSize = 10.sp)
             }
-            Text("›", color = AccentRed, fontSize = 24.sp)
+            Icon(Icons.Outlined.ChevronRight, contentDescription = "فتح الإعداد", tint = Silver.copy(alpha = 0.75f), modifier = Modifier.size(19.dp))
         }
     }
 }
@@ -3067,22 +3219,49 @@ private fun readBoundedDocument(context: Context, uri: Uri): String {
 
 @Composable
 private fun LocalRamiAdminContent(
+    adminSessionToken: String,
     onClose: () -> Unit,
-    onCloudCatalogChanged: () -> Unit
+    onCloudCatalogChanged: () -> Unit,
+    onLocalChannelsChanged: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var cloudAdminToken by remember { mutableStateOf("") }
     var cloudChannelNumber by remember { mutableStateOf("1") }
     var cloudChannelName by remember { mutableStateOf("") }
     var cloudMediaUrl by remember { mutableStateOf("") }
-    var cloudDuration by remember { mutableStateOf("") }
+    var cloudDuration by remember { mutableStateOf("21600") }
     var cloudLogoUrl by remember { mutableStateOf("") }
     var cloudLogoSize by remember { mutableIntStateOf(96) }
     var cloudLogoPosition by remember { mutableStateOf("top_right") }
-    var cloudAdminStatus by remember { mutableStateOf("أدخل رمز Worker لإضافة فيديو مشترك.") }
+    var cloudAdminStatus by remember { mutableStateOf("تم التحقق من جلسة الإدارة؛ يمكنك إدارة القنوات المشتركة.") }
     var cloudAdminBusy by remember { mutableStateOf(false) }
     val cloudAdminChannels = remember { mutableStateListOf<RamiTvAdminChannel>() }
+    val parsedMediaUri = remember(cloudMediaUrl) {
+        runCatching { java.net.URI(cloudMediaUrl.trim()) }.getOrNull()
+    }
+    val mediaHost = parsedMediaUri?.host?.lowercase().orEmpty()
+    val supportedMediaUrl = parsedMediaUri?.let { uri ->
+        val archiveUrl = mediaHost == "archive.org" || mediaHost.endsWith(".archive.org")
+        val stableVcdnUrl = mediaHost == "ramitv.taimd359.workers.dev" &&
+            Regex("^/vcdn/play/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", RegexOption.IGNORE_CASE)
+                .matches(uri.path.orEmpty()) &&
+            uri.rawQuery == null && uri.rawFragment == null && (uri.port == -1 || uri.port == 443)
+        uri.scheme.equals("https", ignoreCase = true) &&
+            uri.userInfo == null && (uri.port == -1 || uri.port == 443) &&
+            (archiveUrl || stableVcdnUrl)
+    } == true
+    val validCloudChannelNumber = cloudChannelNumber.matches(Regex("[1-9][0-9]{0,5}"))
+    val validCloudDuration = cloudDuration.toDoubleOrNull()?.let { it.isFinite() && it in 1.0..604800.0 } == true
+    val canAppendVideo = !cloudAdminBusy && adminSessionToken.length >= 32 &&
+        validCloudChannelNumber && validCloudDuration && supportedMediaUrl
+    val addVideoDisabledReason = when {
+        cloudAdminBusy -> "جارٍ تنفيذ طلب آخر؛ انتظر حتى ينتهي."
+        adminSessionToken.length < 32 -> "جلسة الإدارة غير صالحة؛ أغلق اللوحة وسجّل الدخول مجدداً."
+        !validCloudChannelNumber -> "أدخل رقم قناة صحيحاً بين 1 و999999."
+        !validCloudDuration -> "حدد مدة من ثانية واحدة حتى 7 أيام."
+        !supportedMediaUrl -> "أدخل رابط HTTPS من Archive.org أو رابط VCDN الثابت المعتمد."
+        else -> "البيانات مكتملة؛ زر إضافة الفيديو جاهز."
+    }
     val cloudLogoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -3091,16 +3270,40 @@ private fun LocalRamiAdminContent(
             scope.launch {
                 runCatching {
                     withContext(Dispatchers.IO) {
-                        val source = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-                            ?: throw IllegalStateException("تعذر قراءة الصورة")
+                        // Read image bounds first so very large gallery photos are never decoded at full resolution.
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        context.contentResolver.openInputStream(uri)?.use {
+                            BitmapFactory.decodeStream(it, null, bounds)
+                        }
+                        require(bounds.outWidth > 0 && bounds.outHeight > 0) { "ملف الصورة غير صالح" }
+                        var sampleSize = 1
+                        while (maxOf(bounds.outWidth / sampleSize, bounds.outHeight / sampleSize) > 1024) {
+                            sampleSize *= 2
+                        }
+                        val decodeOptions = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                        val source = context.contentResolver.openInputStream(uri)?.use {
+                            BitmapFactory.decodeStream(it, null, decodeOptions)
+                        } ?: throw IllegalStateException("تعذر قراءة الصورة")
                         val scale = minOf(1f, 512f / maxOf(source.width, source.height).toFloat())
-                        val bitmap = if (scale < 1f) android.graphics.Bitmap.createScaledBitmap(source, (source.width * scale).toInt(), (source.height * scale).toInt(), true) else source
-                        val bytes = ByteArrayOutputStream().use { out ->
-                            bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
-                            out.toByteArray()
+                        val bitmap = if (scale < 1f) {
+                            android.graphics.Bitmap.createScaledBitmap(
+                                source,
+                                (source.width * scale).toInt().coerceAtLeast(1),
+                                (source.height * scale).toInt().coerceAtLeast(1),
+                                true
+                            )
+                        } else source
+                        val bytes = try {
+                            ByteArrayOutputStream().use { out ->
+                                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 82, out)
+                                out.toByteArray()
+                            }
+                        } finally {
+                            if (bitmap !== source) bitmap.recycle()
+                            source.recycle()
                         }
                         require(bytes.size <= 350 * 1024) { "حجم الشعار بعد الضغط أكبر من 350KB" }
-                        RamiTvCloudCatalog.uploadChannelLogo(cloudAdminToken, cloudChannelNumber, "image/jpeg", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                        RamiTvCloudCatalog.uploadChannelLogo(adminSessionToken, cloudChannelNumber, "image/jpeg", Base64.encodeToString(bytes, Base64.NO_WRAP))
                     }
                 }.onSuccess { cloudLogoUrl = "https://ramitv.taimd359.workers.dev/logo/$cloudChannelNumber"; cloudAdminStatus = it; onCloudCatalogChanged() }
                     .onFailure { cloudAdminStatus = it.message ?: "تعذر رفع الشعار" }
@@ -3114,36 +3317,42 @@ private fun LocalRamiAdminContent(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Tv, contentDescription = null, tint = Silver, modifier = Modifier.size(38.dp))
             Column(Modifier.weight(1f)) {
-                Text("لوحة إدارة قنوات RAMİ TV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                Text("قنوات متعددة دون حد 20؛ ترقيم حتى 999999 مع إعدادات مستقلة", color = MutedText, fontSize = 11.sp)
+                Text("إدارة قنوات RAMİ TV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Black)
+                Text("تحكم موحد بالقنوات والفيديوهات والشعار", color = MutedText, fontSize = 11.sp)
             }
-            TextButton(onClick = onClose) { Text("إغلاق", color = AccentRed) }
+            IconButton(onClick = onClose) {
+                Icon(Icons.Outlined.Close, contentDescription = "إغلاق لوحة الإدارة", tint = AccentRed)
+            }
         }
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             item {
+                LocalRamiChannelManagerContent(onChannelsChanged = onLocalChannelsChanged)
+            }
+            item {
+                RamiAdSceneAdminPanel(
+                    sessionToken = adminSessionToken,
+                    onSaved = onCloudCatalogChanged
+                )
+            }
+            item {
                 Card(colors = CardDefaults.cardColors(containerColor = PanelBlack)) {
                     Column(
                         Modifier.fillMaxWidth().padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("نشر فيديو مشترك لجميع المستخدمين", color = Silver, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Outlined.CloudDownload, contentDescription = null, tint = Silver, modifier = Modifier.size(24.dp))
+                            Text("الفيديوهات المشتركة", color = Silver, fontWeight = FontWeight.Bold)
+                        }
                         Text(
                             "يقبل MP4 وM3U8 (HLS) من Archive.org، وكذلك رابط VCDN الثابت. تتم الإضافة إلى الكتالوج المركزي دون حذف الفيديوهات السابقة.",
                             color = MutedText,
                             fontSize = 10.sp
-                        )
-                        OutlinedTextField(
-                            value = cloudAdminToken,
-                            onValueChange = { cloudAdminToken = it.take(256) },
-                            label = { Text("رمز إدارة Worker") },
-                            singleLine = true,
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                            modifier = Modifier.fillMaxWidth()
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
@@ -3157,11 +3366,28 @@ private fun LocalRamiAdminContent(
                             OutlinedTextField(
                                 value = cloudDuration,
                                 onValueChange = { cloudDuration = it.filter { ch -> ch.isDigit() || ch == '.' }.take(10) },
-                                label = { Text("المدة بالثواني") },
+                                label = { Text("مدة الفيديو بالثواني") },
+                                placeholder = { Text("21600 = 6 ساعات") },
+                                supportingText = { Text("المدة الافتراضية 6 ساعات، ويمكن تغييرها من الاختصارات أدناه", fontSize = 9.sp) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 modifier = Modifier.weight(1f)
                             )
+                        }
+                        Text("اختيار سريع لمدة الفيديو", color = MutedText, fontSize = 10.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("30د" to "1800", "1س" to "3600", "3س" to "10800").forEach { (label, seconds) ->
+                                TextButton(onClick = { cloudDuration = seconds }, modifier = Modifier.weight(1f)) {
+                                    Text(label, color = Silver)
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("6س" to "21600", "12س" to "43200", "24س" to "86400").forEach { (label, seconds) ->
+                                TextButton(onClick = { cloudDuration = seconds }, modifier = Modifier.weight(1f)) {
+                                    Text(label, color = Silver)
+                                }
+                            }
                         }
                         OutlinedTextField(
                             value = cloudChannelName,
@@ -3171,14 +3397,20 @@ private fun LocalRamiAdminContent(
                             modifier = Modifier.fillMaxWidth()
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32, onClick = {
+                            Button(enabled = !cloudAdminBusy && adminSessionToken.length >= 32, onClick = {
                                 cloudAdminBusy = true
                                 scope.launch {
                                     runCatching { withContext(Dispatchers.IO) {
-                                        val createdId = RamiTvCloudCatalog.createChannel(cloudAdminToken, cloudChannelName)
-                                        createdId to RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
+                                        val createdId = RamiTvCloudCatalog.createChannel(adminSessionToken, cloudChannelName)
+                                        createdId to RamiTvCloudCatalog.loadAdminChannels(adminSessionToken)
                                     } }.onSuccess { (createdId, loadedChannels) ->
                                         cloudChannelNumber = createdId
+                                        // Never carry the previous channel's logo or media URL into a new slot.
+                                        cloudLogoUrl = ""
+                                        cloudLogoSize = 96
+                                        cloudLogoPosition = "top_right"
+                                        cloudMediaUrl = ""
+                                        cloudDuration = "21600"
                                         cloudAdminStatus = "تم إنشاء RAMİ TV $createdId. أضف الفيديو ثم فعّل القناة."
                                         cloudAdminChannels.clear()
                                         cloudAdminChannels.addAll(loadedChannels)
@@ -3186,20 +3418,38 @@ private fun LocalRamiAdminContent(
                                     cloudAdminBusy = false
                                 }
                             }, modifier = Modifier.weight(1f)) { Text("إنشاء قناة جديدة") }
-                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true && cloudChannelName.isNotBlank(), onClick = {
+                            Button(enabled = !cloudAdminBusy && adminSessionToken.length >= 32 &&
+                                validCloudChannelNumber, onClick = {
                                 cloudAdminBusy = true
                                 scope.launch {
                                     runCatching { withContext(Dispatchers.IO) {
-                                        val message = RamiTvCloudCatalog.saveChannelName(cloudAdminToken, cloudChannelNumber, cloudChannelName)
-                                        message to RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
+                                        val nameMessage = if (cloudChannelName.isNotBlank()) {
+                                            RamiTvCloudCatalog.saveChannelName(
+                                                adminSessionToken, cloudChannelNumber, cloudChannelName
+                                            )
+                                        } else {
+                                            "تم الإبقاء على اسم القناة دون تغيير"
+                                        }
+                                        RamiTvCloudCatalog.saveLogoSettings(
+                                            adminSessionToken, cloudChannelNumber,
+                                            cloudLogoUrl.trim().takeIf { it.isNotBlank() },
+                                            cloudLogoSize, cloudLogoPosition
+                                        )
+                                        val loaded = RamiTvCloudCatalog.loadAdminChannels(adminSessionToken)
+                                        nameMessage to loaded
                                     } }.onSuccess { (message, loadedChannels) ->
-                                        cloudAdminStatus = message
+                                        cloudAdminStatus = "$message — تم حفظ إعدادات الشعار والمكان والحجم."
                                         cloudAdminChannels.clear()
                                         cloudAdminChannels.addAll(loadedChannels)
-                                    }.onFailure { cloudAdminStatus = it.message ?: "تعذر حفظ اسم القناة" }
+                                        onCloudCatalogChanged()
+                                    }.onFailure { cloudAdminStatus = it.message ?: "تعذر حفظ إعدادات القناة" }
                                     cloudAdminBusy = false
                                 }
-                            }, modifier = Modifier.weight(1f)) { Text("حفظ اسم القناة") }
+                            }, modifier = Modifier.weight(1f)) {
+                                Icon(Icons.Outlined.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("حفظ إعدادات القسم")
+                            }
                         }
                         OutlinedTextField(
                             value = cloudMediaUrl,
@@ -3209,12 +3459,13 @@ private fun LocalRamiAdminContent(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
+                        Text(
+                            "لإضافة الفيديو: أدخل الرابط واختر مدة التشغيل. المدة المضبوطة حالياً: ${cloudDuration.ifBlank { "غير محددة" }} ثانية.",
+                            color = MutedText,
+                            fontSize = 10.sp
+                        )
                         Button(
-                            enabled = !cloudAdminBusy &&
-                                cloudAdminToken.length >= 32 &&
-                                cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true &&
-                                cloudDuration.toDoubleOrNull()?.let { it > 0.0 } == true &&
-                                cloudMediaUrl.startsWith("https://"),
+                            enabled = canAppendVideo,
                             onClick = {
                                 val channelId = cloudChannelNumber.trim()
                                 val duration = cloudDuration.toDoubleOrNull() ?: 0.0
@@ -3224,7 +3475,7 @@ private fun LocalRamiAdminContent(
                                     runCatching {
                                         withContext(Dispatchers.IO) {
                                             RamiTvCloudCatalog.appendVideo(
-                                                cloudAdminToken,
+                                                adminSessionToken,
                                                 channelId,
                                                 cloudMediaUrl.trim(),
                                                 duration
@@ -3233,7 +3484,7 @@ private fun LocalRamiAdminContent(
                                     }.onSuccess { message ->
                                         cloudAdminStatus = message
                                         cloudMediaUrl = ""
-                                        cloudDuration = ""
+                                        cloudDuration = "21600"
                                         onCloudCatalogChanged()
                                     }.onFailure { error ->
                                         cloudAdminStatus = error.message ?: "تعذر نشر الفيديو"
@@ -3247,7 +3498,11 @@ private fun LocalRamiAdminContent(
                                 contentColor = ScreenBlack
                             )
                         ) { Text(if (cloudAdminBusy) "جارٍ النشر..." else "إضافة الفيديو إلى القناة المشتركة") }
-                        Text("شعار القناة المحددة", color = Silver, fontWeight = FontWeight.Bold)
+                        Text(addVideoDisabledReason, color = if (canAppendVideo) Silver else MutedText, fontSize = 10.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Outlined.Image, contentDescription = null, tint = Silver, modifier = Modifier.size(22.dp))
+                            Text("الشعار ومكان ظهوره", color = Silver, fontWeight = FontWeight.Bold)
+                        }
                         OutlinedTextField(
                             value = cloudLogoUrl,
                             onValueChange = { cloudLogoUrl = it.take(2048) },
@@ -3255,28 +3510,39 @@ private fun LocalRamiAdminContent(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull()?.let { it in 1..999999 } == true,
-                                onClick = { cloudLogoPicker.launch(arrayOf("image/*")) }) { Text("رفع صورة من الجهاز") }
-                            Button(enabled = !cloudAdminBusy && cloudAdminToken.length >= 32 && cloudChannelNumber.toIntOrNull() in 1..999999,
-                                onClick = {
-                                    cloudAdminBusy = true
-                                    scope.launch {
-                                        runCatching { withContext(Dispatchers.IO) {
-                                            RamiTvCloudCatalog.saveLogoSettings(cloudAdminToken, cloudChannelNumber,
-                                                cloudLogoUrl.takeIf { it.isNotBlank() }, cloudLogoSize, cloudLogoPosition)
-                                        } }.onSuccess { cloudAdminStatus = it; onCloudCatalogChanged() }
-                                            .onFailure { cloudAdminStatus = it.message ?: "تعذر حفظ الشعار" }
-                                        cloudAdminBusy = false
-                                    }
-                                }) { Text("حفظ الرابط والإعدادات") }
+                        Button(
+                            enabled = !cloudAdminBusy && adminSessionToken.length >= 32 &&
+                                validCloudChannelNumber,
+                            onClick = { cloudLogoPicker.launch(arrayOf("image/*")) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("اختيار شعار من الجهاز")
                         }
                         Text("حجم الشعار: $cloudLogoSize dp", color = MutedText, fontSize = 11.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(enabled = cloudLogoSize > 48, onClick = { cloudLogoSize = (cloudLogoSize - 8).coerceAtLeast(48) }) { Text("تصغير −") }
-                            Button(enabled = cloudLogoSize < 180, onClick = { cloudLogoSize = (cloudLogoSize + 8).coerceAtMost(180) }) { Text("تكبير +") }
-                            Button(onClick = { cloudLogoPosition = "top_right" }, colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "top_right") AccentRed else PanelRaised)) { Text("أعلى اليمين") }
-                            Button(onClick = { cloudLogoPosition = "top_left" }, colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "top_left") AccentRed else PanelRaised)) { Text("أعلى اليسار") }
+                            Button(
+                                enabled = cloudLogoSize < 180 && !cloudAdminBusy,
+                                onClick = { cloudLogoSize = (cloudLogoSize + 8).coerceAtMost(180) },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("تكبير الشعار")
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { cloudLogoPosition = "top_right" },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "top_right") AccentRed else PanelRaised)
+                            ) { Text("يمين الشاشة") }
+                            Button(
+                                onClick = { cloudLogoPosition = "top_left" },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "top_left") AccentRed else PanelRaised)
+                            ) { Text("يسار الشاشة") }
                         }
                         Text(cloudAdminStatus, color = MutedText, fontSize = 11.sp)
                         Text(
@@ -3284,14 +3550,19 @@ private fun LocalRamiAdminContent(
                             color = MutedText,
                             fontSize = 10.sp
                         )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Outlined.Tv, contentDescription = null, tint = Silver, modifier = Modifier.size(22.dp))
+                            Text("إدارة القنوات وحالة ظهورها", color = Silver, fontWeight = FontWeight.Bold)
+                        }
                         Button(
-                            enabled = !cloudAdminBusy && cloudAdminToken.length >= 32,
+                            enabled = !cloudAdminBusy && adminSessionToken.length >= 32,
                             onClick = {
                                 cloudAdminBusy = true
                                 scope.launch {
                                     runCatching {
                                         withContext(Dispatchers.IO) {
-                                            RamiTvCloudCatalog.loadAdminChannels(cloudAdminToken)
+                                            RamiTvCloudCatalog.initializeAdminCatalog(adminSessionToken)
+                                            RamiTvCloudCatalog.loadAdminChannels(adminSessionToken)
                                         }
                                     }.onSuccess { loaded ->
                                         cloudAdminChannels.clear()
@@ -3306,61 +3577,148 @@ private fun LocalRamiAdminContent(
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("تحميل القنوات وحالة التفعيل") }
                         cloudAdminChannels.forEach { channel ->
-                            Row(
+                            var programmeTime by remember(channel.channel) { mutableStateOf("18:00") }
+                            var programmeVideo by remember(channel.channel) { mutableStateOf("0") }
+                            var logoMotion by remember(channel.channel, channel.logoAnimation) { mutableStateOf(channel.logoAnimation) }
+                            var tickerColor by remember(channel.channel, channel.tickerBackground) { mutableStateOf(channel.tickerBackground) }
+                            var tickerShape by remember(channel.channel, channel.tickerShape) { mutableStateOf(channel.tickerShape) }
+                            Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                colors = CardDefaults.cardColors(containerColor = PanelRaised),
+                                shape = RoundedCornerShape(12.dp)
                             ) {
-                                Column(Modifier.weight(1f)) {
-                                    Text(channel.name.ifBlank { "RAMİ TV ${channel.channel}" }, color = SoftWhite, fontWeight = FontWeight.Bold)
-                                    Text("رقم القناة: ${channel.channel}", color = MutedText, fontSize = 9.sp)
-                                    Text(
-                                        "${channel.videoCount} فيديو • ${if (channel.enabled) "ظاهرة للمشاهدين" else "مخفية"}",
-                                        color = MutedText,
-                                        fontSize = 10.sp
-                                    )
-                                }
-                                Button(
-                                    enabled = !cloudAdminBusy,
-                                    onClick = {
-                                        cloudChannelNumber = channel.channel
-                                        cloudChannelName = channel.name
-                                        cloudLogoUrl = channel.logoUrl.orEmpty()
-                                        cloudLogoSize = channel.logoSizeDp
-                                        cloudLogoPosition = channel.logoPosition
-                                        cloudAdminStatus = "تم اختيار القناة ${channel.channel} للتعديل."
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = PanelRaised)
-                                ) { Text("اختيار") }
-                                Button(
-                                    enabled = !cloudAdminBusy,
-                                    onClick = {
-                                        cloudAdminBusy = true
-                                        scope.launch {
-                                            runCatching {
-                                                withContext(Dispatchers.IO) {
-                                                    RamiTvCloudCatalog.setChannelEnabled(
-                                                        cloudAdminToken, channel.channel, !channel.enabled
-                                                    )
-                                                }
-                                            }.onSuccess { message ->
-                                                val index = cloudAdminChannels.indexOfFirst { it.channel == channel.channel }
-                                                if (index >= 0) cloudAdminChannels[index] = channel.copy(enabled = !channel.enabled)
-                                                cloudAdminStatus = message
-                                                onCloudCatalogChanged()
-                                            }.onFailure { error ->
-                                                cloudAdminStatus = error.message ?: "تعذر تغيير حالة القناة"
-                                            }
-                                            cloudAdminBusy = false
+                                Column(
+                                    Modifier.fillMaxWidth().padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text(channel.name.ifBlank { "RAMİ TV ${channel.channel}" }, color = SoftWhite, fontWeight = FontWeight.Bold)
+                                            Text("قسم مستقل • القناة ${channel.channel} • ${channel.videoCount} فيديو", color = MutedText, fontSize = 10.sp)
+                                            Text(if (channel.enabled) "ظاهرة للمشاهدين" else "مخفية", color = MutedText, fontSize = 10.sp)
                                         }
-                                    },
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (channel.enabled) AccentRed else PanelRaised,
-                                        contentColor = SoftWhite
-                                    )
-                                ) { Text(if (channel.enabled) "إخفاء" else "تفعيل") }
+                                        Button(
+                                            enabled = !cloudAdminBusy,
+                                            onClick = {
+                                                cloudChannelNumber = channel.channel
+                                                cloudChannelName = channel.name
+                                                cloudLogoUrl = channel.logoUrl.orEmpty()
+                                                cloudLogoSize = channel.logoSizeDp
+                                                cloudLogoPosition = channel.logoPosition
+                                                cloudAdminStatus = "تم اختيار القناة ${channel.channel} للتعديل."
+                                            },
+                                            colors = ButtonDefaults.buttonColors(containerColor = ScreenBlack)
+                                        ) { Text("إعدادات القناة") }
+                                        Button(
+                                            enabled = !cloudAdminBusy,
+                                            onClick = {
+                                                cloudAdminBusy = true
+                                                scope.launch {
+                                                    runCatching {
+                                                        withContext(Dispatchers.IO) {
+                                                            RamiTvCloudCatalog.setChannelEnabled(
+                                                                adminSessionToken, channel.channel, !channel.enabled
+                                                            )
+                                                        }
+                                                    }.onSuccess { message ->
+                                                        val index = cloudAdminChannels.indexOfFirst { it.channel == channel.channel }
+                                                        if (index >= 0) cloudAdminChannels[index] = channel.copy(enabled = !channel.enabled)
+                                                        cloudAdminStatus = message
+                                                        onCloudCatalogChanged()
+                                                    }.onFailure { error ->
+                                                        cloudAdminStatus = error.message ?: "تعذر تغيير حالة القناة"
+                                                    }
+                                                    cloudAdminBusy = false
+                                                }
+                                            },
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = if (channel.enabled) AccentRed else ScreenBlack,
+                                                contentColor = SoftWhite
+                                            )
+                                        ) { Text(if (channel.enabled) "إخفاء" else "تفعيل") }
+                                    }
+                                    Text("جدول البرامج • توقيت سوريا • 24 ساعة", color = SoftWhite, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                    channel.schedule.forEach { slot ->
+                                        Text(
+                                            "${slot.startTime}  ←  فيديو ${slot.videoIndex + 1}  •  أيام الأسبوع: ${slot.weekdays.joinToString()}",
+                                            color = MutedText,
+                                            fontSize = 10.sp
+                                        )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        OutlinedTextField(
+                                            value = programmeTime,
+                                            onValueChange = { programmeTime = it.filter { ch -> ch.isDigit() || ch == ':' }.take(5) },
+                                            label = { Text("الساعة HH:mm") },
+                                            singleLine = true,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        OutlinedTextField(
+                                            value = programmeVideo,
+                                            onValueChange = { programmeVideo = it.filter(Char::isDigit).take(3) },
+                                            label = { Text("رقم الفيديو") },
+                                            singleLine = true,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(onClick = {
+                                            logoMotion = when (logoMotion) {
+                                                "none" -> "float"; "float" -> "pulse"; "pulse" -> "slide"; else -> "none"
+                                            }
+                                        }) { Text("حركة الشعار: ${logoMotion}", color = Silver, fontSize = 10.sp) }
+                                        TextButton(onClick = {
+                                            tickerColor = when (tickerColor) {
+                                                "black" -> "red"; "red" -> "blue"; "blue" -> "green"; "green" -> "gold"; "gold" -> "purple"; else -> "black"
+                                            }
+                                        }) { Text("لون الشريط: ${tickerColor}", color = Silver, fontSize = 10.sp) }
+                                        TextButton(onClick = {
+                                            tickerShape = when (tickerShape) {
+                                                "square" -> "rounded"; "rounded" -> "pill"; else -> "square"
+                                            }
+                                        }) { Text("شكل الشريط: ${tickerShape}", color = Silver, fontSize = 10.sp) }
+                                    }
+                                    Button(
+                                        enabled = !cloudAdminBusy && channel.videoCount > 0 &&
+                                            programmeTime.matches(Regex("(?:[01][0-9]|2[0-3]):[0-5][0-9]")) &&
+                                            (programmeVideo.toIntOrNull() ?: 0) in 1..channel.videoCount,
+                                        onClick = {
+                                            val nextSchedule = channel.schedule + RamiTvProgrammeSlot(
+                                                videoIndex = (programmeVideo.toIntOrNull() ?: 1) - 1,
+                                                startTime = programmeTime,
+                                                weekdays = (0..6).toList()
+                                            )
+                                            cloudAdminBusy = true
+                                            scope.launch {
+                                                runCatching {
+                                                    withContext(Dispatchers.IO) {
+                                                        RamiTvCloudCatalog.saveBroadcastSettings(
+                                                            adminSessionToken, channel.channel, nextSchedule,
+                                                            logoMotion, tickerColor, tickerShape
+                                                        )
+                                                    }
+                                                }.onSuccess { message ->
+                                                    val index = cloudAdminChannels.indexOfFirst { it.channel == channel.channel }
+                                                    if (index >= 0) cloudAdminChannels[index] = channel.copy(
+                                                        schedule = nextSchedule,
+                                                        logoAnimation = logoMotion,
+                                                        tickerBackground = tickerColor,
+                                                        tickerShape = tickerShape
+                                                    )
+                                                    cloudAdminStatus = message
+                                                }.onFailure { error ->
+                                                    cloudAdminStatus = error.message ?: "تعذر حفظ إعدادات القناة"
+                                                }
+                                                cloudAdminBusy = false
+                                            }
+                                        },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack)
+                                    ) { Text("حفظ جدول البرامج ومظهر القناة") }
+                                }
                             }
                         }
+
                     }
                 }
             }
@@ -3370,6 +3728,328 @@ private fun LocalRamiAdminContent(
     }
 }
 
+
+@Composable
+private fun LocalRamiChannelManagerContent(onChannelsChanged: () -> Unit) {
+    val context = LocalContext.current
+    val localChannels = remember { mutableStateListOf<LocalRamiChannelConfig>().apply {
+        addAll(LocalRamiChannelStore.loadAll(context))
+    } }
+    var managerStatus by remember { mutableStateOf("القنوات المحلية تعمل على هذا الجهاز فقط؛ القنوات المشتركة تظهر لجميع المستخدمين.") }
+
+    fun reload() {
+        localChannels.clear()
+        localChannels.addAll(LocalRamiChannelStore.loadAll(context))
+        onChannelsChanged()
+    }
+
+    Card(colors = CardDefaults.cardColors(containerColor = PanelBlack)) {
+        Column(
+            Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("القنوات المحلية المجدولة", color = Silver, fontWeight = FontWeight.Bold)
+                    Text("إنشاء قناة على هذا الجهاز، إضافة فيديوهاتها وجدولة البرامج أسبوعياً.", color = MutedText, fontSize = 10.sp)
+                }
+                Button(
+                    onClick = {
+                        runCatching { LocalRamiChannelStore.createChannel(context) }
+                            .onSuccess { created ->
+                                reload()
+                                managerStatus = "تم إنشاء ${created.name}. أضف فيديو واحداً على الأقل ثم فعّل القناة."
+                            }
+                            .onFailure { managerStatus = it.message ?: "تعذر إنشاء القناة" }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack)
+                ) {
+                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("إنشاء قناة")
+                }
+            }
+            Text(managerStatus, color = MutedText, fontSize = 10.sp)
+            if (localChannels.isEmpty()) {
+                Text("لا توجد قنوات محلية محفوظة.", color = MutedText, fontSize = 11.sp)
+            } else {
+                localChannels.forEach { channel ->
+                    LocalRamiChannelEditor(
+                        channel = channel,
+                        onSaved = {
+                            reload()
+                            managerStatus = "تم حفظ إعدادات ${channel.name}."
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocalRamiChannelEditor(
+    channel: LocalRamiChannelConfig,
+    onSaved: () -> Unit
+) {
+    val context = LocalContext.current
+    var name by remember(channel.id, channel.name) { mutableStateOf(channel.name) }
+    var tickerText by remember(channel.id, channel.tickerText) { mutableStateOf(channel.tickerText) }
+    var message by remember(channel.id) { mutableStateOf("") }
+
+    val logoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+                val latest = LocalRamiChannelStore.load(context, channel.id)
+                LocalRamiChannelStore.save(context, latest.copy(logoUri = uri.toString()))
+            }.onSuccess {
+                message = "تم تحديث شعار القناة."
+                onSaved()
+            }.onFailure { message = it.message ?: "تعذر حفظ شعار القناة." }
+        }
+    }
+
+    val videoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            runCatching {
+                // Do not save a document URI unless its read permission survives process
+                // restarts. Some document providers reject persistable grants; skip those
+                // entries instead of reporting a video as added when playback cannot reopen it.
+                val retained = uris.mapNotNull { uri ->
+                    runCatching {
+                        context.contentResolver.takePersistableUriPermission(
+                            uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                        )
+                        context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { true }
+                            ?: false
+                    }.getOrNull()?.takeIf { it }?.let { uri.toString() }
+                }
+                require(retained.isNotEmpty()) {
+                    "لم يتمكن التطبيق من حفظ إذن الوصول إلى أي فيديو محدد. اختر الفيديوهات من مدير ملفات يدعم أذونات الوصول الدائمة."
+                }
+                val latest = LocalRamiChannelStore.load(context, channel.id)
+                LocalRamiChannelStore.save(
+                    context,
+                    latest.copy(videoUris = (latest.videoUris + retained).distinct())
+                )
+            }.onSuccess {
+                message = "تمت إضافة الفيديوهات الصالحة بنجاح."
+                onSaved()
+            }.onFailure { message = it.message ?: "تعذرت إضافة الفيديوهات." }
+        }
+    }
+
+    fun saveConfig(updated: LocalRamiChannelConfig, success: String) {
+        runCatching { LocalRamiChannelStore.save(context, updated) }
+            .onSuccess { message = success; onSaved() }
+            .onFailure { message = it.message ?: "تعذر حفظ الإعدادات." }
+    }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = PanelRaised),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("RAMİ TV ${channel.id}", color = SoftWhite, fontWeight = FontWeight.Bold)
+                    Text("${channel.videoUris.size} فيديو • ${if (channel.active) "مفعّلة" else "متوقفة"}", color = MutedText, fontSize = 10.sp)
+                }
+                Button(
+                    enabled = channel.videoUris.isNotEmpty(),
+                    onClick = {
+                        val latest = LocalRamiChannelStore.load(context, channel.id)
+                        saveConfig(latest.copy(active = !latest.active), if (latest.active) "تم إيقاف القناة المحلية." else "تم تفعيل القناة المحلية.")
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (channel.active) AccentRed else Color(0xFF286B4A),
+                        contentColor = SoftWhite
+                    )
+                ) { Text(if (channel.active) "إيقاف" else "تفعيل") }
+            }
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(80) },
+                label = { Text("اسم القناة") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = tickerText,
+                onValueChange = { tickerText = it.take(240) },
+                label = { Text("نص الشريط الإخباري") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(
+                    onClick = {
+                        val latest = LocalRamiChannelStore.load(context, channel.id)
+                        saveConfig(
+                            latest.copy(
+                                name = name.trim().ifBlank { "RAMİ TV ${channel.id}" },
+                                tickerText = tickerText,
+                                tickerEnabled = tickerText.isNotBlank()
+                            ),
+                            "تم حفظ الاسم والشريط."
+                        )
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("حفظ الاسم والشريط") }
+                Button(
+                    onClick = { logoPicker.launch(arrayOf("image/*")) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(if (channel.logoUri.isNullOrBlank()) "اختيار الشعار" else "تغيير الشعار")
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Button(
+                    onClick = { videoPicker.launch(arrayOf("video/*")) },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Outlined.VideoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("إضافة فيديو")
+                }
+                if (!channel.logoUri.isNullOrBlank()) {
+                    TextButton(
+                        onClick = {
+                            val latest = LocalRamiChannelStore.load(context, channel.id)
+                            saveConfig(latest.copy(logoUri = null), "تم حذف شعار القناة.")
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("حذف الشعار", color = AccentRed) }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextButton(
+                    onClick = {
+                        val latest = LocalRamiChannelStore.load(context, channel.id)
+                        saveConfig(latest.copy(clockEnabled = !latest.clockEnabled), if (latest.clockEnabled) "تم إخفاء الساعة." else "تم إظهار الساعة.")
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text(if (channel.clockEnabled) "إخفاء الساعة" else "إظهار الساعة", color = Silver) }
+                TextButton(
+                    onClick = {
+                        val latest = LocalRamiChannelStore.load(context, channel.id)
+                        saveConfig(latest.copy(tickerEnabled = !latest.tickerEnabled), if (latest.tickerEnabled) "تم إيقاف الشريط." else "تم تشغيل الشريط.")
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text(if (channel.tickerEnabled) "إيقاف الشريط" else "تشغيل الشريط", color = Silver) }
+            }
+            channel.videoUris.forEachIndexed { index, rawUri ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        Uri.parse(rawUri).lastPathSegment ?: "فيديو ${index + 1}",
+                        color = MutedText,
+                        fontSize = 10.sp,
+                        maxLines = 1,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = {
+                        val latest = LocalRamiChannelStore.load(context, channel.id)
+                        LocalRamiChannelStore.save(
+                            context,
+                            latest.copy(videoUris = latest.videoUris.filterNot { it == rawUri })
+                        )
+                        RamiProgrammeScheduleStore.save(
+                            context,
+                            RamiProgrammeScheduleStore.loadAll(context)
+                                .filterNot { it.channelId == channel.id && it.videoUri == rawUri }
+                        )
+                        onSaved()
+                    }) {
+                        Icon(Icons.Outlined.Delete, contentDescription = "حذف الفيديو", tint = AccentRed, modifier = Modifier.size(15.dp))
+                        Text("حذف", color = AccentRed, fontSize = 10.sp)
+                    }
+                }
+            }
+            LocalRamiScheduleSection(channel = LocalRamiChannelStore.load(context, channel.id))
+            if (message.isNotBlank()) Text(message, color = MutedText, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun RamiCloudBroadcastOverlay(
+    channel: RSTVChannel,
+    modifier: Modifier = Modifier
+) {
+    var hour by remember(channel.streamUrl) { mutableStateOf("00") }
+    var minute by remember(channel.streamUrl) { mutableStateOf("00") }
+    var colonVisible by remember(channel.streamUrl) { mutableStateOf(true) }
+    LaunchedEffect(channel.streamUrl) {
+        val formatter = SimpleDateFormat("HH:mm", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("Asia/Damascus")
+            isLenient = false
+        }
+        while (true) {
+            val parts = formatter.format(Date(System.currentTimeMillis() + channel.serverTimeOffsetMs)).split(":")
+            hour = parts.getOrElse(0) { "00" }
+            minute = parts.getOrElse(1) { "00" }
+            colonVisible = !colonVisible
+            delay(500L)
+        }
+    }
+    val tickerColor = when (channel.tickerBackground) {
+        "red" -> Color(0xFF9E1B24)
+        "blue" -> Color(0xFF123F78)
+        "green" -> Color(0xFF17633E)
+        "gold" -> Color(0xFF8A6818)
+        "purple" -> Color(0xFF553078)
+        else -> Color(0xDD101010)
+    }
+    val tickerShape = when (channel.tickerShape) {
+        "square" -> RoundedCornerShape(0.dp)
+        "pill" -> RoundedCornerShape(50)
+        else -> RoundedCornerShape(9.dp)
+    }
+    Row(
+        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.weight(1f).heightIn(min = 46.dp)
+                .background(tickerColor, tickerShape).padding(horizontal = 14.dp, vertical = 8.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(
+                "بث مباشر • ${channel.name}",
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+        Column(
+            modifier = Modifier.background(tickerColor, tickerShape)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(hour, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(":", color = Color.White.copy(alpha = if (colonVisible) 1f else 0.25f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(minute, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            }
+            Text("سوريا", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
 
 @Composable
 private fun LocalRamiBroadcastOverlay(
@@ -3387,7 +4067,20 @@ private fun LocalRamiBroadcastOverlay(
     val logo = remember(config.logoUri) {
         config.logoUri?.let { raw ->
             runCatching {
-                context.contentResolver.openInputStream(Uri.parse(raw))?.use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                val uri = Uri.parse(raw)
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                context.contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, bounds)
+                }
+                require(bounds.outWidth > 0 && bounds.outHeight > 0) { "ملف الشعار غير صالح" }
+                var sampleSize = 1
+                while (maxOf(bounds.outWidth / sampleSize, bounds.outHeight / sampleSize) > 1024) {
+                    sampleSize *= 2
+                }
+                val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                context.contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, options)?.asImageBitmap()
+                }
             }.getOrNull()
         }
     }
@@ -3426,213 +4119,16 @@ private fun LocalRamiBroadcastOverlay(
 }
 
 @Composable
-private fun RamiTvOneContent(modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val preferences = remember(context) {
-        context.getSharedPreferences("rami_tv_one_library", Context.MODE_PRIVATE)
-    }
-    val videoUris = remember(context) {
-        mutableStateListOf<String>().apply {
-            val ordered = preferences.getString("video_uris_ordered", null)
-            if (ordered != null) {
-                runCatching {
-                    val saved = org.json.JSONArray(ordered)
-                    for (index in 0 until saved.length()) add(saved.getString(index))
-                }
-            } else {
-                addAll(preferences.getStringSet("video_uris", emptySet()).orEmpty().sorted())
-            }
-        }
-    }
-    var isWatching by remember {
-        mutableStateOf(preferences.getBoolean("channel_active", false))
-    }
-    var mediaController by remember { mutableStateOf<MediaController?>(null) }
-
-    fun saveVideoUris() {
-        preferences.edit()
-            .putString("video_uris_ordered", org.json.JSONArray(videoUris.toList()).toString())
-            .putStringSet("video_uris", videoUris.toSet())
-            .apply()
-    }
-
-    val videoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenMultipleDocuments()
-    ) { selectedUris ->
-        selectedUris.forEach { uri ->
-            runCatching {
-                context.contentResolver.takePersistableUriPermission(
-                    uri,
-                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            }
-            val value = uri.toString()
-            if (value !in videoUris) videoUris.add(value)
-        }
-        saveVideoUris()
-    }
-
-    DisposableEffect(context) {
-        val token = SessionToken(
-            context,
-            ComponentName(context, RamiTvOnePlaybackService::class.java)
-        )
-        val controllerFuture = MediaController.Builder(context, token)
-            .setConnectionHints(RamiPlaybackCommands.localSessionHints())
-            .buildAsync()
-        controllerFuture.addListener(
-            {
-                mediaController = runCatching { controllerFuture.get() }.getOrNull()
-            },
-            MoreExecutors.directExecutor()
-        )
-        onDispose {
-            MediaController.releaseFuture(controllerFuture)
-            mediaController = null
-        }
-    }
-
-    BackHandler(enabled = isWatching) {
-        // Leaving the viewer must not stop the channel service.
-        isWatching = false
-    }
-
-    if (isWatching) {
-        Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
-            AndroidView(
-                modifier = Modifier.fillMaxSize(),
-                factory = { viewContext ->
-                    PlayerView(viewContext).apply {
-                        player = mediaController
-                        useController = false
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                        setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                        keepScreenOn = true
-                    }
-                },
-                update = { view ->
-                    view.player = mediaController
-                    view.useController = false
-                    view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                    view.keepScreenOn = true
-                }
-            )
-            Text(
-                text = "RAMİ TV 1",
-                color = Color(0xFFE3D1A0),
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Black,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(22.dp)
-                    .background(Color.Black.copy(alpha = 0.42f), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
-            )
-        }
-    } else {
-        Column(
-            modifier = modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text("RAMİ TV 1", color = SoftWhite, fontSize = 23.sp, fontWeight = FontWeight.Black)
-            Text(
-                "قائمة فيديوهات محلية مستقلة. ستعمل بالتتابع وتُعاد تلقائياً من البداية، حتى عند مغادرة شاشة القناة.",
-                color = MutedText,
-                fontSize = 13.sp
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = { videoPicker.launch(arrayOf("video/*")) },
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed, contentColor = ScreenBlack)
-                ) {
-                    Text("إضافة فيديوهات")
-                }
-                Button(
-                    onClick = {
-                        if (videoUris.isNotEmpty() && mediaController != null) {
-                            if (RamiPlaybackCommands.playLocal(mediaController, 1, videoUris.toList())) {
-                                preferences.edit().putBoolean("channel_active", true).apply()
-                                isWatching = true
-                            }
-                        }
-                    },
-                    enabled = videoUris.isNotEmpty() && mediaController != null,
-                    colors = ButtonDefaults.buttonColors(containerColor = PanelRaised, contentColor = SoftWhite)
-                ) {
-                    Text("تشغيل القناة")
-                }
-                if (preferences.getBoolean("channel_active", false)) {
-                    Button(
-                        onClick = {
-                            mediaController?.stop()
-                            mediaController?.clearMediaItems()
-                            preferences.edit().putBoolean("channel_active", false).apply()
-                            isWatching = false
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = PanelBlack, contentColor = AccentRed)
-                    ) {
-                        Text("إيقاف القناة")
-                    }
-                }
-            }
-            Text("عدد الفيديوهات: ${videoUris.size}", color = Silver, fontSize = 13.sp)
-            if (videoUris.isEmpty()) {
-                EmptyState(
-                    title = "القناة جاهزة لإضافة الفيديوهات",
-                    description = "اختر فيديو واحداً أو عدة فيديوهات من ملفات جهازك للبدء."
-                )
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxWidth().weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(videoUris.toList(), key = { it }) { uriString ->
-                        val uri = Uri.parse(uriString)
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = PanelBlack),
-                            shape = RoundedCornerShape(12.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    uri.lastPathSegment?.substringAfterLast('/') ?: "فيديو محلي",
-                                    color = SoftWhite,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 2
-                                )
-                                TextButton(onClick = {
-                                    videoUris.remove(uriString)
-                                    saveVideoUris()
-                                    runCatching {
-                                        context.contentResolver.releasePersistableUriPermission(
-                                            uri,
-                                            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                        )
-                                    }
-                                }) {
-                                    Text("إزالة", color = AccentRed)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun MoviesLibraryContent(modifier: Modifier = Modifier) {
     val uriHandler = LocalUriHandler.current
     Column(
         modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("الأفلام والمسلسلات", color = SoftWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = AccentRed, modifier = Modifier.size(25.dp))
+            Text("الأفلام والمسلسلات", color = SoftWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        }
         Text(
             "قسم مستقل لبيانات الأفلام والمسلسلات: العناوين، الملخصات، التصنيفات، الملصقات، وسنوات الإصدار.",
             color = MutedText,
@@ -3653,6 +4149,8 @@ private fun MoviesLibraryContent(modifier: Modifier = Modifier) {
                 TextButton(onClick = {
                     uriHandler.openUri("https://www.themoviedb.org/")
                 }) {
+                    Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(5.dp))
                     Text("زيارة TMDB", color = AccentRed)
                 }
             }

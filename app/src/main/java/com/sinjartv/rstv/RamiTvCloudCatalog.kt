@@ -17,17 +17,49 @@ internal data class RamiTvCloudPlayback(
     val videos: List<RamiTvCloudVideo>,
     val itemIndex: Int,
     val offsetSeconds: Double,
-    val serverTimeMs: Long
+    val serverTimeMs: Long,
+    val scheduled: Boolean = false
+)
+
+internal data class RamiAdScene(
+    val id: String,
+    val type: String,
+    val title: String,
+    val durationSeconds: Int,
+    val backgroundColor: String,
+    val textColor: String,
+    val text: String,
+    val subtitle: String,
+    val fontSize: Int,
+    val alignment: String,
+    val verticalPosition: String,
+    val mediaUrl: String?,
+    val rows: List<List<String>>,
+    val headerRow: Boolean,
+    val cellBackground: String,
+    val headerBackground: String
 )
 
 internal data class RamiTvAdminChannel(
     val channel: String,
     val enabled: Boolean,
     val videoCount: Int,
+    val channelType: String = "video",
+    val sceneCount: Int = 0,
     val name: String = "",
     val logoUrl: String? = null,
     val logoSizeDp: Int = 96,
-    val logoPosition: String = "top_right"
+    val logoPosition: String = "top_right",
+    val logoAnimation: String = "none",
+    val tickerBackground: String = "black",
+    val tickerShape: String = "rounded",
+    val schedule: List<RamiTvProgrammeSlot> = emptyList()
+)
+
+internal data class RamiTvProgrammeSlot(
+    val videoIndex: Int,
+    val startTime: String,
+    val weekdays: List<Int> = (0..6).toList()
 )
 
 /**
@@ -46,13 +78,14 @@ internal object RamiTvCloudCatalog {
             RegexOption.IGNORE_CASE
         ).matches(uri.path.orEmpty())
         return host == "ramitv.taimd359.workers.dev" && stablePath &&
-            uri.rawQuery == null && uri.rawFragment == null && uri.port == -1
+            uri.rawQuery == null && uri.rawFragment == null && (uri.port == -1 || uri.port == 443)
     }
 
     private fun isSupportedMediaUri(uri: URI): Boolean {
         val host = uri.host?.lowercase().orEmpty()
         val archiveUrl = host == "archive.org" || host.endsWith(".archive.org")
         return uri.scheme.equals("https", true) && uri.userInfo == null &&
+            (uri.port == -1 || uri.port == 443) &&
             (archiveUrl || isStableVcdnUri(uri))
     }
 
@@ -64,6 +97,7 @@ internal object RamiTvCloudCatalog {
             JSONObject(cachedJson)
         }
         require(root.optBoolean("success")) { "RAMI TV catalog request failed" }
+        val workerTimeOffsetMs = root.optLong("serverTimeMs", System.currentTimeMillis()) - System.currentTimeMillis()
         if (context != null) {
             context.getSharedPreferences("rami_tv_cloud_catalog", android.content.Context.MODE_PRIVATE)
                 .edit().putString("channels_json", root.toString()).apply()
@@ -80,21 +114,161 @@ internal object RamiTvCloudCatalog {
             }?.toList().orEmpty()
         }
         return entries.mapNotNull { (id, item) ->
-            if (item.optInt("videoCount", 0) <= 0) return@mapNotNull null
+            val channelType = item.optString("channelType", "video")
+            val sceneCount = item.optInt("sceneCount", 0)
+            if (channelType == "ad_scene" && sceneCount <= 0) return@mapNotNull null
+            if (channelType != "ad_scene" && item.optInt("videoCount", 0) <= 0) return@mapNotNull null
             val numericId = id.toIntOrNull() ?: return@mapNotNull null
             RSTVChannel(
                 name = item.optString("name", "RAMİ TV $numericId"),
-                tvgId = "rami-cloud-$numericId",
+                tvgId = if (channelType == "ad_scene") "rami-ad-scene-$numericId" else "rami-cloud-$numericId",
                 group = "RAMİ TV",
                 logoUrl = item.optString("logoUrl").takeIf { it.startsWith("https://") },
-                streamUrl = "$WORKER_BASE/api/channel/$numericId",
+                streamUrl = if (channelType == "ad_scene") "$WORKER_BASE/api/channel/$numericId/scenes"
+                    else "$WORKER_BASE/api/channel/$numericId",
                 logoSizeDp = item.optInt("logoSizeDp", 96).coerceIn(48, 180),
                 logoPosition = if (item.optString("logoPosition") == "top_left") "top_left" else "top_right",
-                sourceIds = setOf("rami-cloud-tv"),
+                logoAnimation = item.optString("logoAnimation", "none"),
+                tickerBackground = item.optString("tickerBackground", "black"),
+                tickerShape = item.optString("tickerShape", "rounded"),
+                serverTimeOffsetMs = workerTimeOffsetMs,
+                sourceIds = if (channelType == "ad_scene") setOf("rami-ad-scene") else setOf("rami-cloud-tv"),
                 sourceNames = setOf("RAMİ TV"),
                 sourceProviders = setOf("RAMİ TV")
             )
         }.sortedBy { it.tvgId?.removePrefix("rami-cloud-")?.toIntOrNull() ?: Int.MAX_VALUE }
+    }
+
+    fun loadAdScenes(channelId: String): List<RamiAdScene> {
+        require(channelId.matches(Regex("\\d{1,6}"))) { "Invalid RAMI advertising channel ID" }
+        val root = requestJson("$WORKER_BASE/api/channel/$channelId/scenes")
+        require(root.optBoolean("success")) { root.optString("error", "RAMI advertising scenes unavailable") }
+        require(root.optString("channelType") == "ad_scene") { "This channel is not an advertising scene channel" }
+        val array = root.optJSONArray("scenes") ?: throw IllegalStateException("Advertising scenes are missing")
+        require(array.length() in 1..100) { "Advertising scene count is invalid" }
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val type = item.optString("type")
+                require(type in setOf("image", "gif", "video", "text", "table")) { "Unsupported advertising scene type" }
+                val duration = item.optInt("durationSeconds", 0)
+                require(duration in 1..86400)
+                if (type == "video") require(duration <= 300) { "Invalid advertising scene duration" }
+                if (type == "video") require(duration <= 300) { "Advertising videos must be 5 minutes or shorter" }
+                val rowsArray = item.optJSONArray("rows")
+                val rows = if (rowsArray == null) emptyList() else buildList {
+                    for (rowIndex in 0 until rowsArray.length()) {
+                        val row = rowsArray.optJSONArray(rowIndex) ?: continue
+                        add((0 until row.length()).map { row.optString(it) })
+                    }
+                }
+                val mediaUrl = item.optString("mediaUrl").takeIf { it.startsWith("https://") }
+                if (type in setOf("image", "gif", "video")) require(mediaUrl != null) { "Scene media URL is missing" }
+                if (type == "table") require(rows.isNotEmpty() && rows.all { it.size == rows.first().size }) { "Scene table is invalid" }
+                add(RamiAdScene(
+                    id = item.optString("id", "scene-${index + 1}"),
+                    type = type,
+                    title = item.optString("title"),
+                    durationSeconds = duration,
+                    backgroundColor = item.optString("backgroundColor", "#08090C"),
+                    textColor = item.optString("textColor", "#FFFFFF"),
+                    text = item.optString("text"),
+                    subtitle = item.optString("subtitle"),
+                    fontSize = item.optInt("fontSize", 32).coerceIn(12, 96),
+                    alignment = item.optString("alignment", "center"),
+                    verticalPosition = item.optString("verticalPosition", "center"),
+                    mediaUrl = mediaUrl,
+                    rows = rows,
+                    headerRow = item.optBoolean("headerRow", true),
+                    cellBackground = item.optString("cellBackground", "#202020"),
+                    headerBackground = item.optString("headerBackground", "#B89445")
+                ))
+            }
+        }.also { require(it.isNotEmpty()) { "Advertising scene playlist is empty" } }
+    }
+
+    fun loadAdminAdScenes(sessionToken: String, channelId: String): List<RamiAdScene> {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
+        val root = requestAdminJson("$WORKER_BASE/admin/channel/$channelId/scenes", sessionToken, "GET")
+        require(root.optBoolean("success")) { root.optString("error", "تعذر تحميل مشاهد القناة") }
+        require(root.optString("channelType") == "ad_scene") { "هذه ليست قناة إعلانية" }
+        val array = root.optJSONArray("scenes") ?: throw IllegalStateException("مشاهد القناة غير موجودة")
+        require(array.length() <= 100) { "عدد المشاهد غير صالح" }
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val type = item.optString("type")
+                require(type in setOf("image", "gif", "video", "text", "table"))
+                val duration = item.optInt("durationSeconds", 0)
+                require(duration in 1..86400)
+                val rowsArray = item.optJSONArray("rows")
+                val rows = if (rowsArray == null) emptyList() else buildList {
+                    for (rowIndex in 0 until rowsArray.length()) {
+                        val row = rowsArray.optJSONArray(rowIndex) ?: continue
+                        add((0 until row.length()).map { row.optString(it) })
+                    }
+                }
+                add(RamiAdScene(
+                    id = item.optString("id", "scene-${index + 1}"),
+                    type = type,
+                    title = item.optString("title"),
+                    durationSeconds = duration,
+                    backgroundColor = item.optString("backgroundColor", "#08090C"),
+                    textColor = item.optString("textColor", "#FFFFFF"),
+                    text = item.optString("text"),
+                    subtitle = item.optString("subtitle"),
+                    fontSize = item.optInt("fontSize", 32).coerceIn(12, 96),
+                    alignment = item.optString("alignment", "center"),
+                    verticalPosition = item.optString("verticalPosition", "center"),
+                    mediaUrl = item.optString("mediaUrl").takeIf { it.startsWith("https://") },
+                    rows = rows,
+                    headerRow = item.optBoolean("headerRow", true),
+                    cellBackground = item.optString("cellBackground", "#202020"),
+                    headerBackground = item.optString("headerBackground", "#B89445")
+                ))
+            }
+        }
+    }
+
+    fun saveAdScenes(sessionToken: String, channelId: String, scenes: List<RamiAdScene>): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
+        require(scenes.size in 1..100) { "أضف مشهداً واحداً على الأقل" }
+        val payload = org.json.JSONArray()
+        scenes.forEach { scene ->
+            require(scene.type in setOf("image", "gif", "video", "text", "table"))
+            require(scene.durationSeconds in 1..86400)
+            if (scene.type == "video") require(scene.durationSeconds <= 300) { "الفيديو الإعلاني يجب ألا يتجاوز 5 دقائق" }
+            payload.put(JSONObject().apply {
+                put("id", scene.id)
+                put("type", scene.type)
+                put("title", scene.title)
+                put("durationSeconds", scene.durationSeconds)
+                put("backgroundColor", scene.backgroundColor)
+                put("textColor", scene.textColor)
+                put("text", scene.text)
+                put("subtitle", scene.subtitle)
+                put("fontSize", scene.fontSize)
+                put("alignment", scene.alignment)
+                put("verticalPosition", scene.verticalPosition)
+                scene.mediaUrl?.let { put("mediaUrl", it) }
+                if (scene.type == "table") {
+                    put("rows", org.json.JSONArray().apply {
+                        scene.rows.forEach { row -> put(org.json.JSONArray(row)) }
+                    })
+                    put("headerRow", scene.headerRow)
+                    put("cellBackground", scene.cellBackground)
+                    put("headerBackground", scene.headerBackground)
+                }
+            })
+        }
+        val result = requestAdminJson(
+            "$WORKER_BASE/admin/channel/$channelId", sessionToken, "PATCH",
+            JSONObject().put("channelType", "ad_scene").put("scenes", payload)
+        )
+        require(result.optBoolean("success")) { result.optString("error", "تعذر حفظ مشاهد القناة") }
+        return "تم حفظ ${scenes.size} مشهد إعلاني للقناة $channelId"
     }
 
     fun loadPlayback(channelId: String): RamiTvCloudPlayback {
@@ -144,37 +318,83 @@ internal object RamiTvCloudCatalog {
             videos = videos,
             itemIndex = adjustedIndex,
             offsetSeconds = adjustedOffset.coerceAtLeast(0.0),
-            serverTimeMs = root.optLong("serverTimeMs", 0L)
+            serverTimeMs = root.optLong("serverTimeMs", 0L),
+            scheduled = root.optBoolean("scheduled", false)
         )
     }
 
 
-    fun saveLogoSettings(adminToken: String, channelId: String, logoUrl: String?, sizeDp: Int, position: String): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+    fun createAdminSession(pin: String): String {
+        require(pin.matches(Regex("\\d{6}"))) { "أدخل رمز PIN المكوّن من 6 أرقام" }
+        val payload = JSONObject().put("pin", pin)
+        val connection = (URL("$WORKER_BASE/admin/session").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            doOutput = true
+            useCaches = false
+            setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            setRequestProperty("Accept", "application/json")
+        }
+        try {
+            connection.outputStream.use {
+                it.write(payload.toString().toByteArray(Charsets.UTF_8))
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            require(body.length <= 16_384) { "Worker response is too large" }
+            val result = runCatching { JSONObject(body) }.getOrNull()
+            if (status !in 200..299 || result?.optBoolean("success") != true) {
+                throw IllegalStateException(
+                    result?.optString("error")?.takeIf { it.isNotBlank() } ?: "Worker HTTP $status"
+                )
+            }
+            return result.optString("token").also {
+                require(it.length >= 40) { "لم يُرجع Worker جلسة إدارة صالحة" }
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    fun saveLogoSettings(sessionToken: String, channelId: String, logoUrl: String?, sizeDp: Int, position: String): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة يجب أن يكون بين 1 و999999" }
         require(logoUrl == null || (logoUrl.startsWith("https://") && logoUrl.length <= 2048)) { "أدخل رابط صورة HTTPS عاماً" }
         require(sizeDp in 48..180) { "حجم الشعار يجب أن يكون بين 48 و180" }
         require(position == "top_left" || position == "top_right") { "موضع الشعار غير صالح" }
+        val payload = JSONObject()
+            .put("logoSizeDp", sizeDp)
+            .put("logoPosition", position)
+        // Omit logoUrl when no new URL is supplied so existing channel artwork is preserved.
+        if (logoUrl != null) payload.put("logoUrl", logoUrl)
         val result = requestAdminJson(
-            "$WORKER_BASE/admin/channel/$channelId", adminToken, "PATCH",
-            JSONObject().put("logoUrl", logoUrl).put("logoSizeDp", sizeDp).put("logoPosition", position)
+            "$WORKER_BASE/admin/channel/$channelId", sessionToken, "PATCH", payload
         )
         require(result.optBoolean("success")) { "تعذر حفظ إعدادات الشعار" }
         return "تم حفظ إعدادات شعار RAMİ TV $channelId"
     }
 
-    fun uploadChannelLogo(adminToken: String, channelId: String, mime: String, base64: String): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+    fun uploadChannelLogo(sessionToken: String, channelId: String, mime: String, base64: String): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة يجب أن يكون بين 1 و999999" }
         val payload = JSONObject().put("action", "uploadLogo").put("mime", mime).put("base64", base64)
-        val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", adminToken, "POST", payload)
+        val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", sessionToken, "POST", payload)
         require(result.optBoolean("success")) { result.optString("error", "تعذر رفع الشعار") }
         return "تم رفع شعار RAMİ TV $channelId إلى التخزين المشترك"
     }
 
-    fun loadAdminChannels(adminToken: String): List<RamiTvAdminChannel> {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
-        val root = requestAdminJson("$WORKER_BASE/admin/catalog", adminToken, "GET")
+    fun initializeAdminCatalog(sessionToken: String): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        val result = requestAdminJson("$WORKER_BASE/admin/catalog/initialize", sessionToken, "POST", JSONObject())
+        require(result.optBoolean("success")) { result.optString("error", "تعذرت تهيئة أقسام القنوات") }
+        return "تم تجهيز أقسام القنوات العشرين مع الحفاظ على الفيديوهات الحالية"
+    }
+
+    fun loadAdminChannels(sessionToken: String): List<RamiTvAdminChannel> {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        val root = requestAdminJson("$WORKER_BASE/admin/catalog", sessionToken, "GET")
         require(root.optBoolean("success")) { "تعذر تحميل حالة القنوات" }
         val array = root.optJSONArray("channels") ?: return emptyList()
         return buildList {
@@ -184,43 +404,96 @@ internal object RamiTvCloudCatalog {
                     channel = item.optString("channel"),
                     enabled = item.optBoolean("enabled", false),
                     videoCount = item.optInt("videoCount", 0),
+                    channelType = item.optString("channelType", "video"),
+                    sceneCount = item.optInt("sceneCount", 0),
                     name = item.optString("name", "RAMİ TV " + item.optString("channel")),
                     logoUrl = item.optString("logoUrl").takeIf { it.startsWith("https://") },
                     logoSizeDp = item.optInt("logoSizeDp", 96).coerceIn(48, 180),
-                    logoPosition = if (item.optString("logoPosition") == "top_left") "top_left" else "top_right"
+                    logoPosition = if (item.optString("logoPosition") == "top_left") "top_left" else "top_right",
+                    logoAnimation = item.optString("logoAnimation", "none"),
+                    tickerBackground = item.optString("tickerBackground", "black"),
+                    tickerShape = item.optString("tickerShape", "rounded"),
+                    schedule = item.optJSONArray("schedule")?.let { slots ->
+                        (0 until slots.length()).mapNotNull { slotIndex ->
+                            slots.optJSONObject(slotIndex)?.let { slot ->
+                                RamiTvProgrammeSlot(
+                                    slot.optInt("videoIndex", -1),
+                                    slot.optString("startTime"),
+                                    slot.optJSONArray("weekdays")?.let { days ->
+                                        (0 until days.length()).map { days.optInt(it) }
+                                    } ?: (0..6).toList()
+                                )
+                            }
+                        }
+                    }.orEmpty()
                 ))
             }
         }
     }
 
-    fun createChannel(adminToken: String, name: String? = null): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
-        val payload = JSONObject()
+    fun createChannel(sessionToken: String, name: String? = null, channelType: String = "video"): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelType == "video" || channelType == "ad_scene") { "نوع القناة غير صالح" }
+        val payload = JSONObject().put("channelType", channelType)
         if (!name.isNullOrBlank()) payload.put("name", name.trim().take(80))
-        val result = requestAdminJson("$WORKER_BASE/admin/channels", adminToken, "POST", payload)
+        val result = requestAdminJson("$WORKER_BASE/admin/channels", sessionToken, "POST", payload)
         require(result.optBoolean("success")) { result.optString("error", "تعذر إنشاء القناة") }
         return result.optString("channel").also {
             require(it.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة المستلم غير صالح" }
         }
     }
 
-    fun saveChannelName(adminToken: String, channelId: String, name: String): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+    fun saveChannelName(sessionToken: String, channelId: String, name: String): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
         require(name.trim().isNotEmpty()) { "اكتب اسم القناة" }
         val result = requestAdminJson(
-            "$WORKER_BASE/admin/channel/$channelId", adminToken, "PATCH",
+            "$WORKER_BASE/admin/channel/$channelId", sessionToken, "PATCH",
             JSONObject().put("name", name.trim().take(80))
         )
         require(result.optBoolean("success")) { result.optString("error", "تعذر حفظ اسم القناة") }
         return "تم حفظ اسم القناة $channelId"
     }
 
-    fun setChannelEnabled(adminToken: String, channelId: String, enabled: Boolean): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+    fun saveBroadcastSettings(
+        sessionToken: String,
+        channelId: String,
+        schedule: List<RamiTvProgrammeSlot>,
+        logoAnimation: String,
+        tickerBackground: String,
+        tickerShape: String
+    ): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
+        require(logoAnimation in setOf("none", "float", "pulse", "slide"))
+        require(tickerBackground in setOf("black", "red", "blue", "green", "gold", "purple"))
+        require(tickerShape in setOf("square", "rounded", "pill"))
+        val scheduleJson = org.json.JSONArray()
+        schedule.forEach { slot ->
+            require(slot.videoIndex >= 0 && slot.startTime.matches(Regex("(?:[01]\\d|2[0-3]):[0-5]\\d")))
+            require(slot.weekdays.isNotEmpty() && slot.weekdays.all { it in 0..6 })
+            scheduleJson.put(JSONObject().apply {
+                put("videoIndex", slot.videoIndex)
+                put("startTime", slot.startTime)
+                put("weekdays", org.json.JSONArray(slot.weekdays.distinct().sorted()))
+            })
+        }
+        val payload = JSONObject().apply {
+            put("schedule", scheduleJson)
+            put("logoAnimation", logoAnimation)
+            put("tickerBackground", tickerBackground)
+            put("tickerShape", tickerShape)
+        }
+        val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", sessionToken, "PATCH", payload)
+        require(result.optBoolean("success")) { result.optString("error", "تعذر حفظ إعدادات البث") }
+        return "تم حفظ جدول البرامج ومظهر البث للقناة $channelId بتوقيت سوريا"
+    }
+
+    fun setChannelEnabled(sessionToken: String, channelId: String, enabled: Boolean): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة يجب أن يكون بين 1 و999999" }
         val result = requestAdminJson(
-            "$WORKER_BASE/admin/channel/$channelId", adminToken, "POST",
+            "$WORKER_BASE/admin/channel/$channelId", sessionToken, "POST",
             JSONObject().put("action", "setEnabled").put("enabled", enabled)
         )
         require(result.optBoolean("success")) { result.optString("error", "تعذر تحديث القناة") }
@@ -229,12 +502,12 @@ internal object RamiTvCloudCatalog {
     }
 
     fun appendVideo(
-        adminToken: String,
+        sessionToken: String,
         channelId: String,
         mediaUrl: String,
         durationSeconds: Double
     ): String {
-        require(adminToken.length >= 32) { "رمز إدارة Worker غير صالح" }
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة يجب أن يكون بين 1 و999999" }
         val uri = runCatching { URI(mediaUrl) }.getOrNull()
             ?: throw IllegalArgumentException("رابط الفيديو غير صالح")
@@ -260,7 +533,7 @@ internal object RamiTvCloudCatalog {
             connectTimeout = 10_000
             readTimeout = 15_000
             doOutput = true
-            setRequestProperty("Authorization", "Bearer $adminToken")
+            setRequestProperty("Authorization", "Bearer $sessionToken")
             setRequestProperty("Content-Type", "application/json; charset=utf-8")
             setRequestProperty("Accept", "application/json")
         }
@@ -274,8 +547,11 @@ internal object RamiTvCloudCatalog {
             require(body.length <= 16_384) { "Worker response is too large" }
             val result = runCatching { JSONObject(body) }.getOrNull()
             if (status !in 200..299 || result?.optBoolean("success") != true) {
-                throw IllegalStateException(result?.optString("error")?.takeIf { it.isNotBlank() }
-                    ?: "Worker HTTP $status")
+                val message = result?.optString("error")?.takeIf { it.isNotBlank() }
+                    ?: "Worker HTTP $status"
+                throw IllegalStateException(
+                    if (status == 401) "انتهت جلسة الإدارة؛ أغلق اللوحة ثم أدخل PIN مجدداً" else message
+                )
             }
             return if (result.optBoolean("alreadyExists")) {
                 "هذا الفيديو موجود مسبقاً في RAMİ TV $channelId؛ لم تتم إضافة نسخة مكررة"
@@ -289,7 +565,7 @@ internal object RamiTvCloudCatalog {
 
     private fun requestAdminJson(
         address: String,
-        adminToken: String,
+        sessionToken: String,
         method: String,
         payload: JSONObject? = null
     ): JSONObject {
@@ -298,7 +574,7 @@ internal object RamiTvCloudCatalog {
             connectTimeout = 10_000
             readTimeout = 15_000
             useCaches = false
-            setRequestProperty("Authorization", "Bearer $adminToken")
+            setRequestProperty("Authorization", "Bearer $sessionToken")
             setRequestProperty("Accept", "application/json")
             if (payload != null) {
                 doOutput = true
@@ -315,8 +591,11 @@ internal object RamiTvCloudCatalog {
             require(body.length <= 16_384) { "Worker response is too large" }
             val result = runCatching { JSONObject(body) }.getOrNull()
             if (status !in 200..299 || result?.optBoolean("success") != true) {
-                throw IllegalStateException(result?.optString("error")?.takeIf { it.isNotBlank() }
-                    ?: "Worker HTTP $status")
+                val message = result?.optString("error")?.takeIf { it.isNotBlank() }
+                    ?: "Worker HTTP $status"
+                throw IllegalStateException(
+                    if (status == 401) "انتهت جلسة الإدارة؛ أغلق اللوحة ثم أدخل PIN مجدداً" else message
+                )
             }
             return result
         } finally {

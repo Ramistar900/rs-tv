@@ -16,7 +16,11 @@ internal data class RSTVChannel(
     val sourceNames: Set<String> = emptySet(),
     val sourceProviders: Set<String> = emptySet(),
     val logoSizeDp: Int = 96,
-    val logoPosition: String = "top_right"
+    val logoPosition: String = "top_right",
+    val logoAnimation: String = "none",
+    val tickerBackground: String = "black",
+    val tickerShape: String = "rounded",
+    val serverTimeOffsetMs: Long = 0L
 )
 
 internal data class M3uParseResult(

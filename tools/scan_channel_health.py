@@ -22,7 +22,7 @@ from probe_channel_streams import probe_stream
 DEFAULT_BATCH_SIZE = 600
 MAX_BATCH_SIZE = 1200
 MAX_WORKERS = 24
-RETRY_SLOTS_MAX = 100
+RETRY_SLOTS_MAX = 300
 SUCCESS_STATUSES = {"playback_segment_checked", "media_bytes_checked"}
 MANIFEST_STATUSES = {"manifest_valid_no_segment"}
 NON_RETRY_STATUSES = SUCCESS_STATUSES | MANIFEST_STATUSES | {"encrypted_stream_not_decoded", "protected_dash_manifest"}
@@ -102,11 +102,16 @@ def _last_checked(entry: dict) -> datetime:
         return datetime.min.replace(tzinfo=timezone.utc)
 
 
-def _state_classification(technical_status: str) -> str:
+def _state_classification(technical_status: str, consecutive_failures: int = 0) -> str:
     if technical_status in SUCCESS_STATUSES:
         return "stream_checked"
     if technical_status in MANIFEST_STATUSES:
         return "manifest_valid"
+    # A repeated 404 is a stale endpoint, not a rights rejection. Keep the
+    # distinction explicit so consumers can hide dead URLs without conflating
+    # technical availability with legal approval.
+    if technical_status in {"not_found", "segment_not_found"} and consecutive_failures >= 3:
+        return "stale"
     return "candidate"
 
 
@@ -135,8 +140,10 @@ def run_scan(
     now = datetime.now(timezone.utc).replace(microsecond=0)
     now_iso = now.isoformat().replace("+00:00", "Z")
 
-    # Revisit previous transient failures daily, but reserve no more than one sixth
-    # of the run for retries so new URLs continue to receive their first check.
+    # Prioritize repeatedly missing endpoints and legacy redirect errors first.
+    # Older versions misclassified safe CDN redirects as HTTP errors; those entries
+    # need a fresh probe with the current redirect policy before being hidden.
+    # Reserve at most half of each batch for retries so new URLs still get checked.
     retry_due = []
     for record in records:
         previous = streams_state.get(record["fingerprint"])
@@ -150,8 +157,23 @@ def run_scan(
         cooldown = timedelta(days=7) if consecutive >= 3 else timedelta(hours=24)
         if now - checked_at >= cooldown:
             retry_due.append((checked_at, record))
-    retry_due.sort(key=lambda item: item[0])
-    retry_slots = min(RETRY_SLOTS_MAX, max(1, limit // 6)) if limit else 0
+    def retry_priority(record_and_time):
+        checked_at, record = record_and_time
+        previous = streams_state.get(record["fingerprint"], {})
+        status = previous.get("technical_status", "")
+        http_status = previous.get("http_status")
+        if status in {"not_found", "segment_not_found"}:
+            priority = 0
+        elif status == "http_error" and http_status in {301, 302, 303, 307, 308}:
+            priority = 1
+        elif status in {"unsafe_url", "unsafe_redirect", "segment_unsafe_url"}:
+            priority = 2
+        else:
+            priority = 3
+        return (priority, checked_at, record["fingerprint"])
+
+    retry_due.sort(key=retry_priority)
+    retry_slots = min(RETRY_SLOTS_MAX, max(1, limit // 2)) if limit else 0
     retry_records = [record for _, record in retry_due[:retry_slots]]
     retry_fingerprints = {record["fingerprint"] for record in retry_records}
 
@@ -193,7 +215,7 @@ def run_scan(
         streams_state[record["fingerprint"]] = {
             "channel": record["name"][:120],
             "source_ids": record["source_ids"],
-            "classification": _state_classification(technical_status),
+            "classification": _state_classification(technical_status, consecutive_failures),
             "technical_status": technical_status,
             "last_checked_utc": now_iso,
             "check_count": int(previous.get("check_count", 0) or 0) + 1,
@@ -212,6 +234,7 @@ def run_scan(
         "stream_checked": 0,
         "manifest_valid": 0,
         "candidate": 0,
+        "stale": 0,
         "rights_reviewed": 0,
         "approved": 0,
         "rejected": 0,

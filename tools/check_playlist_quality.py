@@ -66,7 +66,9 @@ SOURCES = [
 
 # Doubo publishes one separate M3U file per country/region. The country lists overlap
 # with its aggregate and category playlists; cross-source URLs are deduplicated in the audit.
-DOUBO_COUNTRY_CODES = ["US","IN","DE","SE","GB","IT","ES","CA","NL","MX","FR","BR","KR","CL","ID","DO","PL","RO","AU","RU","TH","CO","CR","IQ","CN","TR","AR","HN","PR","AE","AT","BE","VE","VN","IR","MD","SG","DK","EE","GR","HK","IL","LU","MK","PE","PT","SA","UA","BO","JP","PH","PK","BH","CH","FI","HU","IE","LT","NG","NO","RW","SK","AL","BG","CZ","IS","KH","MN","MY","NZ","QA","SV","TW","UY","AZ","BA","GT","PY","AF","BJ","BQ","CM","CY","EC","EG","KW","KZ","LB","LK","MT","MZ","PS","RS","SD","SY","TN","TT","VG","ZA","AG","AM","AO","BI","BS","BY","CW","GE","GH","GM","GP","GQ","HR","HT","JO","LC","LV","LY","MA","MC","MM","MQ","MR","NA","NI","NP","OM","UG","XK"]
+# These four country playlists are not published by the upstream distribution (404).
+# Keep the rest of the supported country catalog; re-add a code when upstream publishes it.
+DOUBO_COUNTRY_CODES = ["US","IN","DE","SE","GB","IT","ES","CA","NL","MX","FR","BR","KR","CL","ID","DO","PL","RO","AU","RU","TH","CO","CR","IQ","CN","TR","AR","HN","PR","AE","AT","BE","VE","VN","IR","MD","SG","DK","EE","GR","HK","IL","LU","MK","PE","PT","SA","UA","BO","JP","PH","PK","BH","CH","FI","HU","IE","LT","NG","NO","RW","SK","AL","BG","CZ","IS","KH","MN","MY","NZ","QA","SV","TW","UY","AZ","BA","GT","PY","AF","BJ","BQ","CM","CY","EC","EG","KW","KZ","LB","LK","MT","MZ","PS","RS","SD","SY","TN","TT","VG","ZA","AG","AM","AO","BS","BY","CW","GE","GM","GP","GQ","HR","HT","LC","LV","LY","MA","MC","MM","MQ","MR","NA","NI","NP","OM","UG"]
 SOURCES.extend(
     (
         f"doubo-country-{code.lower()}",

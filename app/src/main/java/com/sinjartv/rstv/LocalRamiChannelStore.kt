@@ -127,13 +127,16 @@ object LocalRamiChannelStore {
     }
 
     fun readyChannels(context: Context): List<LocalRamiChannelConfig> =
-        loadAll(context).filter { channel ->
-            channel.isReady && channel.videoUris.all { rawUri ->
+        loadAll(context).mapNotNull { channel ->
+            if (!channel.active || channel.videoUris.isEmpty()) return@mapNotNull null
+            // One revoked or deleted document must not hide an otherwise usable channel.
+            val playableVideos = channel.videoUris.filter { rawUri ->
                 runCatching {
                     context.contentResolver.openAssetFileDescriptor(Uri.parse(rawUri), "r")?.use { true }
                         ?: false
                 }.getOrDefault(false)
             }
+            channel.takeIf { playableVideos.isNotEmpty() }?.copy(videoUris = playableVideos)
         }
 
     private fun migrateLegacyChannelOne(

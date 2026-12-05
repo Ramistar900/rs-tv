@@ -10,6 +10,24 @@ const sample = {
   "_meta": { "1": { name: "قناة تجريبية", enabled: true, published: true, logoUrl: null } }
 };
 
+const testEnv = () => ({
+  ADMIN_PIN: "123456",
+  ADMIN_SESSION_SECRET: "unit-test-session-secret-with-more-than-32-bytes",
+  ADMIN_LOGIN_LIMITER: { limit: async () => ({ success: true }) },
+  GITHUB_TOKEN: "unit-test-github-token"
+});
+async function login(env) {
+  const response = await handleRequest(new Request("https://worker.test/admin/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ pin: "123456" })
+  }), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.success, true);
+  return body.token;
+}
+
 test("normalizes the existing numeric-key Gist format and keeps metadata", () => {
   const catalog = normalizeCatalog(sample);
   assert.equal(catalog["1"].length, 2);
@@ -25,15 +43,52 @@ test("preserves unknown legacy fields and supports channel IDs above 20 without 
   assert.deepEqual(catalog.legacy_note, { keep: true });
 });
 
-test("does not publish a channel merely because it has videos or a legacy enabled flag", () => {
+test("does not publish a channel merely because it has videos when no enable flag is set", () => {
   const catalog = normalizeCatalog({
     "1": sample["1"],
-    "_meta": { "1": { name: "Legacy active-looking channel", enabled: true } }
+    "_meta": { "1": { name: "Unpublished channel" } }
   });
   assert.equal(catalog._meta["1"].published, false);
   assert.equal(summarize(catalog).channels.length, 0);
-  catalog._meta["1"].published = true;
+});
+
+test("migrates an explicitly enabled legacy channel into the shared published catalog", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "2": [],
+    "_meta": {
+      "1": { name: "RAMI TV 1", enabled: true },
+      "2": { name: "Empty channel", enabled: true }
+    }
+  });
+  assert.equal(catalog._meta["1"].published, true);
   assert.equal(summarize(catalog).channels.length, 1);
+  assert.equal(summarize(catalog).channels[0].channel, "1");
+  assert.equal(summarize(catalog).channels[0].videoCount, 2);
+  assert.equal(catalog._meta["2"].published, true);
+  assert.equal(summarize(catalog).channels.some(item => item.channel === "2"), false);
+});
+
+test("migrates enabled flags stored inside legacy channel objects", () => {
+  const catalog = normalizeCatalog({
+    "1": {
+      name: "Legacy object channel",
+      enabled: true,
+      videos: sample["1"]
+    }
+  });
+  assert.equal(catalog._meta["1"].name, "Legacy object channel");
+  assert.equal(catalog._meta["1"].published, true);
+  assert.equal(summarize(catalog).channels.length, 1);
+});
+
+test("an explicit published=false overrides a legacy enabled=true flag", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": { name: "Explicitly hidden", enabled: true, published: false } }
+  });
+  assert.equal(catalog._meta["1"].published, false);
+  assert.equal(summarize(catalog).channels.length, 0);
 });
 
 test("summarizes active shared channels in the existing array response shape", () => {
@@ -48,7 +103,7 @@ test("viewer playback endpoint hides a channel until admin explicitly publishes 
   const originalFetch = globalThis.fetch;
   const hiddenCatalog = {
     "1": sample["1"],
-    "_meta": { "1": { name: "Hidden", enabled: true } }
+    "_meta": { "1": { name: "Hidden", enabled: false } }
   };
   globalThis.fetch = async input => {
     assert.ok(String(input).startsWith("https://gist.githubusercontent.com/"));
@@ -195,16 +250,79 @@ test("VCDN lookup rejects a successful API response without a direct playback UR
   }
 });
 
+test("PIN login creates a signed short-lived session without returning the PIN", async () => {
+  const env = testEnv();
+  const token = await login(env);
+  assert.ok(token.length >= 40);
+  assert.equal(token.includes("123456"), false);
+  const parts = token.split(".");
+  assert.equal(parts.length, 2);
+  assert.ok(parts.every(part => /^[A-Za-z0-9_-]+$/.test(part)));
+});
+
+test("PIN login rejects an incorrect PIN and applies the Worker rate limit", async () => {
+  const env = testEnv();
+  const wrongPin = await handleRequest(new Request("https://worker.test/admin/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ pin: "000000" })
+  }), env);
+  assert.equal(wrongPin.status, 401);
+
+  env.ADMIN_LOGIN_LIMITER = { limit: async () => ({ success: false }) };
+  const limited = await handleRequest(new Request("https://worker.test/admin/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ pin: "123456" })
+  }), env);
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "60");
+});
+
+test("PIN login fails closed when the Worker session secrets are missing", async () => {
+  const env = testEnv();
+  delete env.ADMIN_PIN;
+  const response = await handleRequest(new Request("https://worker.test/admin/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ pin: "123456" })
+  }), env);
+  assert.equal(response.status, 503);
+});
+
 test("admin endpoints reject unauthenticated requests before reading the Gist", async () => {
   const response = await handleRequest(
     new Request("https://worker.test/admin/channel/1", { method: "POST", body: "{}" }),
-    { ADMIN_TOKEN: "test-token" }
+    testEnv()
   );
   assert.equal(response.status, 401);
   const body = await response.json();
   assert.equal(body.success, false);
 });
 
+
+test("the legacy ADMIN_TOKEN is never accepted directly as an admin bearer token", async () => {
+  const env = testEnv();
+  env.ADMIN_TOKEN = "legacy-admin-token-that-is-long-enough";
+  const response = await handleRequest(new Request("https://worker.test/admin/catalog", {
+    method: "GET",
+    headers: { authorization: "Bearer " + env.ADMIN_TOKEN }
+  }), env);
+  assert.equal(response.status, 401);
+});
+
+test("tampered signed admin sessions are rejected before any catalog access", async () => {
+  const env = testEnv();
+  const token = await login(env);
+  const [payloadPart, signaturePart] = token.split(".");
+  const replacement = signaturePart.startsWith("A") ? "B" : "A";
+  const tampered = payloadPart + "." + replacement + signaturePart.slice(1);
+  const response = await handleRequest(new Request("https://worker.test/admin/catalog", {
+    method: "GET",
+    headers: { authorization: "Bearer " + tampered }
+  }), env);
+  assert.equal(response.status, 401);
+});
 
 test("authenticated admin CRUD writes only through the mocked Gist API", async () => {
   const originalFetch = globalThis.fetch;
@@ -223,11 +341,12 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     }
     throw new Error("Unexpected test fetch: " + address);
   };
-  const env = { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" };
+  const env = testEnv();
+  const token = await login(env);
   const call = async (path, method, body = {}) => handleRequest(
     new Request("https://worker.test" + path, {
       method,
-      headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
       body: method === "GET" || method === "HEAD" || method === "DELETE" ? undefined : JSON.stringify(body)
     }),
     env
@@ -309,14 +428,16 @@ test("admin append accepts UTF-8 BOM and surrounding whitespace in JSON requests
     throw new Error("Unexpected test fetch: " + address);
   };
   try {
+    const env = testEnv();
+    const token = await login(env);
     const response = await handleRequest(new Request("https://worker.test/admin/channel/1", {
       method: "POST",
-      headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json; charset=utf-8" },
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json; charset=utf-8" },
       body: "\uFEFF  " + JSON.stringify({
         action: "append",
         video: { url: "https://archive.org/download/demo/bom.mp4", duration: 30, type: "mp4" }
       }) + "  "
-    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+    }), env);
     assert.equal(response.status, 200);
     assert.equal(gist["1"].length, 1);
     assert.equal(gist["1"][0].url, "https://archive.org/download/demo/bom.mp4");
@@ -342,10 +463,11 @@ test("admin catalog initialization creates 20 ready slots and preserves all prio
     }
     throw new Error("Unexpected test fetch: " + address);
   };
-  const env = { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" };
+  const env = testEnv();
+  const token = await login(env);
   const call = (path, method) => handleRequest(new Request("https://worker.test" + path, {
     method,
-    headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+    headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
     body: method === "GET" ? undefined : "{}"
   }), env);
   try {
@@ -354,14 +476,15 @@ test("admin catalog initialization creates 20 ready slots and preserves all prio
     let body = await response.json();
     assert.equal(body.channelCount, 1);
     assert.deepEqual(body.channels.map(item => item.channel), ["1"]);
-    assert.ok(body.channels.every(item => item.ready && item.videoCount === 1));
+    assert.ok(body.channels.every(item => item.ready));
+    assert.equal(body.channels.find(item => item.channel === "1").videoCount, 1);
 
     response = await call("/admin/catalog/initialize", "POST");
     assert.equal(response.status, 200);
     body = await response.json();
     assert.equal(body.initialized, true);
     assert.equal(body.preservedExistingContent, true);
-    assert.equal(body.channels.length, 1);
+    assert.equal(body.channels.length, 20);
     assert.equal(gist["1"].length, 1);
     assert.equal(gist["1"][0].url, existingVideo.url);
     assert.equal(gist.legacy_note, "preserve me");
@@ -391,14 +514,17 @@ test("admin catalog initialization accepts a genuinely empty POST body", async (
     throw new Error("Unexpected test fetch: " + address);
   };
   try {
+    const env = testEnv();
+    const token = await login(env);
     const response = await handleRequest(new Request("https://worker.test/admin/catalog/initialize", {
       method: "POST",
-      headers: { authorization: "Bearer unit-test-admin-token" }
-    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+      headers: { authorization: `Bearer ${token}` }
+    }), env);
     assert.equal(response.status, 200);
     const body = await response.json();
-    assert.equal(body.channelCount, 1);
+    assert.equal(body.channelCount, 20);
     assert.equal(body.channels[0].channel, "1");
+    assert.equal(body.channels[19].channel, "20");
     assert.equal(body.preservedExistingContent, true);
     assert.equal(gist["1"][0].url, existingVideo.url);
     assert.equal(writes, 1);
@@ -421,11 +547,13 @@ test("admin catalog initialization refuses to write when Gist cannot be read", a
     throw new Error("Unexpected test fetch");
   };
   try {
+    const env = testEnv();
+    const token = await login(env);
     const response = await handleRequest(new Request("https://worker.test/admin/catalog/initialize", {
       method: "POST",
-      headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
       body: "{}"
-    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+    }), env);
     assert.equal(response.status, 400);
     assert.equal(writes, 0);
   } finally {
@@ -506,11 +634,13 @@ test("authenticated logo upload stores image and channel metadata in the shared 
     throw new Error("Unexpected fetch: " + address);
   };
   try {
+    const env = testEnv();
+    const token = await login(env);
     const response = await handleRequest(new Request("https://worker.test/admin/channel/3", {
       method: "POST",
-      headers: { "Authorization": "Bearer test-admin-token", "Content-Type": "application/json" },
+      headers: { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
       body: JSON.stringify({ action: "uploadLogo", mime: "image/jpeg", base64 })
-    }), { ADMIN_TOKEN: "test-admin-token", GITHUB_TOKEN: "test-github-token" });
+    }), env);
     const result = await response.json();
     assert.equal(response.status, 200);
     assert.equal(result.success, true);
@@ -537,11 +667,13 @@ test("creates sequential RAMI channel IDs beyond 20 and keeps them in the shared
     throw new Error("Unexpected test fetch: " + address);
   };
   try {
+    const env = testEnv();
+    const token = await login(env);
     const response = await handleRequest(new Request("https://worker.test/admin/channels", {
       method: "POST",
-      headers: { authorization: "Bearer unit-test-admin-token", "content-type": "application/json" },
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
       body: JSON.stringify({ name: "Channel 21" })
-    }), { ADMIN_TOKEN: "unit-test-admin-token", GITHUB_TOKEN: "unit-test-github-token" });
+    }), env);
     assert.equal(response.status, 200);
     assert.equal((await response.json()).channel, "21");
     assert.deepEqual(gist["21"], []);
@@ -554,6 +686,274 @@ test("creates sequential RAMI channel IDs beyond 20 and keeps them in the shared
       _meta: { ...gist._meta, "21": { ...gist._meta["21"], published: true } }
     }));
     assert.equal(visible.channels.some(item => item.channel === "21"), true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("channel metadata updates preserve unknown legacy fields", async () => {
+  const originalFetch = globalThis.fetch;
+  let gist = {
+    "1": sample["1"],
+    "_meta": {
+      "1": {
+        name: "RAMI TV 1",
+        enabled: true,
+        published: true,
+        customLegacySetting: { keep: true }
+      }
+    }
+  };
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), {
+        status: 200,
+        headers: { "content-type": "application/json" }
+      });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected fetch: " + address);
+  };
+  try {
+    const env = testEnv();
+    const token = await login(env);
+    const response = await handleRequest(new Request("https://worker.test/admin/channel/1", {
+      method: "PATCH",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ logoSizeDp: 120, logoPosition: "top_left" })
+    }), {
+      ...env
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(gist._meta["1"].customLegacySetting, { keep: true });
+    assert.equal(gist._meta["1"].logoSizeDp, 120);
+    assert.equal(gist._meta["1"].logoPosition, "top_left");
+    assert.equal(gist._meta["1"].published, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("seeds twenty independent admin channel sections without replacing existing channel media", async () => {
+  const originalFetch = globalThis.fetch;
+  let gist = { "1": sample["1"], "_meta": { "1": { name: "Existing", enabled: false, published: false } }, legacy_note: "keep" };
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected fetch: " + address);
+  };
+  try {
+    const env = testEnv();
+    const token = await login(env);
+    const response = await handleRequest(new Request("https://worker.test/admin/catalog/initialize", {
+      method: "POST", headers: { authorization: `Bearer ${token}` }
+    }), env);
+    assert.equal(response.status, 200);
+    assert.equal(gist["1"].length, 2);
+    assert.equal(gist._meta["1"].name, "Existing");
+    assert.equal(gist.legacy_note, "keep");
+    for (let id = 1; id <= 20; id++) {
+      assert.ok(Array.isArray(gist[String(id)]));
+      assert.ok(gist._meta[String(id)]);
+    }
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("normalizes Damascus schedule and fixed broadcast style settings", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": {
+      schedule: [{ videoIndex: 1, startTime: "17:30", weekdays: [0, 2, 6] }],
+      logoAnimation: "pulse", tickerBackground: "gold", tickerShape: "pill"
+    } }
+  });
+  assert.deepEqual(catalog._meta["1"].schedule, [
+    { videoIndex: 1, startTime: "17:30", weekdays: [0, 2, 6] }
+  ]);
+  assert.equal(catalog._meta["1"].logoAnimation, "pulse");
+  assert.equal(catalog._meta["1"].tickerBackground, "gold");
+  assert.equal(catalog._meta["1"].tickerShape, "pill");
+});
+
+test("selects scheduled video using Damascus 24-hour clock and English digits", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": {
+      published: true,
+      schedule: [{ videoIndex: 1, startTime: "17:00", weekdays: [6] }]
+    } }
+  });
+  const result = playback(catalog, "1", Date.parse("2026-12-05T15:00:00Z"));
+  assert.equal(result.scheduled, true);
+  assert.equal(result.itemIndex, 1);
+  assert.equal(result.timezone, "Asia/Damascus");
+  assert.equal(result.clockTime, "18:00");
+  assert.equal(result.clockLabel, "سوريا");
+  assert.match(result.clockTime, /^[0-9]{2}:[0-9]{2}$/);
+});
+
+test("falls back to synchronized playlist when no Damascus schedule applies", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": {
+      schedule: [{ videoIndex: 1, startTime: "19:00", weekdays: [6] }]
+    } }
+  });
+  const result = playback(catalog, "1", Date.parse("2026-12-05T15:00:00Z"));
+  assert.equal(result.scheduled, false);
+});
+
+
+test("normalizes an independent advertising scene channel without requiring a video playlist", () => {
+  const catalog = normalizeCatalog({
+    "21": [],
+    "_meta": { "21": {
+      name: "RAMI Advertising",
+      channelType: "ad_scene",
+      published: true,
+      scenes: [
+        { id: "welcome", type: "text", text: "Welcome", durationSeconds: 12 },
+        { id: "program-grid", type: "table", durationSeconds: 30,
+          rows: [["الوقت", "البرنامج"], ["18:00", "الأخبار"]], headerRow: true }
+      ]
+    } }
+  });
+  const summary = summarize(catalog);
+  assert.equal(summary.channels.length, 1);
+  assert.equal(summary.channels[0].channel, "21");
+  assert.equal(summary.channels[0].channelType, "ad_scene");
+  assert.equal(summary.channels[0].sceneCount, 2);
+  assert.equal(summary.channels[0].videoCount, 0);
+  assert.equal(catalog._meta["21"].scenes[1].rows[1][1], "الأخبار");
+});
+
+test("rejects invalid advertising scene durations, unsupported types and malformed tables", () => {
+  assert.throws(() => normalizeCatalog({
+    "21": [],
+    "_meta": { "21": { channelType: "ad_scene", scenes: [{ type: "text", durationSeconds: 0 }] } }
+  }));
+  assert.throws(() => normalizeCatalog({
+    "21": [],
+    "_meta": { "21": { channelType: "ad_scene", scenes: [{ type: "unknown", durationSeconds: 10 }] } }
+  }));
+  assert.throws(() => normalizeCatalog({
+    "21": [],
+    "_meta": { "21": { channelType: "ad_scene", scenes: [{
+      type: "video", durationSeconds: 301, mediaUrl: "https://archive.org/download/demo/clip.mp4"
+    }] } }
+  }));
+  assert.throws(() => normalizeCatalog({
+    "21": [],
+    "_meta": { "21": { channelType: "ad_scene", scenes: [{
+      type: "table", durationSeconds: 10, rows: [["A", "B"], ["C"]]
+    }] } }
+  }));
+});
+
+test("public advertising scenes endpoint returns scene data only for a published ad-scene channel", async () => {
+  const originalFetch = globalThis.fetch;
+  const catalog = {
+    "21": [],
+    "_meta": { "21": {
+      name: "RAMI Advertising", channelType: "ad_scene", published: true,
+      scenes: [{ id: "grid", type: "table", durationSeconds: 25, rows: [["A", "B"], ["1", "2"]] }]
+    } }
+  };
+  globalThis.fetch = async input => {
+    assert.ok(String(input).startsWith("https://gist.githubusercontent.com/"));
+    return new Response(JSON.stringify(catalog), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/api/channel/21/scenes"), {});
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.channelType, "ad_scene");
+    assert.equal(body.scenes[0].durationSeconds, 25);
+    const videoResponse = await handleRequest(new Request("https://worker.test/api/channel/21"), {});
+    assert.equal(videoResponse.status, 409);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("authenticated admin can save and publish the advertising scene playlist without adding videos", async () => {
+  const originalFetch = globalThis.fetch;
+  let gist = { "21": [], "_meta": { "21": { name: "RAMI الإعلانية", channelType: "ad_scene", enabled: false, published: false } } };
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected fetch: " + address);
+  };
+  try {
+    const env = testEnv();
+    const token = await login(env);
+    const scenes = [
+      { id: "notice", type: "text", title: "تعريف", text: "RAMI TV", durationSeconds: 14 },
+      { id: "schedule", type: "table", title: "البرامج", durationSeconds: 35,
+        rows: [["الوقت", "البرنامج"], ["18:00", "الأخبار"]] }
+    ];
+    const response = await handleRequest(new Request("https://worker.test/admin/channel/21", {
+      method: "PATCH",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ channelType: "ad_scene", scenes, enabled: true })
+    }), env);
+    assert.equal(response.status, 200);
+    assert.equal(gist["21"].length, 0);
+    assert.equal(gist._meta["21"].channelType, "ad_scene");
+    assert.equal(gist._meta["21"].published, true);
+    assert.equal(gist._meta["21"].scenes.length, 2);
+    assert.equal(gist._meta["21"].scenes[1].durationSeconds, 35);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("authenticated admin can read saved advertising scenes before the channel is published", async () => {
+  const originalFetch = globalThis.fetch;
+  const gist = {
+    "21": [],
+    "_meta": { "21": { name: "RAMI الإعلانية", channelType: "ad_scene", enabled: false, published: false,
+      scenes: [{ id: "draft", type: "text", text: "Draft scene", durationSeconds: 20 }] } }
+  };
+  globalThis.fetch = async input => {
+    assert.ok(String(input).startsWith("https://gist.githubusercontent.com/"));
+    return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const env = testEnv();
+    const token = await login(env);
+    const response = await handleRequest(new Request("https://worker.test/admin/channel/21/scenes", {
+      method: "GET", headers: { authorization: `Bearer ${token}` }
+    }), env);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.scenes[0].text, "Draft scene");
+    const publicResponse = await handleRequest(new Request("https://worker.test/api/channel/21/scenes"), env);
+    assert.equal(publicResponse.status, 404);
   } finally {
     globalThis.fetch = originalFetch;
   }

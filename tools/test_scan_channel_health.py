@@ -114,6 +114,83 @@ class ChannelHealthScanTests(unittest.TestCase):
         self.assertEqual(report["catalogue_status_totals"]["stream_checked"], 2)
 
 
+
+    def test_retries_repeated_404_before_legacy_redirect_errors(self):
+        playlist = """#EXTM3U
+#EXTINF:-1,Redirect legacy
+https://a.example/redirect.m3u8
+#EXTINF:-1,Confirmed missing
+https://b.example/missing.m3u8
+#EXTINF:-1,New stream
+https://c.example/new.m3u8
+"""
+        missing_key = stream_fingerprint(canonical_url("https://b.example/missing.m3u8"))
+        redirect_key = stream_fingerprint(canonical_url("https://a.example/redirect.m3u8"))
+        state = {
+            "next_cursor": 0,
+            "streams": {
+                redirect_key: {
+                    "technical_status": "http_error",
+                    "http_status": 302,
+                    "last_checked_utc": "2020-01-01T00:00:00Z",
+                    "consecutive_failures": 4,
+                    "check_count": 4,
+                },
+                missing_key: {
+                    "technical_status": "not_found",
+                    "http_status": 404,
+                    "last_checked_utc": "2020-01-01T00:00:00Z",
+                    "consecutive_failures": 4,
+                    "check_count": 4,
+                },
+            },
+        }
+        calls = []
+        report = run_scan(
+            lambda url: playlist,
+            lambda url: calls.append(url) or {"status": "playback_segment_checked"},
+            [("one", "one")],
+            limit=1,
+            workers=1,
+            state=state,
+        )
+        self.assertEqual(report["retry_slots_used"], 1)
+        self.assertEqual(calls, ["https://b.example/missing.m3u8"])
+
+
+
+    def test_marks_three_consecutive_404_checks_as_stale_not_rejected(self):
+        key = stream_fingerprint(canonical_url("https://a.example/dead.m3u8"))
+        state = {
+            "next_cursor": 0,
+            "streams": {
+                key: {
+                    "technical_status": "not_found",
+                    "classification": "candidate",
+                    "last_checked_utc": "2020-01-01T00:00:00Z",
+                    "consecutive_failures": 2,
+                    "check_count": 2,
+                }
+            },
+        }
+        report = run_scan(
+            lambda url: """#EXTM3U
+#EXTINF:-1,Dead channel
+https://a.example/dead.m3u8
+""",
+            lambda url: {"status": "not_found", "http_status": 404},
+            [("one", "one")],
+            limit=1,
+            workers=1,
+            state=state,
+        )
+        updated = report["updated_state"]["streams"][key]
+        self.assertEqual(updated["consecutive_failures"], 3)
+        self.assertEqual(updated["classification"], "stale")
+        self.assertEqual(report["catalogue_status_totals"]["stale"], 1)
+        self.assertEqual(report["catalogue_status_totals"]["rejected"], 0)
+
+
     def test_invalid_batch_size_is_rejected(self):
         with self.assertRaises(ValueError):
             run_scan(sources=[], limit=1201)

@@ -9,6 +9,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
@@ -36,6 +37,9 @@ class RamiTvOnePlaybackService : MediaSessionService() {
     private var localSession: MediaSession? = null
     private var scheduledPlaybackChannelId: Int? = null
     private var scheduledResumeIndex: Int = 0
+    // Keep local playback silent after the app leaves the foreground, including
+    // when a scheduled programme ends and the normal playlist is restored.
+    private var localAudioMutedForBackground: Boolean = false
     private val scheduleHandler = Handler(Looper.getMainLooper())
     private val scheduleTicker = object : Runnable {
         override fun run() {
@@ -66,6 +70,12 @@ class RamiTvOnePlaybackService : MediaSessionService() {
                 if (playbackState == Player.STATE_ENDED && scheduledPlaybackChannelId != null) {
                     resumeNormalLocalPlaylist()
                 }
+            }
+
+            override fun onPlayerError(error: PlaybackException) {
+                // A scheduled file may become unreadable after it was configured. Do not
+                // leave the channel stuck with a pending schedule and a stopped player.
+                if (scheduledPlaybackChannelId != null) resumeNormalLocalPlaylist()
             }
         })
 
@@ -191,12 +201,18 @@ class RamiTvOnePlaybackService : MediaSessionService() {
     private fun playLocal(args: Bundle) {
         val channelId = args.getInt(KEY_CHANNEL_ID, -1)
         require(channelId > 0) { "Invalid local RAMİ TV channel" }
-        val videoUris = args.getStringArrayList(KEY_VIDEO_URIS).orEmpty()
-            .filter { it.startsWith("content://") || it.startsWith("file://") }
+        val videoUris = readableLocalVideoUris(
+            args.getStringArrayList(KEY_VIDEO_URIS).orEmpty()
+                .filter { it.startsWith("content://") || it.startsWith("file://") }
+        )
         require(videoUris.isNotEmpty()) { "The local channel has no valid videos" }
 
         val preferences = playbackPreferences()
         val playbackPlayer = localPlayer ?: throw IllegalStateException("Local RAMİ player is unavailable")
+        // An explicit local-channel selection means the app is back in the foreground.
+        // Clear any stale background mute so a later scheduled-programme resume
+        // restores audio instead of leaving the channel unexpectedly silent.
+        localAudioMutedForBackground = false
         val activeChannelId = preferences.getInt(KEY_ACTIVE_CHANNEL_ID, -1)
 
         // A scheduled programme belongs to the local timeline. Returning from IPTV restores
@@ -254,6 +270,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         // The silent background-continuation rule applies only to local RAMİ channels.
         // IPTV keeps its existing audio/background policy unchanged.
         if (playbackPreferences().getString(KEY_ACTIVE_TYPE, null) == TYPE_LOCAL) {
+            localAudioMutedForBackground = true
             localPlayer?.volume = 0f
         }
     }
@@ -261,6 +278,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
     private fun restoreForegroundAudio() {
         // Restore only RAMİ audio. Do not alter IPTV volume or playback behaviour.
         if (playbackPreferences().getString(KEY_ACTIVE_TYPE, null) == TYPE_LOCAL) {
+            localAudioMutedForBackground = false
             localPlayer?.volume = 1f
             iptvPlayer?.volume = 0f
         }
@@ -281,18 +299,19 @@ class RamiTvOnePlaybackService : MediaSessionService() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         val activeType = playbackPreferences().getString(KEY_ACTIVE_TYPE, null)
 
-        if (activeType == TYPE_LOCAL) {
-            // Only RAMİ channels get the new always-continue-silently behaviour.
+        // The background-playback setting applies to local RAMİ channels as well:
+        // continue silently only when the user explicitly enabled it.
+        val keepInBackground = getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
+            .getBoolean(KEY_KEEP_BACKGROUND, false)
+        if (activeType == TYPE_LOCAL && keepInBackground) {
             saveCurrentLocalState()
+            localAudioMutedForBackground = true
             localPlayer?.volume = 0f
             super.onTaskRemoved(rootIntent)
             return
         }
-
-        // IPTV keeps its previous behaviour and the user's existing background setting.
-        val keepInBackground = getSharedPreferences(SETTINGS_PREFS, MODE_PRIVATE)
-            .getBoolean(KEY_KEEP_BACKGROUND, false)
-        if (keepInBackground) {
+        if (activeType != TYPE_LOCAL && keepInBackground) {
+            // Preserve the existing IPTV background behaviour.
             super.onTaskRemoved(rootIntent)
             return
         }
@@ -344,7 +363,13 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         val marker = "schedule_started_" + entry.id
         val dateKey = SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(start.time)
         val schedulePrefs = getSharedPreferences(SCHEDULE_STATE_PREFS, MODE_PRIVATE)
+        // Check the per-day marker before touching the document provider. Once a
+        // programme has started, later ticker passes must not reopen its file.
         if (schedulePrefs.getString(marker, null) == dateKey) return
+
+        // Validate only the one programme that is actually due. Avoid scanning the
+        // channel playlist or reopening an already-started scheduled document.
+        if (readableLocalVideoUris(listOf(entry.videoUri)).isEmpty()) return
 
         scheduledResumeIndex = (playbackPlayer.currentMediaItemIndex + 1).coerceAtLeast(0)
         saveCurrentLocalState()
@@ -378,29 +403,38 @@ class RamiTvOnePlaybackService : MediaSessionService() {
     private fun resumeNormalLocalPlaylist() {
         val channelId = scheduledPlaybackChannelId ?: return
         val channel = LocalRamiChannelStore.load(this, channelId)
+        val playableVideoUris = readableLocalVideoUris(channel.videoUris)
         val playbackPlayer = localPlayer ?: return
         val preferences = playbackPreferences()
         scheduledPlaybackChannelId = null
-        if (channel.videoUris.isEmpty()) {
+        if (playableVideoUris.isEmpty()) {
             preferences.edit().putString(KEY_ACTIVE_TYPE, TYPE_STOPPED).apply()
             return
         }
 
-        val nextIndex = if (scheduledResumeIndex >= channel.videoUris.size) 0 else scheduledResumeIndex
+        val nextIndex = if (scheduledResumeIndex >= playableVideoUris.size) 0 else scheduledResumeIndex
         playbackPlayer.repeatMode = Player.REPEAT_MODE_ALL
         playbackPlayer.setMediaItems(
-            channel.videoUris.map { MediaItem.fromUri(Uri.parse(it)) },
+            playableVideoUris.map { MediaItem.fromUri(Uri.parse(it)) },
             nextIndex,
             0L
         )
         // Keep IPTV's selected audio untouched; RAMİ stays muted until selected again.
         playbackPlayer.volume = if (
-            preferences.getString(KEY_ACTIVE_TYPE, null) == TYPE_LOCAL
+            preferences.getString(KEY_ACTIVE_TYPE, null) == TYPE_LOCAL && !localAudioMutedForBackground
         ) 1f else 0f
         preferences.edit().putInt(KEY_ACTIVE_CHANNEL_ID, channelId).apply()
         playbackPlayer.prepare()
         playbackPlayer.play()
     }
+
+    private fun readableLocalVideoUris(uris: List<String>): List<String> =
+        uris.distinct().filter { rawUri ->
+            runCatching {
+                contentResolver.openAssetFileDescriptor(Uri.parse(rawUri), "r")?.use { true }
+                    ?: false
+            }.getOrDefault(false)
+        }
 
     private fun playbackPreferences() = getSharedPreferences(PLAYBACK_PREFS, MODE_PRIVATE)
     private fun channelIndexKey(channelId: Int) = "channel_${channelId}_media_index"
