@@ -232,7 +232,8 @@ internal fun RamiAdSceneAdminPanel(
                 OutlinedTextField(value = duration, onValueChange = { duration = it.filter(Char::isDigit).take(5) }, label = { Text("مدة المشهد بالثواني") }, modifier = Modifier.weight(1f), singleLine = true)
                 OutlinedTextField(value = fontSize, onValueChange = { fontSize = it.filter(Char::isDigit).take(2) }, label = { Text("حجم الخط") }, modifier = Modifier.weight(1f), singleLine = true)
             }
-            Button(enabled = !busy && (duration.toIntOrNull() ?: 0) in 1..86400 && (sceneType !in setOf("image", "gif", "video") || mediaUrl.startsWith("https://")) && (sceneType != "table" || tableText.isNotBlank()) && (sceneType != "text" || sceneText.isNotBlank()), onClick = {
+            if (sceneType == "video") Text("الفيديوهات قصيرة فقط: الحد الأقصى 300 ثانية (5 دقائق).", color = Color(0xFFE3D1A0), fontSize = 10.sp)
+            Button(enabled = !busy && (duration.toIntOrNull() ?: 0) in 1..86400 && (sceneType != "video" || (duration.toIntOrNull() ?: 0) <= 300) && (sceneType !in setOf("image", "gif", "video") || mediaUrl.startsWith("https://")) && (sceneType != "table" || tableText.isNotBlank()) && (sceneType != "text" || sceneText.isNotBlank()), onClick = {
                 val rows = if (sceneType == "table") tableText.lines().filter { it.isNotBlank() }.map { it.split("|").map(String::trim) } else emptyList()
                 val equalRows = rows.isEmpty() || rows.all { it.size == rows.first().size }
                 if (!equalRows) {
