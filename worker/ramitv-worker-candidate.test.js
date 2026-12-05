@@ -924,3 +924,31 @@ test("authenticated admin can save and publish the advertising scene playlist wi
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("authenticated admin can read saved advertising scenes before the channel is published", async () => {
+  const originalFetch = globalThis.fetch;
+  const gist = {
+    "21": [],
+    "_meta": { "21": { name: "RAMI الإعلانية", channelType: "ad_scene", enabled: false, published: false,
+      scenes: [{ id: "draft", type: "text", text: "Draft scene", durationSeconds: 20 }] } }
+  };
+  globalThis.fetch = async input => {
+    assert.ok(String(input).startsWith("https://gist.githubusercontent.com/"));
+    return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const env = testEnv();
+    const token = await login(env);
+    const response = await handleRequest(new Request("https://worker.test/admin/channel/21/scenes", {
+      method: "GET", headers: { authorization: `Bearer ${token}` }
+    }), env);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.scenes[0].text, "Draft scene");
+    const publicResponse = await handleRequest(new Request("https://worker.test/api/channel/21/scenes"), env);
+    assert.equal(publicResponse.status, 404);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
