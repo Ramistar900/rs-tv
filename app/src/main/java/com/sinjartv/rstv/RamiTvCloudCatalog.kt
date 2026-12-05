@@ -185,6 +185,50 @@ internal object RamiTvCloudCatalog {
         }.also { require(it.isNotEmpty()) { "Advertising scene playlist is empty" } }
     }
 
+    fun loadAdminAdScenes(sessionToken: String, channelId: String): List<RamiAdScene> {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
+        val root = requestAdminJson("$WORKER_BASE/admin/channel/$channelId/scenes", sessionToken, "GET")
+        require(root.optBoolean("success")) { root.optString("error", "تعذر تحميل مشاهد القناة") }
+        require(root.optString("channelType") == "ad_scene") { "هذه ليست قناة إعلانية" }
+        val array = root.optJSONArray("scenes") ?: throw IllegalStateException("مشاهد القناة غير موجودة")
+        require(array.length() <= 100) { "عدد المشاهد غير صالح" }
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val type = item.optString("type")
+                require(type in setOf("image", "gif", "video", "text", "table"))
+                val duration = item.optInt("durationSeconds", 0)
+                require(duration in 1..86400)
+                val rowsArray = item.optJSONArray("rows")
+                val rows = if (rowsArray == null) emptyList() else buildList {
+                    for (rowIndex in 0 until rowsArray.length()) {
+                        val row = rowsArray.optJSONArray(rowIndex) ?: continue
+                        add((0 until row.length()).map { row.optString(it) })
+                    }
+                }
+                add(RamiAdScene(
+                    id = item.optString("id", "scene-${index + 1}"),
+                    type = type,
+                    title = item.optString("title"),
+                    durationSeconds = duration,
+                    backgroundColor = item.optString("backgroundColor", "#08090C"),
+                    textColor = item.optString("textColor", "#FFFFFF"),
+                    text = item.optString("text"),
+                    subtitle = item.optString("subtitle"),
+                    fontSize = item.optInt("fontSize", 32).coerceIn(12, 96),
+                    alignment = item.optString("alignment", "center"),
+                    verticalPosition = item.optString("verticalPosition", "center"),
+                    mediaUrl = item.optString("mediaUrl").takeIf { it.startsWith("https://") },
+                    rows = rows,
+                    headerRow = item.optBoolean("headerRow", true),
+                    cellBackground = item.optString("cellBackground", "#202020"),
+                    headerBackground = item.optString("headerBackground", "#B89445")
+                ))
+            }
+        }
+    }
+
     fun saveAdScenes(sessionToken: String, channelId: String, scenes: List<RamiAdScene>): String {
         require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
