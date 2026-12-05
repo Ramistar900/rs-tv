@@ -9,10 +9,11 @@ Configure these in Cloudflare Workers → `ramitv` → Settings → Variables an
 | Name | Type | Purpose |
 |---|---|---|
 | `GITHUB_TOKEN` | Secret | GitHub token with permission to edit the RAMI TV Gist |
-| `ADMIN_TOKEN` | Secret | Private administration bearer token (at least 32 characters) |
+| `ADMIN_PIN` | Secret | A newly chosen six-digit administration PIN |
+| `ADMIN_SESSION_SECRET` | Secret | Random HMAC key of at least 32 characters; alternatively, the existing `ADMIN_TOKEN` secret can be used as the HMAC key |
 | `VCDN_API_KEY` | Secret, optional | Only needed for the diagnostic `/vcdn/video/{id}` endpoint |
 
-The Android administration screen sends `ADMIN_TOKEN` only over HTTPS in an Authorization header. The Worker uses `GITHUB_TOKEN` server-side. Never put either secret in source code, public JSON, APK defaults, logs, or chat messages. If a saved Cloudflare secret is unknown, replace it with a newly generated secret in Cloudflare and update the corresponding private configuration; it cannot be read back from Cloudflare.
+Do not reuse any previously exposed PIN. Never put PINs or secrets in source code, public JSON, APK defaults, logs, or chat messages. Cloudflare does not reveal saved secret values; replace an unknown value with a newly generated one.
 
 ## Public viewer endpoints
 
@@ -24,9 +25,19 @@ The Android administration screen sends `ADMIN_TOKEN` only over HTTPS in an Auth
 
 The Android client refreshes the shared channel list periodically and keeps its last valid snapshot if the network is temporarily unavailable. A new channel appears to viewers only after it contains a valid video and is published.
 
-## Authenticated administration
+## Administration authentication
 
-All administration requests require `Authorization: Bearer ADMIN_TOKEN`.
+The Android administration screen asks for the six-digit PIN and sends it over HTTPS to:
+
+- `POST /admin/session` with `{"pin":"123456"}` — example shape only; never use this example PIN.
+
+On success, the Worker returns a short-lived HMAC-SHA256 signed session token. The app sends that session as `Authorization: Bearer <signed-session>` for protected administration requests. Sessions expire after four hours. The raw PIN and the HMAC secret are never used as API bearer tokens, and the Android app keeps the session in memory only.
+
+Login attempts are rate-limited by the configured `ADMIN_LOGIN_LIMITER` binding (5 attempts per 60 seconds per Cloudflare rate-limit scope).
+
+## Authenticated administration endpoints
+
+All administration requests require a valid signed session:
 
 - `GET /admin/catalog` — list all channels, including unpublished channels
 - `POST /admin/catalog/initialize` — normalize the existing catalog without replacing its channel content
@@ -35,7 +46,7 @@ All administration requests require `Authorization: Bearer ADMIN_TOKEN`.
 - `PATCH /admin/channel/{number}` with any of `name`, `logoUrl`, `logoSizeDp`, `logoPosition`, `enabled` — update metadata without overwriting omitted fields
 - `POST /admin/channel/{number}` with `{"action":"append","video":{"url":"https://archive.org/download/example/video.mp4","duration":21600,"type":"mp4"}}` — append a video without duplicating an existing URL
 - `POST /admin/channel/{number}` with `{"action":"setEnabled","enabled":true}` — publish or unpublish a channel without deleting videos
-- `POST /admin/channel/{number}` with `{"action":"uploadLogo","mime":"image/jpeg","base64":"..."}` — store a shared logo
+- `POST /admin/channel/{number}` with `{"action":"uploadLogo","mime":"image/jpeg","base64":"..." }` — store a shared logo
 - `POST /admin/channel/{number}/videos` — append a video using the alternate route
 - `PATCH /admin/channel/{number}/videos/{index}` — update a video
 - `DELETE /admin/channel/{number}/videos/{index}` — remove a video
@@ -61,4 +72,4 @@ node --test *.test.js
 npx wrangler@4 deploy --dry-run --config wrangler.toml
 ```
 
-The Wrangler configuration points to `ramitv-worker-candidate.js`. Production deployment is manual from `main` only and is guarded by a live-catalog preflight. Do not run a production deployment until the catalog preflight passes and the deployment has been explicitly approved.
+The Wrangler configuration points to `ramitv-worker-candidate.js`. Production deployment is manual from `main` only and is guarded by a live-catalog preflight. Do not run a production deployment until the catalog preflight passes and deployment has been explicitly approved.
