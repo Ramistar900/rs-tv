@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from concurrent.futures import ThreadPoolExecutor
 import re
 import socket
 from datetime import datetime, timezone
@@ -222,8 +223,10 @@ def probe_stream(url: str) -> dict:
 
 
 def run_audit(playlist_fetcher=fetch_playlist, stream_probe=probe_stream) -> dict:
-    """Compatibility source sampler retained alongside the rotating full scan."""
-    source_results = []
+    """Sample sources and probe channel endpoints concurrently with a bounded worker pool."""
+    source_specs = []
+    probe_tasks = []
+
     for source_id, source_url in SOURCES:
         try:
             playlist = playlist_fetcher(source_url)
@@ -248,23 +251,45 @@ def run_audit(playlist_fetcher=fetch_playlist, stream_probe=probe_stream) -> dic
             sample_count = min(MAX_SAMPLES_PER_SOURCE, len(eligible))
             indexes = [round(i * (len(eligible) - 1) / (sample_count - 1))
                        for i in range(sample_count)] if sample_count > 1 else ([0] if sample_count else [])
-            samples = []
+            task_indexes = []
             for index in indexes:
-                name, url = eligible[index]
-                samples.append({"channel": name[:120], **stream_probe(url)})
-            source_results.append({
+                task_indexes.append(len(probe_tasks))
+                probe_tasks.append((eligible[index][0], eligible[index][1]))
+            source_specs.append({
                 "source_id": source_id,
                 "playlist_entries": stats["entries"],
-                "samples_attempted": len(samples),
-                "samples": samples,
+                "task_indexes": task_indexes,
             })
         except Exception as exc:
-            source_results.append({
+            source_specs.append({
                 "source_id": source_id,
                 "source_error": str(exc)[:180],
-                "samples_attempted": 0,
-                "samples": [],
+                "task_indexes": [],
             })
+
+    def run_probe(task):
+        name, url = task
+        return {"channel": name[:120], **stream_probe(url)}
+
+    # Bound concurrent requests to avoid overloading stream hosts while keeping
+    # the complete 735+ sample audit from running serially for many minutes.
+    with ThreadPoolExecutor(max_workers=24) as executor:
+        probe_results = list(executor.map(run_probe, probe_tasks))
+
+    source_results = []
+    for spec in source_specs:
+        samples = [probe_results[index] for index in spec["task_indexes"]]
+        source_result = {
+            "source_id": spec["source_id"],
+            "samples_attempted": len(samples),
+            "samples": samples,
+        }
+        if "source_error" in spec:
+            source_result["source_error"] = spec["source_error"]
+        else:
+            source_result["playlist_entries"] = spec["playlist_entries"]
+        source_results.append(source_result)
+
     totals = {}
     for source in source_results:
         for sample in source["samples"]:
@@ -283,7 +308,6 @@ def run_audit(playlist_fetcher=fetch_playlist, stream_probe=probe_stream) -> dic
         "status_totals": totals,
         "sources": source_results,
     }
-
 
 def main():
     parser = argparse.ArgumentParser(description="Probe a stream URL or write the small source-sampling report.")
