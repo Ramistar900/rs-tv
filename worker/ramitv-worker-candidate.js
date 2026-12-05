@@ -214,7 +214,8 @@ function playback(catalog, id, nowMs = Date.now()) {
     itemIndex = activeSchedule.videoIndex;
     const [hour, minute] = activeSchedule.startTime.split(":").map(Number);
     const [nowHour, nowMinute] = clock.time.split(":").map(Number);
-    remaining = Math.max(0, (nowHour * 60 + nowMinute - hour * 60 - minute) * 60);
+    const elapsedSeconds = Math.max(0, (nowHour * 60 + nowMinute - hour * 60 - minute) * 60);
+    remaining = elapsedSeconds % videos[itemIndex].duration;
     scheduled = true;
   } else {
     while (itemIndex < videos.length - 1 && remaining >= videos[itemIndex].duration) {
