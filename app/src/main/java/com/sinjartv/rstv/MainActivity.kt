@@ -1225,7 +1225,7 @@ private fun RSTVHome() {
                             onPlay = ::playChannel,
                             onToggleFavorite = ::toggleFavourite,
                             isFavorite = { it.streamUrl in favoriteUrls },
-                            player = if (activePlaybackType == "local") localPlaybackController else exoPlayer,
+                            player = exoPlayer,
                             status = status,
                             skippedUnsafeLinks = skippedUnsafeLinks,
                             onNavigate = ::navigateToTab,
@@ -1273,7 +1273,6 @@ private fun RSTVHome() {
                             remotePlaylistStatus = remotePlaylistStatus,
                             sourceLibraryStatus = sourceLibraryStatus,
                             sourceLibraryCount = sourceLibraryCount,
-                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size + visibleLocalRamiChannels.size,
                             onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
@@ -1286,7 +1285,6 @@ private fun RSTVHome() {
                             },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
-                            localRamiChannels = visibleLocalRamiChannels,
                             selectedChannel = selectedChannel,
                             isFullscreenPlayer = isFullscreenPlayer,
                             onExitFullscreen = {
@@ -1479,7 +1477,6 @@ private fun ScreenBody(
             status = status,
             skippedUnsafeLinks = skippedUnsafeLinks,
             activePlaybackType = activePlaybackType,
-            localRamiChannels = localRamiChannels,
             modifier = modifier
         )
         RSTVTab.FAVORITES -> ChannelLibraryContent(
