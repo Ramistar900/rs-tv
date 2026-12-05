@@ -1817,7 +1817,7 @@ private fun LiveContent(
     val context = LocalContext.current
     var logoMotionPhase by remember(selectedChannel?.streamUrl) { mutableStateOf(false) }
     LaunchedEffect(selectedChannel?.streamUrl, selectedChannel?.logoAnimation) {
-        if (selectedChannel?.logoAnimation in setOf("pulse", "float", "slide")) {
+        if (selectedChannel?.logoAnimation?.let { it in setOf("pulse", "float", "slide") } == true) {
             while (true) {
                 logoMotionPhase = !logoMotionPhase
                 delay(1100L)
