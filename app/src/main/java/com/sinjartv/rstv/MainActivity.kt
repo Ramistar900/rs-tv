@@ -2003,6 +2003,29 @@ private fun LiveContent(
                 )
             }
             PlayerWatermark(Modifier.align(Alignment.BottomEnd).padding(18.dp))
+            IconButton(
+                onClick = {
+                    if (showChannelTable) {
+                        RoyalUiSounds.play(context, RoyalUiSound.NAV_BACK)
+                        showChannelTable = false
+                    } else {
+                        RoyalUiSounds.play(context, RoyalUiSound.MEDIA_FULLSCREEN_EXIT)
+                        onExitFullscreen()
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(12.dp)
+                    .background(Color.Black.copy(alpha = 0.48f), CircleShape)
+                    .size(46.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.ChevronRight,
+                    contentDescription = "رجوع خطوة للخلف",
+                    tint = Color.White,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
