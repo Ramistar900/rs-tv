@@ -818,3 +818,70 @@ test("falls back to synchronized playlist when no Damascus schedule applies", ()
   const result = playback(catalog, "1", Date.parse("2026-12-05T15:00:00Z"));
   assert.equal(result.scheduled, false);
 });
+
+
+test("normalizes an independent advertising scene channel without requiring a video playlist", () => {
+  const catalog = normalizeCatalog({
+    "21": [],
+    "_meta": { "21": {
+      name: "RAMI Advertising",
+      channelType: "ad_scene",
+      published: true,
+      scenes: [
+        { id: "welcome", type: "text", text: "Welcome", durationSeconds: 12 },
+        { id: "program-grid", type: "table", durationSeconds: 30,
+          rows: [["الوقت", "البرنامج"], ["18:00", "الأخبار"]], headerRow: true }
+      ]
+    } }
+  });
+  const summary = summarize(catalog);
+  assert.equal(summary.channels.length, 1);
+  assert.equal(summary.channels[0].channel, "21");
+  assert.equal(summary.channels[0].channelType, "ad_scene");
+  assert.equal(summary.channels[0].sceneCount, 2);
+  assert.equal(summary.channels[0].videoCount, 0);
+  assert.equal(catalog._meta["21"].scenes[1].rows[1][1], "الأخبار");
+});
+
+test("rejects invalid advertising scene durations, unsupported types and malformed tables", () => {
+  assert.throws(() => normalizeCatalog({
+    "21": [],
+    "_meta": { "21": { channelType: "ad_scene", scenes: [{ type: "text", durationSeconds: 0 }] } }
+  }));
+  assert.throws(() => normalizeCatalog({
+    "21": [],
+    "_meta": { "21": { channelType: "ad_scene", scenes: [{ type: "unknown", durationSeconds: 10 }] } }
+  }));
+  assert.throws(() => normalizeCatalog({
+    "21": [],
+    "_meta": { "21": { channelType: "ad_scene", scenes: [{
+      type: "table", durationSeconds: 10, rows: [["A", "B"], ["C"]]
+    }] } }
+  }));
+});
+
+test("public advertising scenes endpoint returns scene data only for a published ad-scene channel", async () => {
+  const originalFetch = globalThis.fetch;
+  const catalog = {
+    "21": [],
+    "_meta": { "21": {
+      name: "RAMI Advertising", channelType: "ad_scene", published: true,
+      scenes: [{ id: "grid", type: "table", durationSeconds: 25, rows: [["A", "B"], ["1", "2"]] }]
+    } }
+  };
+  globalThis.fetch = async input => {
+    assert.ok(String(input).startsWith("https://gist.githubusercontent.com/"));
+    return new Response(JSON.stringify(catalog), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/api/channel/21/scenes"), {});
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.channelType, "ad_scene");
+    assert.equal(body.scenes[0].durationSeconds, 25);
+    const videoResponse = await handleRequest(new Request("https://worker.test/api/channel/21"), {});
+    assert.equal(videoResponse.status, 409);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
