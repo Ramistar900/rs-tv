@@ -476,14 +476,15 @@ test("admin catalog initialization creates 20 ready slots and preserves all prio
     let body = await response.json();
     assert.equal(body.channelCount, 1);
     assert.deepEqual(body.channels.map(item => item.channel), ["1"]);
-    assert.ok(body.channels.every(item => item.ready && item.videoCount === 1));
+    assert.ok(body.channels.every(item => item.ready));
+    assert.equal(body.channels.find(item => item.channel === "1").videoCount, 1);
 
     response = await call("/admin/catalog/initialize", "POST");
     assert.equal(response.status, 200);
     body = await response.json();
     assert.equal(body.initialized, true);
     assert.equal(body.preservedExistingContent, true);
-    assert.equal(body.channels.length, 1);
+    assert.equal(body.channels.length, 20);
     assert.equal(gist["1"].length, 1);
     assert.equal(gist["1"][0].url, existingVideo.url);
     assert.equal(gist.legacy_note, "preserve me");
@@ -521,8 +522,9 @@ test("admin catalog initialization accepts a genuinely empty POST body", async (
     }), env);
     assert.equal(response.status, 200);
     const body = await response.json();
-    assert.equal(body.channelCount, 1);
+    assert.equal(body.channelCount, 20);
     assert.equal(body.channels[0].channel, "1");
+    assert.equal(body.channels[19].channel, "20");
     assert.equal(body.preservedExistingContent, true);
     assert.equal(gist["1"][0].url, existingVideo.url);
     assert.equal(writes, 1);
