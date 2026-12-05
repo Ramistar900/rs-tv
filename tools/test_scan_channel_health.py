@@ -158,6 +158,39 @@ https://c.example/new.m3u8
         self.assertEqual(calls, ["https://b.example/missing.m3u8"])
 
 
+
+    def test_marks_three_consecutive_404_checks_as_stale_not_rejected(self):
+        key = stream_fingerprint(canonical_url("https://a.example/dead.m3u8"))
+        state = {
+            "next_cursor": 0,
+            "streams": {
+                key: {
+                    "technical_status": "not_found",
+                    "classification": "candidate",
+                    "last_checked_utc": "2020-01-01T00:00:00Z",
+                    "consecutive_failures": 2,
+                    "check_count": 2,
+                }
+            },
+        }
+        report = run_scan(
+            lambda url: """#EXTM3U
+#EXTINF:-1,Dead channel
+https://a.example/dead.m3u8
+""",
+            lambda url: {"status": "not_found", "http_status": 404},
+            [("one", "one")],
+            limit=1,
+            workers=1,
+            state=state,
+        )
+        updated = report["updated_state"]["streams"][key]
+        self.assertEqual(updated["consecutive_failures"], 3)
+        self.assertEqual(updated["classification"], "stale")
+        self.assertEqual(report["catalogue_status_totals"]["stale"], 1)
+        self.assertEqual(report["catalogue_status_totals"]["rejected"], 0)
+
+
     def test_invalid_batch_size_is_rejected(self):
         with self.assertRaises(ValueError):
             run_scan(sources=[], limit=1201)
