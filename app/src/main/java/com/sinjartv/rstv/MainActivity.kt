@@ -1819,6 +1819,37 @@ private fun LiveContent(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    LaunchedEffect(selectedChannel?.streamUrl, activePlaybackType, player) {
+        val channel = selectedChannel
+        val channelId = channel?.tvgId?.removePrefix("rami-cloud-")?.toIntOrNull()?.toString()
+        if (channel != null && channelId != null &&
+            "rami-cloud-tv" in channel.sourceIds && activePlaybackType == "iptv" && player != null
+        ) {
+            var currentScheduleKey = withContext(Dispatchers.IO) {
+                runCatching { RamiTvCloudCatalog.loadPlayback(channelId) }
+                    .getOrNull()?.let { "${it.scheduled}:${it.itemIndex}" }.orEmpty()
+            }
+            while (true) {
+                delay(30_000L)
+                val playback = withContext(Dispatchers.IO) {
+                    runCatching { RamiTvCloudCatalog.loadPlayback(channelId) }.getOrNull()
+                } ?: continue
+                val scheduleKey = "${playback.scheduled}:${playback.itemIndex}"
+                if (scheduleKey != currentScheduleKey) {
+                    val urls = if (playback.scheduled) {
+                        listOf(playback.videos[playback.itemIndex].url)
+                    } else {
+                        (playback.videos.drop(playback.itemIndex) +
+                            playback.videos.take(playback.itemIndex)).map { it.url }
+                    }
+                    RamiPlaybackCommands.playIptvPlaylist(
+                        player, urls, (playback.offsetSeconds * 1000.0).toLong()
+                    )
+                    currentScheduleKey = scheduleKey
+                }
+            }
+        }
+    }
     var logoMotionPhase by remember(selectedChannel?.streamUrl) { mutableStateOf(false) }
     LaunchedEffect(selectedChannel?.streamUrl, selectedChannel?.logoAnimation) {
         if (selectedChannel?.logoAnimation?.let { it in setOf("pulse", "float", "slide") } == true) {
