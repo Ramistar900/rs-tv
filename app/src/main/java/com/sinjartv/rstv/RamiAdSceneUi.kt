@@ -193,14 +193,6 @@ internal fun RamiAdSceneAdminPanel(
     var mediaUrl by remember { mutableStateOf("") }
     var duration by remember { mutableStateOf("15") }
     var fontSize by remember { mutableStateOf("32") }
-    var tableText by remember { mutableStateOf("الوقت | البرنامج\\n18:00 | الأخبار\\n19:00 | معلومات التطبيق") }
-    var sceneType by remember { mutableStateOf("text") }
-    var sceneTitle by remember { mutableStateOf("") }
-    var sceneText by remember { mutableStateOf("") }
-    var sceneSubtitle by remember { mutableStateOf("") }
-    var mediaUrl by remember { mutableStateOf("") }
-    var duration by remember { mutableStateOf("15") }
-    var fontSize by remember { mutableStateOf("32") }
     var tableText by remember { mutableStateOf("الوقت | البرنامج\n18:00 | الأخبار\n19:00 | معلومات التطبيق") }
     var status by remember { mutableStateOf("أنشئ القناة الإعلانية أو أدخل رقمها، ثم أضف المشاهد وحدد مدة كل مشهد.") }
     var busy by remember { mutableStateOf(false) }
