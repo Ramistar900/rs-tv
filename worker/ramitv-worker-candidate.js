@@ -182,10 +182,15 @@ function normalizeCatalog(input) {
   return out;
 }
 async function fetchCatalog(env) {
-  // Channel administration needs read-after-write consistency. The old implementation
-  // deleted caches.default after a write but still cached the outgoing Gist fetch with
-  // cf.cacheTtl; those are independent cache layers, so the next request could read
-  // the old catalogue and report a false "still hidden" state.
+  // Keep one short-lived Cache API layer for viewers. The underlying Gist subrequest
+  // explicitly bypasses Cloudflare's separate fetch cache, so writeCatalog can
+  // invalidate the only cache layer after every admin mutation.
+  const cacheKey = new Request(GIST_RAW, { method: "GET" });
+  const cache = globalThis.caches?.default;
+  if (cache) {
+    const cached = await cache.match(cacheKey);
+    if (cached) return normalizeCatalog(await cached.json());
+  }
   const response = await fetch(GIST_RAW, {
     headers: {
       "accept": "application/json",
@@ -195,7 +200,16 @@ async function fetchCatalog(env) {
     cf: { cacheTtl: 0 }
   });
   if (!response.ok) throw new Error("تعذر قراءة كتالوج القنوات (" + response.status + ")");
-  return normalizeCatalog(await response.json());
+  const raw = await response.json();
+  if (cache) {
+    await cache.put(cacheKey, new Response(JSON.stringify(raw), {
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "public, max-age=10"
+      }
+    }));
+  }
+  return normalizeCatalog(raw);
 }
 function channelMeta(catalog, id) {
   return catalog._meta?.[id] || { name: "RAMI TV " + id, logoUrl: null, enabled: false, published: false, adminActivated: false };
@@ -343,8 +357,10 @@ async function writeCatalog(env, catalog, extraFiles = {}) {
     body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(catalog, null, 2) }, ...extraFiles } })
   });
   if (!response.ok) throw new Error("تعذر حفظ الكتالوج (" + response.status + ")");
-  // fetchCatalog deliberately bypasses subrequest caching, so there is no second
-  // cache to invalidate here.
+  // Invalidate the single Cache API layer; the outgoing Gist fetch itself is
+  // uncached (cf.cacheTtl=0), so no second cache can serve stale catalogue data.
+  const cache = globalThis.caches?.default;
+  if (cache) await cache.delete(new Request(GIST_RAW, { method: "GET" }));
 }
 async function readBody(request) {
   const bytes = await request.arrayBuffer();
