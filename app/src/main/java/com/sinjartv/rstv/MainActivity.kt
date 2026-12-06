@@ -3236,7 +3236,7 @@ private fun RamiCloudAdminContent(
                                 Button(enabled = !busy, onClick = {
                                     busy = true
                                     scope.launch {
-                                        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, channel.schedule, logoAnimation, tickerBackground, tickerShape, tickerText, tickerEnabled) } }
+                                        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, channel.schedule, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled) } }
                                             .onSuccess { status = "تم حفظ الشريط فقط."; refreshChannels(); onCloudCatalogChanged() }
                                             .onFailure { status = it.message ?: "تعذر حفظ الشريط" }
                                         busy = false
@@ -3466,6 +3466,7 @@ private fun RamiCloudAdminContentLegacy(
             item {
                 RamiAdSceneAdminPanel(
                     sessionToken = adminSessionToken,
+                    channelId = cloudChannelNumber,
                     onSaved = onCloudCatalogChanged
                 )
             }
