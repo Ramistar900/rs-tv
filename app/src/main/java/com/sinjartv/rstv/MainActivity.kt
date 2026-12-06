@@ -4455,7 +4455,6 @@ private fun RamiBroadcastTicker(
             maxLines = 1,
             modifier = Modifier.fillMaxWidth().basicMarquee(
                 iterations = Int.MAX_VALUE,
-                delayMillis = 10_000,
                 initialDelayMillis = 10_000,
                 velocity = 34.dp
             )
