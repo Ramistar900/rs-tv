@@ -1951,7 +1951,7 @@ private fun LiveContent(
                         }
                 )
             }
-            if ("rami-cloud-tv" in selectedChannel.sourceIds) {
+            if ("rami-cloud-tv" in selectedChannel.sourceIds || "rami-ad-scene" in selectedChannel.sourceIds) {
                 RamiCloudBroadcastOverlay(
                     channel = selectedChannel,
                     modifier = Modifier.align(Alignment.BottomCenter)
@@ -2075,7 +2075,7 @@ private fun LiveContent(
                                     }
                                 )
                             }
-                            if ("rami-cloud-tv" in selectedChannel.sourceIds) {
+                            if ("rami-cloud-tv" in selectedChannel.sourceIds || "rami-ad-scene" in selectedChannel.sourceIds) {
                                 RamiCloudBroadcastOverlay(
                                     channel = selectedChannel,
                                     modifier = Modifier.align(Alignment.BottomCenter)
