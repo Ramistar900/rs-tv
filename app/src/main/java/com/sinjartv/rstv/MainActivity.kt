@@ -3328,7 +3328,7 @@ private fun RamiCloudAdminContent(
                                     val videoIndex = scheduleVideo.toIntOrNull() ?: -1
                                     val rawDays = scheduleDays.split(",").map { it.trim() }
                                     val days = rawDays.mapNotNull { it.toIntOrNull() }.distinct()
-                                    val validDays = scheduleDays.isBlank() || (rawDays.isNotEmpty() && rawDays.all { it.toIntOrNull() in 0..6 } && days.isNotEmpty())
+                                    val validDays = scheduleDays.isBlank() || (rawDays.isNotEmpty() && rawDays.all { value -> value.toIntOrNull()?.let { day -> day in 0..6 } == true } && days.isNotEmpty())
                                     if (videoIndex !in videos.indices) {
                                         status = "اختر فيديو موجوداً في هذه القناة أولاً."
                                     } else if (!validDays) {
