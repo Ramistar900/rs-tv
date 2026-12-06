@@ -1085,9 +1085,11 @@ private fun RSTVHome() {
                     onShowSourceLibrary = ::showSourceLibrary,
                     channels = when (selectedTab) {
                         RSTVTab.FAVORITES -> favoriteChannels
+                        RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
+                            .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                         else -> (visibleChannels + visibleSourceLibraryChannels)
                             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                    },
+                        },
                     recentChannels = recentChannels,
                     programmes = programmes.toList(),
                     selectedChannel = selectedChannel,
@@ -1196,9 +1198,11 @@ private fun RSTVHome() {
                             onShowSourceLibrary = ::showSourceLibrary,
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
+                                RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
+                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                            },
+                                },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
                             selectedChannel = selectedChannel,
@@ -1272,9 +1276,11 @@ private fun RSTVHome() {
                             onShowSourceLibrary = ::showSourceLibrary,
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
+                                RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
+                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                            },
+                                },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
                             selectedChannel = selectedChannel,
