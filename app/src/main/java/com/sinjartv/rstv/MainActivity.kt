@@ -2936,6 +2936,8 @@ private fun RamiCloudAdminContent(
     var cloudLogoUrl by remember { mutableStateOf("") }
     var cloudLogoSize by remember { mutableIntStateOf(96) }
     var cloudLogoPosition by remember { mutableStateOf("top_right") }
+    val cloudLogoMinSize = if (cloudLogoPosition == "above_clock") 40 else 48
+    val cloudLogoMaxSize = if (cloudLogoPosition == "above_clock") 72 else 180
     var cloudAdminStatus by remember { mutableStateOf("تم التحقق من جلسة الإدارة؛ يمكنك إدارة القنوات المشتركة.") }
     var cloudAdminBusy by remember { mutableStateOf(false) }
     val cloudAdminChannels = remember { mutableStateListOf<RamiTvAdminChannel>() }
@@ -3131,6 +3133,8 @@ private fun RamiCloudAdminContent(
                                         cloudLogoPosition = "top_right"
                                         cloudMediaUrl = ""
                                         cloudDuration = "21600"
+                                        cloudAdminVideos = emptyList()
+                                        cloudEditingVideoIndex = -1
                                         cloudAdminStatus = "تم إنشاء RAMİ TV $createdId. أضف الفيديو ثم فعّل القناة."
                                         cloudAdminChannels.clear()
                                         cloudAdminChannels.addAll(loadedChannels)
@@ -3277,7 +3281,9 @@ private fun RamiCloudAdminContent(
                                                     if (channelIndex >= 0) {
                                                         cloudAdminChannels[channelIndex] = cloudAdminChannels[channelIndex].copy(videoCount = updated.size)
                                                     }
-                                                    if (cloudEditingVideoIndex == videoIndex) cloudEditingVideoIndex = -1
+                                                    cloudEditingVideoIndex = -1
+                                                    cloudMediaUrl = ""
+                                                    cloudDuration = "21600"
                                                     cloudAdminStatus = "تم حذف الفيديو وتحديث قائمة القناة."
                                                     onCloudCatalogChanged()
                                                 }.onFailure { error ->
@@ -3312,16 +3318,19 @@ private fun RamiCloudAdminContent(
                             Text("اختيار شعار من الجهاز")
                         }
                         Text("حجم الشعار: $cloudLogoSize dp", color = MutedText, fontSize = 11.sp)
+                        if (cloudLogoPosition == "above_clock") {
+                            Text("تم تحديد حد أقصى 72dp عند وضعه فوق الساعة لمنع التداخل.", color = MutedText, fontSize = 9.sp)
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
-                                enabled = cloudLogoSize > 48 && !cloudAdminBusy,
-                                onClick = { cloudLogoSize = (cloudLogoSize - 8).coerceAtLeast(48) },
+                                enabled = cloudLogoSize > cloudLogoMinSize && !cloudAdminBusy,
+                                onClick = { cloudLogoSize = (cloudLogoSize - 8).coerceAtLeast(cloudLogoMinSize) },
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = PanelRaised)
                             ) { Text("تصغير الشعار") }
                             Button(
-                                enabled = cloudLogoSize < 180 && !cloudAdminBusy,
-                                onClick = { cloudLogoSize = (cloudLogoSize + 8).coerceAtMost(180) },
+                                enabled = cloudLogoSize < cloudLogoMaxSize && !cloudAdminBusy,
+                                onClick = { cloudLogoSize = (cloudLogoSize + 8).coerceAtMost(cloudLogoMaxSize) },
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -3331,18 +3340,27 @@ private fun RamiCloudAdminContent(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Button(
-                                onClick = { cloudLogoPosition = "top_right" },
+                                onClick = {
+                                    cloudLogoPosition = "top_right"
+                                    cloudLogoSize = cloudLogoSize.coerceIn(48, 180)
+                                },
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "top_right") AccentRed else PanelRaised)
                             ) { Text("أعلى اليمين") }
                             Button(
-                                onClick = { cloudLogoPosition = "top_left" },
+                                onClick = {
+                                    cloudLogoPosition = "top_left"
+                                    cloudLogoSize = cloudLogoSize.coerceIn(48, 180)
+                                },
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "top_left") AccentRed else PanelRaised)
                             ) { Text("أعلى اليسار") }
                         }
                         Button(
-                            onClick = { cloudLogoPosition = "above_clock" },
+                            onClick = {
+                                cloudLogoPosition = "above_clock"
+                                cloudLogoSize = cloudLogoSize.coerceIn(40, 72)
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "above_clock") AccentRed else PanelRaised)
                         ) { Text("فوق مستطيل الساعة") }
@@ -3410,6 +3428,8 @@ private fun RamiCloudAdminContent(
                                                 cloudLogoUrl = channel.logoUrl.orEmpty()
                                                 cloudLogoSize = channel.logoSizeDp
                                                 cloudLogoPosition = channel.logoPosition
+                                                cloudMediaUrl = ""
+                                                cloudDuration = "21600"
                                                 cloudAdminStatus = "تم تحميل إعدادات القناة ${channel.channel}."
                                                 cloudAdminVideos = emptyList()
                                                 cloudEditingVideoIndex = -1
