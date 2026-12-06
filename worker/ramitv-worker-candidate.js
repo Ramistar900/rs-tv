@@ -599,6 +599,12 @@ async function adminRoute(request, env, url, parts) {
     }
     const reordered = order.map(index => videos[index]);
     catalog[id] = reordered;
+    catalog._meta ||= {};
+    const oldMeta = channelMeta(catalog, id);
+    const remappedSchedule = normalizeProgrammeSchedule(oldMeta.schedule)
+      .map(slot => ({ ...slot, videoIndex: order.indexOf(slot.videoIndex) }))
+      .filter(slot => slot.videoIndex >= 0);
+    catalog._meta[id] = { ...oldMeta, schedule: remappedSchedule };
     await writeCatalog(env, catalog);
     return json({ success: true, channel: id, videoCount: reordered.length });
   }
@@ -642,6 +648,12 @@ async function adminRoute(request, env, url, parts) {
     }
     if (method === "DELETE") {
       videos.splice(videoIndex, 1);
+      catalog._meta ||= {};
+      const oldMeta = channelMeta(catalog, id);
+      const adjustedSchedule = normalizeProgrammeSchedule(oldMeta.schedule)
+        .filter(slot => slot.videoIndex !== videoIndex)
+        .map(slot => ({ ...slot, videoIndex: slot.videoIndex > videoIndex ? slot.videoIndex - 1 : slot.videoIndex }));
+      catalog._meta[id] = { ...oldMeta, schedule: adjustedSchedule };
       await writeCatalog(env, catalog);
       return json({ success: true, channel: id, videoIndex, videoCount: videos.length });
     }
