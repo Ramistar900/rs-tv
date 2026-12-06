@@ -588,6 +588,18 @@ async function adminRoute(request, env, url, parts) {
   if (method === "GET" && parts.length === 3) {
     return json({ success: true, channel: id, metadata: channelMeta(catalog, id), videos, videoCount: videos.length });
   }
+  if (method === "POST" && parts.length === 5 && parts[3] === "videos" && parts[4] === "reorder") {
+    const order = body.order;
+    if (!Array.isArray(order) || order.length !== videos.length ||
+        order.some(index => !Number.isInteger(index) || index < 0 || index >= videos.length) ||
+        new Set(order).size !== videos.length) {
+      return json({ success: false, error: "ترتيب الفيديوهات غير صالح" }, 400);
+    }
+    const reordered = order.map(index => videos[index]);
+    catalog[id] = reordered;
+    await writeCatalog(env, catalog);
+    return json({ success: true, channel: id, videoCount: reordered.length });
+  }
   const videoIndex = parts.length >= 5 && parts[3] === "videos" ? Number(parts[4]) : null;
   if (method === "POST" && parts.length === 3) {
     if (body.action === "setEnabled" && typeof body.enabled === "boolean") {
