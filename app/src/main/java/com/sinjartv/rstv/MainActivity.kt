@@ -774,6 +774,8 @@ private fun RSTVHome() {
             selectedChannel = channel
             selectedTab = RSTVTab.LIVE
             activePlaybackType = "ad-scene"
+            exoPlayer?.stop()
+            exoPlayer?.clearMediaItems()
             status = "جارٍ تحميل مشاهد ${channel.name}..."
             return
         }
@@ -1749,14 +1751,18 @@ private fun LiveContent(
         ) {
             var currentScheduleKey = withContext(Dispatchers.IO) {
                 runCatching { RamiTvCloudCatalog.loadPlayback(channelId) }
-                    .getOrNull()?.let { "${it.scheduled}:${it.itemIndex}" }.orEmpty()
+                    .getOrNull()?.let {
+                        it.scheduleKey.ifBlank { "${it.scheduled}:${it.itemIndex}" }
+                    }.orEmpty()
             }
             while (true) {
                 delay(30_000L)
                 val playback = withContext(Dispatchers.IO) {
                     runCatching { RamiTvCloudCatalog.loadPlayback(channelId) }.getOrNull()
                 } ?: continue
-                val scheduleKey = "${playback.scheduled}:${playback.itemIndex}"
+                val scheduleKey = playback.scheduleKey.ifBlank {
+                    "${playback.scheduled}:${playback.itemIndex}"
+                }
                 if (scheduleKey != currentScheduleKey) {
                     val urls = if (playback.scheduled) {
                         listOf(playback.videos[playback.itemIndex].url)
