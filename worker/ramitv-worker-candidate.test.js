@@ -337,7 +337,14 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
   const originalFetch = globalThis.fetch;
   const writes = [];
   let gist = { "1": sample["1"], "_meta": { ...sample._meta } };
-  gist._meta["1"] = { ...(gist._meta["1"] || {}), logoUrl: "https://ramitv.taimd359.workers.dev/logo/1" };
+  gist._meta["1"] = {
+    ...(gist._meta["1"] || {}),
+    logoUrl: "https://ramitv.taimd359.workers.dev/logo/1",
+    schedule: [
+      { videoIndex: 1, startTime: "10:00", weekdays: [0, 1] },
+      { videoIndex: 2, startTime: "12:00", weekdays: [2, 3] }
+    ]
+  };
   globalThis.fetch = async (input, init = {}) => {
     const address = String(input);
     if (address.startsWith("https://gist.githubusercontent.com/")) {
@@ -396,12 +403,15 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     response = await call("/admin/channel/1/videos/reorder", "POST", { order: [2, 0, 1] });
     assert.equal(response.status, 200);
     assert.equal(gist["1"][0].url, "https://archive.org/download/demo/third.mp4");
+    assert.deepEqual(gist._meta["1"].schedule.map(slot => slot.videoIndex), [2, 0]);
     response = await call("/admin/channel/1/videos/reorder", "POST", { order: [0, 0, 1] });
     assert.equal(response.status, 400);
 
     response = await call("/admin/channel/1/videos/2", "DELETE");
     assert.equal(response.status, 200);
     assert.equal(gist["1"].length, 2);
+    assert.deepEqual(gist._meta["1"].schedule.map(slot => slot.videoIndex), [0],
+      "deleting a scheduled video removes its slot and preserves later video references");
 
     response = await call("/admin/channels", "POST", { channel: 2, name: "New channel" });
     assert.equal(response.status, 200);
