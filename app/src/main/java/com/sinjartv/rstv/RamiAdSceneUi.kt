@@ -197,6 +197,14 @@ internal fun RamiAdSceneAdminPanel(
     var status by remember { mutableStateOf("أنشئ القناة الإعلانية أو أدخل رقمها، ثم أضف المشاهد وحدد مدة كل مشهد.") }
     var busy by remember { mutableStateOf(false) }
 
+    LaunchedEffect(sessionToken, channelId) {
+        busy = true
+        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminAdScenes(sessionToken, channelId) } }
+            .onSuccess { scenes.clear(); scenes.addAll(it); status = "تم تحميل ${it.size} مشهد للقناة $channelId." }
+            .onFailure { status = it.message ?: "لا توجد مشاهد محفوظة لهذه القناة بعد." }
+        busy = false
+    }
+
     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF211D12)), shape = RoundedCornerShape(14.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("إدارة قناة RAMI الإعلانية", color = Color(0xFFE3D1A0), fontWeight = FontWeight.Bold, fontSize = 17.sp)
