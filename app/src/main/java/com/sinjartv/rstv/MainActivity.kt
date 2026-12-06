@@ -2935,6 +2935,7 @@ private fun RamiCloudAdminContent(
     onClose: () -> Unit,
     onCloudCatalogChanged: () -> Unit,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val channels = remember { mutableStateListOf<RamiTvAdminChannel>() }
     var selected by remember { mutableStateOf<RamiTvAdminChannel?>(null) }
