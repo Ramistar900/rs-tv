@@ -387,6 +387,12 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     assert.equal(response.status, 200);
     assert.equal(gist["1"][0].title, "edited title");
 
+    response = await call("/admin/channel/1/videos/reorder", "POST", { order: [2, 0, 1] });
+    assert.equal(response.status, 200);
+    assert.equal(gist["1"][0].url, "https://archive.org/download/demo/third.mp4");
+    response = await call("/admin/channel/1/videos/reorder", "POST", { order: [0, 0, 1] });
+    assert.equal(response.status, 400);
+
     response = await call("/admin/channel/1/videos/2", "DELETE");
     assert.equal(response.status, 200);
     assert.equal(gist["1"].length, 2);
@@ -417,7 +423,7 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     response = await call("/admin/channel/2", "DELETE");
     assert.equal(response.status, 405);
     assert.equal(gist["2"].length, 1, "closing a channel slot must not erase its playlist");
-    assert.equal(writes.length, 7);
+    assert.equal(writes.length, 8);
     assert.ok(writes.every(write => write.authorization === "Bearer unit-test-github-token"));
   } finally {
     globalThis.fetch = originalFetch;
