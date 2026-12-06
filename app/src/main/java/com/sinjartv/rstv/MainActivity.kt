@@ -192,7 +192,13 @@ private enum class RSTVTab(
 }
 
 private val primaryNavigationTabs = listOf(
-    RSTVTab.HOME, RSTVTab.LIVE, RSTVTab.FAVORITES, RSTVTab.SOURCES
+    RSTVTab.HOME,
+    RSTVTab.LIVE,
+    RSTVTab.SOURCES,
+    RSTVTab.MOVIES,
+    RSTVTab.FAVORITES,
+    RSTVTab.GUIDE,
+    RSTVTab.SETTINGS
 )
 
 private enum class ClearAction(val title: String, val message: String) {
@@ -1331,7 +1337,9 @@ private fun RSTVHome() {
                                 onClick = { navigateToTab(tab) },
                                 icon = { Icon(tab.icon, contentDescription = tab.title) },
                                 label = { Text(tab.title, fontSize = 9.sp) },
-                                alwaysShowLabel = true
+                                // Seven destinations remain reachable on phones; show only the
+                                // selected label so the bottom bar does not crowd narrow screens.
+                                alwaysShowLabel = false
                             )
                         }
                     }
