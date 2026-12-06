@@ -48,6 +48,62 @@ test("catalog reads bypass Cloudflare fetch caching to guarantee read-after-writ
   }
 });
 
+test("keeps one short-lived catalogue cache and invalidates it after an admin write", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalCaches = globalThis.caches;
+  let cachedResponse = null;
+  let gist = JSON.parse(JSON.stringify(sample));
+  let gistReads = 0;
+  globalThis.caches = {
+    default: {
+      match: async () => cachedResponse?.clone() ?? undefined,
+      put: async (_key, response) => { cachedResponse = response.clone(); },
+      delete: async () => { cachedResponse = null; return true; }
+    }
+  };
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      gistReads++;
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      const payload = JSON.parse(init.body);
+      gist = JSON.parse(payload.files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected test fetch: " + address);
+  };
+  try {
+    const publicList = () => handleRequest(new Request("https://worker.test/api/channels"), {});
+    let response = await publicList();
+    assert.equal(response.status, 200);
+    response = await publicList();
+    assert.equal(response.status, 200);
+    assert.equal(gistReads, 1, "the second viewer read should use the single Cache API entry");
+
+    const env = testEnv();
+    const token = await login(env);
+    response = await handleRequest(new Request("https://worker.test/admin/channel/1", {
+      method: "PATCH",
+      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+      body: JSON.stringify({ name: "Updated after cache" })
+    }), env);
+    assert.equal(response.status, 200);
+    assert.equal(cachedResponse, null, "an admin write must invalidate the only catalogue cache");
+
+    response = await handleRequest(new Request("https://worker.test/api/channels"), {});
+    assert.equal(response.status, 200);
+    assert.equal(gistReads, 2, "the next viewer read must refetch the updated persisted catalogue");
+    const body = await response.json();
+    assert.equal(body.channels[0].name, "Updated after cache");
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalCaches === undefined) delete globalThis.caches;
+    else globalThis.caches = originalCaches;
+  }
+});
+
 test("normalizes the existing numeric-key Gist format and keeps metadata", () => {
   const catalog = normalizeCatalog(sample);
   assert.equal(catalog["1"].length, 2);
