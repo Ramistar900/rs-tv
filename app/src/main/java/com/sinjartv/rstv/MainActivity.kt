@@ -2959,6 +2959,9 @@ private fun RamiCloudAdminContent(
     var scheduleDays by remember { mutableStateOf("0,1,2,3,4,5,6") }
     var scheduleMenuExpanded by remember { mutableStateOf(false) }
     var videos by remember { mutableStateOf<List<RamiTvCloudVideo>>(emptyList()) }
+    var editingVideoIndex by remember { mutableIntStateOf(-1) }
+    var editingVideoUrl by remember { mutableStateOf("") }
+    var editingVideoDuration by remember { mutableStateOf("") }
 
     fun refreshChannels() {
         busy = true
@@ -3152,6 +3155,29 @@ private fun RamiCloudAdminContent(
                                         busy = false
                                     }
                                 }) { Icon(Icons.Outlined.Add, null); Text("إضافة الفيديو") }
+                                if (editingVideoIndex >= 0) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text("تعديل الفيديو ${editingVideoIndex + 1}", color = Silver, fontWeight = FontWeight.Bold)
+                                        OutlinedTextField(editingVideoUrl, { editingVideoUrl = it.take(2048) }, label = { Text("رابط الفيديو HTTPS") }, modifier = Modifier.fillMaxWidth())
+                                        OutlinedTextField(editingVideoDuration, { editingVideoDuration = it.filter { c -> c.isDigit() || c == '.' }.take(10) }, label = { Text("المدة بالثواني") }, modifier = Modifier.fillMaxWidth())
+                                        Row {
+                                            Button(enabled = !busy && editingVideoIndex in videos.indices && editingVideoUrl.startsWith("https://") && (editingVideoDuration.toDoubleOrNull() ?: 0.0) > 0, onClick = {
+                                                busy = true
+                                                scope.launch {
+                                                    runCatching { withContext(Dispatchers.IO) {
+                                                        RamiTvCloudCatalog.updateAdminVideo(adminSessionToken, channel.channel, editingVideoIndex, editingVideoUrl.trim(), editingVideoDuration.toDouble())
+                                                    } }.onSuccess {
+                                                        videos = withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminVideos(adminSessionToken, channel.channel) }
+                                                        status = it
+                                                        editingVideoIndex = -1
+                                                    }.onFailure { status = it.message ?: "تعذر تعديل الفيديو" }
+                                                    busy = false
+                                                }
+                                            }) { Icon(Icons.Outlined.Save, null); Text("حفظ التعديل") }
+                                            TextButton(onClick = { editingVideoIndex = -1 }) { Text("إلغاء") }
+                                        }
+                                    }
+                                }
                                 videos.forEachIndexed { index, video ->
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(Icons.Outlined.PlayCircle, null, tint = AccentRed)
@@ -3159,6 +3185,37 @@ private fun RamiCloudAdminContent(
                                             Text(video.title.ifBlank { "فيديو ${index + 1}" }, color = SoftWhite, fontSize = 11.sp)
                                             Text("${video.durationSeconds.toLong()} ثانية • ${video.type}", color = MutedText, fontSize = 10.sp)
                                         }
+                                        TextButton(enabled = !busy && index > 0, onClick = {
+                                            busy = true
+                                            scope.launch {
+                                                runCatching { withContext(Dispatchers.IO) {
+                                                    val order = videos.indices.toMutableList().apply { add(index - 1, removeAt(index)) }
+                                                    RamiTvCloudCatalog.reorderAdminVideos(adminSessionToken, channel.channel, order)
+                                                } }.onSuccess {
+                                                    videos = withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminVideos(adminSessionToken, channel.channel) }
+                                                    status = "تم تقديم الفيديو في ترتيب القناة."
+                                                }.onFailure { status = it.message ?: "تعذر تغيير الترتيب" }
+                                                busy = false
+                                            }
+                                        }) { Text("↑") }
+                                        TextButton(enabled = !busy && index < videos.lastIndex, onClick = {
+                                            busy = true
+                                            scope.launch {
+                                                runCatching { withContext(Dispatchers.IO) {
+                                                    val order = videos.indices.toMutableList().apply { add(index + 1, removeAt(index)) }
+                                                    RamiTvCloudCatalog.reorderAdminVideos(adminSessionToken, channel.channel, order)
+                                                } }.onSuccess {
+                                                    videos = withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminVideos(adminSessionToken, channel.channel) }
+                                                    status = "تم تأخير الفيديو في ترتيب القناة."
+                                                }.onFailure { status = it.message ?: "تعذر تغيير الترتيب" }
+                                                busy = false
+                                            }
+                                        }) { Text("↓") }
+                                        IconButton(enabled = !busy, onClick = {
+                                            editingVideoIndex = index
+                                            editingVideoUrl = video.url
+                                            editingVideoDuration = video.durationSeconds.toString()
+                                        }) { Icon(Icons.Outlined.Edit, "تعديل الفيديو", tint = Silver) }
                                         IconButton(enabled = !busy, onClick = {
                                             busy = true
                                             scope.launch {
