@@ -2990,6 +2990,7 @@ private fun RamiCloudAdminContent(
         scheduleVideo = (channel.schedule.firstOrNull()?.videoIndex ?: 0).toString()
         scheduleDays = channel.schedule.firstOrNull()?.weekdays?.joinToString(",") ?: "0,1,2,3,4,5,6"
         videos = emptyList()
+        editingVideoIndex = -1
         if (channel.channelType == "video") {
             busy = true
             scope.launch {
@@ -3197,6 +3198,7 @@ private fun RamiCloudAdminContent(
                                                 } }.onSuccess {
                                                     videos = withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminVideos(adminSessionToken, channel.channel) }
                                                     status = "تم تقديم الفيديو في ترتيب القناة."
+                                                    refreshChannels()
                                                 }.onFailure { status = it.message ?: "تعذر تغيير الترتيب" }
                                                 busy = false
                                             }
@@ -3210,6 +3212,7 @@ private fun RamiCloudAdminContent(
                                                 } }.onSuccess {
                                                     videos = withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminVideos(adminSessionToken, channel.channel) }
                                                     status = "تم تأخير الفيديو في ترتيب القناة."
+                                                    refreshChannels()
                                                 }.onFailure { status = it.message ?: "تعذر تغيير الترتيب" }
                                                 busy = false
                                             }
@@ -3323,9 +3326,13 @@ private fun RamiCloudAdminContent(
                                 OutlinedTextField(scheduleDays, { scheduleDays = it.filter { c -> c.isDigit() || c == ',' }.take(20) }, label = { Text("الأيام 0-6 مفصولة بفاصلة") }, modifier = Modifier.fillMaxWidth())
                                 Button(enabled = !busy && videos.isNotEmpty() && scheduleTime.matches(Regex("(?:[01]\\d|2[0-3]):[0-5]\\d")) && (scheduleVideo.toIntOrNull() ?: -1) in videos.indices, onClick = {
                                     val videoIndex = scheduleVideo.toIntOrNull() ?: -1
-                                    val days = scheduleDays.split(",").mapNotNull { it.toIntOrNull() }.filter { it in 0..6 }.distinct()
+                                    val rawDays = scheduleDays.split(",").map { it.trim() }
+                                    val days = rawDays.mapNotNull { it.toIntOrNull() }.distinct()
+                                    val validDays = scheduleDays.isBlank() || (rawDays.isNotEmpty() && rawDays.all { it.toIntOrNull() in 0..6 } && days.isNotEmpty())
                                     if (videoIndex !in videos.indices) {
                                         status = "اختر فيديو موجوداً في هذه القناة أولاً."
+                                    } else if (!validDays) {
+                                        status = "أدخل أياماً صحيحة من 0 إلى 6، أو اترك الحقل فارغاً لكل الأيام."
                                     } else {
                                         busy = true
                                         scope.launch {
