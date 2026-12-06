@@ -104,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --silent --show-error 'https://ramitv.taimd359.workers.dev/health'
-          curl --fail --silent --show-error 'https://ramitv.taimd359.workers.dev/api/channels' --output /tmp/rami-channels.json
+          curl --fail --silent --show-error --header 'Cache-Control: no-cache' "https://ramitv.taimd359.workers.dev/api/channels?deployment_check=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" --output /tmp/rami-channels.json
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import { normalizeCatalog } from './worker/ramitv-worker-candidate.js';
@@ -115,6 +115,7 @@ jobs:
           const response = JSON.parse(fs.readFileSync('/tmp/rami-channels.json', 'utf8'));
           if (!response.success) throw new Error('Public channel catalogue is unavailable after deployment.');
           const channel = (response.channels || []).find(item => String(item.channel) === '1');
+          console.log('Deployment visibility check:', JSON.stringify({ shouldPublish, publicChannel1: channel || null, publicChannelIds: (response.channels || []).map(item => String(item.channel)) }));
           if (shouldPublish) {
             if (!channel || Number(channel.videoCount) < 1) {
               throw new Error('RAMI TV 1 was explicitly activated but is missing from the public catalogue.');
