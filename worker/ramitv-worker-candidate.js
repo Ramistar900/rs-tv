@@ -559,7 +559,9 @@ async function adminRoute(request, env, url, parts) {
       published: body.enabled === undefined ? old.published === true : Boolean(body.enabled),
       enabled: body.enabled === undefined ? old.published === true : Boolean(body.enabled)
     };
-    await writeCatalog(env, catalog);
+    const removeUploadedLogo = body.logoUrl === null &&
+      old.logoUrl === WORKER_BASE + "/logo/" + id;
+    await writeCatalog(env, catalog, removeUploadedLogo ? { ["logo-" + id + ".json"]: null } : {});
     return json({ success: true, channel: id, metadata: catalog._meta[id] });
   }
   if (!catalog[id]) return json({ success: false, error: "القناة غير موجودة" }, 404);
@@ -587,6 +589,24 @@ async function adminRoute(request, env, url, parts) {
   }
   if (method === "GET" && parts.length === 3) {
     return json({ success: true, channel: id, metadata: channelMeta(catalog, id), videos, videoCount: videos.length });
+  }
+  if (method === "POST" && parts.length === 5 && parts[3] === "videos" && parts[4] === "reorder") {
+    const order = body.order;
+    if (!Array.isArray(order) || order.length !== videos.length ||
+        order.some(index => !Number.isInteger(index) || index < 0 || index >= videos.length) ||
+        new Set(order).size !== videos.length) {
+      return json({ success: false, error: "ترتيب الفيديوهات غير صالح" }, 400);
+    }
+    const reordered = order.map(index => videos[index]);
+    catalog[id] = reordered;
+    catalog._meta ||= {};
+    const oldMeta = channelMeta(catalog, id);
+    const remappedSchedule = normalizeProgrammeSchedule(oldMeta.schedule)
+      .map(slot => ({ ...slot, videoIndex: order.indexOf(slot.videoIndex) }))
+      .filter(slot => slot.videoIndex >= 0);
+    catalog._meta[id] = { ...oldMeta, schedule: remappedSchedule };
+    await writeCatalog(env, catalog);
+    return json({ success: true, channel: id, videoCount: reordered.length });
   }
   const videoIndex = parts.length >= 5 && parts[3] === "videos" ? Number(parts[4]) : null;
   if (method === "POST" && parts.length === 3) {
@@ -628,6 +648,12 @@ async function adminRoute(request, env, url, parts) {
     }
     if (method === "DELETE") {
       videos.splice(videoIndex, 1);
+      catalog._meta ||= {};
+      const oldMeta = channelMeta(catalog, id);
+      const adjustedSchedule = normalizeProgrammeSchedule(oldMeta.schedule)
+        .filter(slot => slot.videoIndex !== videoIndex)
+        .map(slot => ({ ...slot, videoIndex: slot.videoIndex > videoIndex ? slot.videoIndex - 1 : slot.videoIndex }));
+      catalog._meta[id] = { ...oldMeta, schedule: adjustedSchedule };
       await writeCatalog(env, catalog);
       return json({ success: true, channel: id, videoIndex, videoCount: videos.length });
     }

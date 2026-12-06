@@ -181,12 +181,11 @@ internal fun RamiAdSceneRenderer(
 @Composable
 internal fun RamiAdSceneAdminPanel(
     sessionToken: String,
+    channelId: String = "21",
     onSaved: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    val scenes = remember { mutableStateListOf<RamiAdScene>() }
-    var channelId by remember { mutableStateOf("21") }
-    var channelName by remember { mutableStateOf("RAMI الإعلانية") }
+    val scenes = remember(channelId) { mutableStateListOf<RamiAdScene>() }
     var sceneType by remember { mutableStateOf("text") }
     var sceneTitle by remember { mutableStateOf("") }
     var sceneText by remember { mutableStateOf("") }
@@ -198,22 +197,20 @@ internal fun RamiAdSceneAdminPanel(
     var status by remember { mutableStateOf("أنشئ القناة الإعلانية أو أدخل رقمها، ثم أضف المشاهد وحدد مدة كل مشهد.") }
     var busy by remember { mutableStateOf(false) }
 
+    LaunchedEffect(sessionToken, channelId) {
+        busy = true
+        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminAdScenes(sessionToken, channelId) } }
+            .onSuccess { scenes.clear(); scenes.addAll(it); status = "تم تحميل ${it.size} مشهد للقناة $channelId." }
+            .onFailure { status = it.message ?: "لا توجد مشاهد محفوظة لهذه القناة بعد." }
+        busy = false
+    }
+
     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF211D12)), shape = RoundedCornerShape(14.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("إدارة قناة RAMI الإعلانية", color = Color(0xFFE3D1A0), fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text("قناة مشاهد مستقلة • مدة كل مشهد حسب اختيارك", color = Color.LightGray, fontSize = 11.sp)
-            OutlinedTextField(value = channelId, onValueChange = { channelId = it.filter(Char::isDigit).take(6) }, label = { Text("رقم القناة") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = channelName, onValueChange = { channelName = it.take(80) }, label = { Text("اسم القناة") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Text("إعدادات هذه الصفحة تخص القناة $channelId فقط", color = Color.LightGray, fontSize = 11.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(enabled = !busy && sessionToken.length >= 32, onClick = {
-                    busy = true
-                    scope.launch {
-                        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.createChannel(sessionToken, channelName, "ad_scene") } }
-                            .onSuccess { channelId = it; status = "تم إنشاء قناة المشاهد الإعلانية رقم $it." }
-                            .onFailure { status = it.message ?: "تعذر إنشاء القناة" }
-                        busy = false
-                    }
-                }, modifier = Modifier.weight(1f)) { Text("إنشاء قناة إعلانية") }
                 Button(enabled = !busy && sessionToken.length >= 32 && channelId.isNotBlank(), onClick = {
                     busy = true
                     scope.launch {
@@ -222,7 +219,7 @@ internal fun RamiAdSceneAdminPanel(
                             .onFailure { status = it.message ?: "تعذر تحميل المشاهد" }
                         busy = false
                     }
-                }, modifier = Modifier.weight(1f)) { Text("تحميل المشاهد") }
+                }, modifier = Modifier.weight(1f)) { Text("تحميل مشاهد هذه القناة") }
             }
             Text("نوع المشهد", color = Color.White, fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
