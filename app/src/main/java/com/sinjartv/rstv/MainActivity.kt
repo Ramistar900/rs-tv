@@ -2927,8 +2927,291 @@ private fun readBoundedDocument(context: Context, uri: Uri): String {
     return output.toByteArray().toString(Charsets.UTF_8)
 }
 
+
 @Composable
 private fun RamiCloudAdminContent(
+    adminSessionToken: String,
+    onClose: () -> Unit,
+    onCloudCatalogChanged: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val channels = remember { mutableStateListOf<RamiTvAdminChannel>() }
+    var selected by remember { mutableStateOf<RamiTvAdminChannel?>(null) }
+    var section by remember { mutableStateOf("overview") }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf("جارٍ تحميل القنوات…") }
+    var newName by remember { mutableStateOf("") }
+    var channelName by remember { mutableStateOf("") }
+    var logoUrl by remember { mutableStateOf("") }
+    var logoSize by remember { mutableIntStateOf(96) }
+    var logoPosition by remember { mutableStateOf("top_right") }
+    var tickerText by remember { mutableStateOf("") }
+    var tickerSize by remember { mutableIntStateOf(14) }
+    var tickerEnabled by remember { mutableStateOf(true) }
+    var mediaUrl by remember { mutableStateOf("") }
+    var mediaDuration by remember { mutableStateOf("21600") }
+    var scheduleTime by remember { mutableStateOf("10:00") }
+    var scheduleVideo by remember { mutableStateOf("0") }
+    var scheduleDays by remember { mutableStateOf("0,1,2,3,4,5,6") }
+    var videos by remember { mutableStateOf<List<RamiTvCloudVideo>>(emptyList()) }
+
+    fun refreshChannels() {
+        busy = true
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminChannels(adminSessionToken) } }
+                .onSuccess { loaded ->
+                    channels.clear()
+                    channels.addAll(loaded)
+                    selected = selected?.let { old -> loaded.firstOrNull { it.channel == old.channel } }
+                    status = "تم تحميل ${loaded.size} قناة من الخادم."
+                }.onFailure { status = it.message ?: "تعذر تحميل القنوات" }
+            busy = false
+        }
+    }
+
+    fun openChannel(channel: RamiTvAdminChannel) {
+        selected = channel
+        section = "overview"
+        channelName = channel.name
+        logoUrl = channel.logoUrl.orEmpty()
+        logoSize = channel.logoSizeDp
+        logoPosition = channel.logoPosition
+        tickerText = channel.tickerText
+        tickerSize = channel.tickerTextSizeSp
+        tickerEnabled = channel.tickerEnabled
+        scheduleTime = channel.schedule.firstOrNull()?.startTime ?: "10:00"
+        scheduleVideo = (channel.schedule.firstOrNull()?.videoIndex ?: 0).toString()
+        scheduleDays = channel.schedule.firstOrNull()?.weekdays?.joinToString(",") ?: "0,1,2,3,4,5,6"
+        videos = emptyList()
+        if (channel.channelType == "video") {
+            busy = true
+            scope.launch {
+                runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminVideos(adminSessionToken, channel.channel) } }
+                    .onSuccess { videos = it }
+                    .onFailure { status = it.message ?: "تعذر تحميل فيديوهات القناة" }
+                busy = false
+            }
+        }
+    }
+
+    LaunchedEffect(adminSessionToken) { refreshChannels() }
+
+    Column(Modifier.fillMaxSize().background(ScreenBlack).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Card(Modifier.fillMaxWidth().border(1.dp, AccentRed.copy(alpha = .4f), RoundedCornerShape(18.dp)),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Tv, null, tint = AccentRed, modifier = Modifier.size(30.dp))
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("مركز إدارة RAMI TV", color = SoftWhite, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                    Text("كل قناة في صفحة مستقلة وإعداداتها محفوظة منفردة", color = MutedText, fontSize = 10.sp)
+                }
+                IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, "إغلاق", tint = AccentRed) }
+            }
+        }
+        if (selected == null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(newName, { newName = it.take(80) }, label = { Text("اسم القناة") }, modifier = Modifier.weight(1f), singleLine = true)
+                Button(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.createChannel(adminSessionToken, newName.ifBlank { null }, "video") } }
+                            .onSuccess { id -> status = "تم إنشاء القناة $id وهي مخفية حتى النشر."; newName = ""; refreshChannels() }
+                            .onFailure { status = it.message ?: "تعذر إنشاء القناة" }
+                        busy = false
+                    }
+                }) { Icon(Icons.Outlined.Add, null); Text("إنشاء") }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.createChannel(adminSessionToken, "قناة المشاهد الإعلانية", "ad_scene") } }
+                            .onSuccess { status = "تم إنشاء قناة المشاهد الإعلانية $it."; refreshChannels() }
+                            .onFailure { status = it.message ?: "تعذر إنشاء قناة الإعلانات" }
+                        busy = false
+                    }
+                }, colors = ButtonDefaults.buttonColors(containerColor = PanelRaised)) {
+                    Icon(Icons.Outlined.Image, null); Text("إنشاء قناة إعلانية")
+                }
+                TextButton(enabled = !busy, onClick = { refreshChannels() }) { Icon(Icons.Outlined.CloudDownload, null); Text("تحديث") }
+            }
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(channels, key = { it.channel }) { item ->
+                    Card(Modifier.fillMaxWidth().clickable { openChannel(item) }, colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                        Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(if (item.channelType == "ad_scene") Icons.Outlined.Image else Icons.Outlined.Tv, null, tint = AccentRed, modifier = Modifier.size(28.dp))
+                            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
+                                Text(item.name.ifBlank { "RAMI TV ${item.channel}" }, color = SoftWhite, fontWeight = FontWeight.Bold)
+                                Text("قناة ${item.channel} • ${if (item.channelType == "ad_scene") "${item.sceneCount} مشهد" else "${item.videoCount} فيديو"}", color = MutedText, fontSize = 10.sp)
+                            }
+                            Text(if (item.enabled) "منشورة" else "مخفية", color = if (item.enabled) Color(0xFF80CFA0) else MutedText, fontSize = 10.sp)
+                            Icon(Icons.Outlined.ChevronRight, null, tint = AccentRed)
+                        }
+                    }
+                }
+            }
+        } else {
+            val channel = selected!!
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { selected = null; refreshChannels() }) { Icon(Icons.Outlined.ChevronRight, null); Text("القنوات") }
+                Column(Modifier.weight(1f)) {
+                    Text(channel.name, color = SoftWhite, fontWeight = FontWeight.Bold)
+                    Text("القناة ${channel.channel}", color = MutedText, fontSize = 10.sp)
+                }
+                Text(if (channel.enabled) "منشورة" else "مخفية", color = if (channel.enabled) Color(0xFF80CFA0) else MutedText, fontSize = 10.sp)
+            }
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        listOf("overview" to "ملخص", "videos" to "الفيديو", "identity" to "الهوية", "ticker" to "الشريط", "schedule" to "الجدولة", "scenes" to "المشاهد", "publish" to "النشر").forEach { (key, title) ->
+                            TextButton(onClick = { section = key }) { Text(if (section == key) "● $title" else title, color = if (section == key) AccentRed else MutedText, fontSize = 9.sp) }
+                        }
+                    }
+                }
+                item {
+                    when (section) {
+                        "overview" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                Text("ملخص القناة", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                Text("عدد الفيديوهات: ${channel.videoCount} • عدد المشاهد: ${channel.sceneCount}", color = MutedText)
+                                Text("كل عملية حفظ أدناه تخص هذه القناة فقط. القناة لا تظهر قبل النشر اليدوي.", color = Silver, fontSize = 11.sp)
+                            }
+                        }
+                        "videos" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("الفيديوهات والبث", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                OutlinedTextField(mediaUrl, { mediaUrl = it.take(2048) }, label = { Text("رابط HTTPS للفيديو") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                OutlinedTextField(mediaDuration, { mediaDuration = it.filter { c -> c.isDigit() || c == '.' }.take(10) }, label = { Text("المدة بالثواني") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                Button(enabled = !busy && channel.channelType == "video" && mediaUrl.startsWith("https://") && (mediaDuration.toDoubleOrNull() ?: 0.0) > 0, onClick = {
+                                    busy = true
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.appendVideo(adminSessionToken, channel.channel, mediaUrl.trim(), mediaDuration.toDouble()) } }
+                                            .onSuccess { status = it; mediaUrl = ""; videos = withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminVideos(adminSessionToken, channel.channel) }; refreshChannels() }
+                                            .onFailure { status = it.message ?: "تعذرت إضافة الفيديو" }
+                                        busy = false
+                                    }
+                                }) { Icon(Icons.Outlined.Add, null); Text("إضافة الفيديو") }
+                                videos.forEachIndexed { index, video ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Outlined.PlayCircle, null, tint = AccentRed)
+                                        Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                                            Text(video.title.ifBlank { "فيديو ${index + 1}" }, color = SoftWhite, fontSize = 11.sp)
+                                            Text("${video.durationSeconds.toLong()} ثانية • ${video.type}", color = MutedText, fontSize = 10.sp)
+                                        }
+                                        IconButton(enabled = !busy, onClick = {
+                                            busy = true
+                                            scope.launch {
+                                                runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.removeAdminVideo(adminSessionToken, channel.channel, index) } }
+                                                    .onSuccess { status = it; videos = withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminVideos(adminSessionToken, channel.channel) }; refreshChannels() }
+                                                    .onFailure { status = it.message ?: "تعذر حذف الفيديو" }
+                                                busy = false
+                                            }
+                                        }) { Icon(Icons.Outlined.Delete, "حذف", tint = AccentRed) }
+                                    }
+                                }
+                            }
+                        }
+                        "identity" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("الشعار والهوية", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                OutlinedTextField(channelName, { channelName = it.take(80) }, label = { Text("اسم القناة") }, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(logoUrl, { logoUrl = it.take(2048) }, label = { Text("رابط الشعار HTTPS") }, modifier = Modifier.fillMaxWidth())
+                                Text("حجم الشعار: $logoSize", color = MutedText)
+                                Row {
+                                    TextButton(onClick = { logoSize = (logoSize - 8).coerceAtLeast(48) }) { Text("تصغير") }
+                                    TextButton(onClick = { logoSize = (logoSize + 8).coerceAtMost(180) }) { Text("تكبير") }
+                                    TextButton(onClick = { logoPosition = if (logoPosition == "top_right") "top_left" else "top_right" }) { Text(if (logoPosition == "top_right") "يمين" else "يسار") }
+                                }
+                                Button(enabled = !busy, onClick = {
+                                    busy = true
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO) {
+                                            RamiTvCloudCatalog.saveChannelName(adminSessionToken, channel.channel, channelName)
+                                            RamiTvCloudCatalog.saveLogoSettings(adminSessionToken, channel.channel, logoUrl.takeIf { it.isNotBlank() }, logoSize, logoPosition)
+                                        } }.onSuccess { status = "تم حفظ الهوية فقط."; refreshChannels(); onCloudCatalogChanged() }
+                                            .onFailure { status = it.message ?: "تعذر حفظ الهوية" }
+                                        busy = false
+                                    }
+                                }) { Icon(Icons.Outlined.Save, null); Text("حفظ الهوية") }
+                            }
+                        }
+                        "ticker" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("الشريط الإخباري", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                OutlinedTextField(tickerText, { tickerText = it.take(1000) }, label = { Text("نص الشريط") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                                Row {
+                                    TextButton(onClick = { tickerEnabled = !tickerEnabled }) { Text(if (tickerEnabled) "إيقاف" else "تشغيل") }
+                                    TextButton(onClick = { tickerSize = (tickerSize + 1).coerceAtMost(28) }) { Text("تكبير") }
+                                    TextButton(onClick = { tickerSize = (tickerSize - 1).coerceAtLeast(10) }) { Text("تصغير") }
+                                }
+                                Button(enabled = !busy, onClick = {
+                                    busy = true
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, channel.schedule, channel.logoAnimation, channel.tickerBackground, channel.tickerShape, tickerText, tickerSize, tickerEnabled) } }
+                                            .onSuccess { status = "تم حفظ الشريط فقط."; refreshChannels(); onCloudCatalogChanged() }
+                                            .onFailure { status = it.message ?: "تعذر حفظ الشريط" }
+                                        busy = false
+                                    }
+                                }) { Icon(Icons.Outlined.Save, null); Text("حفظ الشريط") }
+                            }
+                        }
+                        "schedule" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("جدول البرامج بتوقيت دمشق", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                OutlinedTextField(scheduleTime, { scheduleTime = it.take(5) }, label = { Text("وقت البداية HH:mm") }, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(scheduleVideo, { scheduleVideo = it.filter(Char::isDigit).take(3) }, label = { Text("رقم الفيديو (يبدأ من صفر)") }, modifier = Modifier.fillMaxWidth())
+                                OutlinedTextField(scheduleDays, { scheduleDays = it.filter { c -> c.isDigit() || c == ',' }.take(20) }, label = { Text("الأيام 0-6 مفصولة بفاصلة") }, modifier = Modifier.fillMaxWidth())
+                                Button(enabled = !busy && scheduleTime.matches(Regex("(?:[01]\\d|2[0-3]):[0-5]\\d")) && scheduleVideo.toIntOrNull() != null, onClick = {
+                                    val days = scheduleDays.split(",").mapNotNull { it.toIntOrNull() }.filter { it in 0..6 }.distinct()
+                                    busy = true
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO) {
+                                            val next = channel.schedule.filterNot { it.startTime == scheduleTime } + RamiTvProgrammeSlot(scheduleVideo.toInt(), scheduleTime, days.ifEmpty { (0..6).toList() })
+                                            RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, next, channel.logoAnimation, channel.tickerBackground, channel.tickerShape, channel.tickerText, channel.tickerTextSizeSp, channel.tickerEnabled)
+                                        } }.onSuccess { status = "تم حفظ الجدولة فقط."; refreshChannels(); onCloudCatalogChanged() }
+                                            .onFailure { status = it.message ?: "تعذر حفظ الجدولة" }
+                                        busy = false
+                                    }
+                                }) { Icon(Icons.Outlined.Save, null); Text("حفظ الجدولة") }
+                                channel.schedule.forEach { Text("${it.startTime} • فيديو ${it.videoIndex} • الأيام ${it.weekdays.joinToString()}", color = MutedText, fontSize = 10.sp) }
+                            }
+                        }
+                        "scenes" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("المشاهد الإعلانية", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                if (channel.channelType == "ad_scene") {
+                                    RamiAdSceneAdminPanel(sessionToken = adminSessionToken, onSaved = { onCloudCatalogChanged(); refreshChannels() })
+                                } else Text("هذه قناة فيديو. أنشئ قناة إعلانية مستقلة لإدارة مشاهد الصور والفيديو والنصوص والجداول.", color = MutedText, fontSize = 11.sp)
+                            }
+                        }
+                        "publish" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Text("حالة القناة والنشر", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                Text(if (channel.enabled) "القناة منشورة للمشاهدين." else "القناة مخفية حالياً.", color = MutedText)
+                                Button(enabled = !busy && (channel.videoCount > 0 || channel.sceneCount > 0 || channel.enabled), onClick = {
+                                    busy = true
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.setChannelEnabled(adminSessionToken, channel.channel, !channel.enabled) } }
+                                            .onSuccess { status = it; refreshChannels(); onCloudCatalogChanged() }
+                                            .onFailure { status = it.message ?: "تعذر تغيير حالة القناة" }
+                                        busy = false
+                                    }
+                                }) { Text(if (channel.enabled) "إخفاء القناة" else "تفعيل ونشر القناة") }
+                                Text("الإخفاء لا يحذف الفيديوهات أو الإعدادات.", color = MutedText, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+                item { Text(status, color = Silver, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(5.dp)) }
+            }
+        }
+        if (busy) Text("جارٍ تنفيذ العملية…", color = MutedText, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun RamiCloudAdminContentLegacy(
     adminSessionToken: String,
     onClose: () -> Unit,
     onCloudCatalogChanged: () -> Unit,
