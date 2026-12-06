@@ -21,6 +21,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -3063,7 +3064,7 @@ private fun RamiCloudAdminContent(
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         listOf("overview" to "ملخص", "videos" to "الفيديو", "identity" to "الهوية", "ticker" to "الشريط", "schedule" to "الجدولة", "scenes" to "المشاهد", "publish" to "النشر").forEach { (key, title) ->
                             TextButton(onClick = { section = key }) { Text(if (section == key) "● $title" else title, color = if (section == key) AccentRed else MutedText, fontSize = 9.sp) }
                         }
