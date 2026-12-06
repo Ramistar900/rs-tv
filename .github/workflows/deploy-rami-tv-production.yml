@@ -100,29 +100,43 @@ jobs:
         run: |
           npx --yes wrangler@4 deploy --config wrangler.toml
 
-      - name: Verify public health and the existing RAMI TV 1 catalog and playback
+      - name: Verify public channel visibility follows explicit admin activation
         run: |
           set -euo pipefail
           curl --fail --silent --show-error 'https://ramitv.taimd359.workers.dev/health'
           curl --fail --silent --show-error 'https://ramitv.taimd359.workers.dev/api/channels' --output /tmp/rami-channels.json
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          const catalog = JSON.parse(fs.readFileSync('/tmp/rami-channels.json', 'utf8'));
-          const channel = (catalog.channels || []).find(item => String(item.channel) === '1');
-          if (!catalog.success || !channel || Number(channel.videoCount) < 1) {
-            throw new Error('RAMI TV 1 is not visible with at least one video after deployment.');
+          import { normalizeCatalog } from './worker/ramitv-worker-candidate.js';
+          const raw = JSON.parse(fs.readFileSync('/tmp/rami-tv-live-catalog.json', 'utf8'));
+          const normalized = normalizeCatalog(raw);
+          const shouldPublish = normalized._meta?.["1"]?.adminActivated === true &&
+            normalized._meta?.["1"]?.published === true && (normalized["1"] || []).length > 0;
+          const response = JSON.parse(fs.readFileSync('/tmp/rami-channels.json', 'utf8'));
+          if (!response.success) throw new Error('Public channel catalogue is unavailable after deployment.');
+          const channel = (response.channels || []).find(item => String(item.channel) === '1');
+          if (shouldPublish) {
+            if (!channel || Number(channel.videoCount) < 1) {
+              throw new Error('RAMI TV 1 was explicitly activated but is missing from the public catalogue.');
+            }
+            console.log('RAMI TV 1 is explicitly activated with ' + channel.videoCount + ' video(s).');
+          } else {
+            if (channel) throw new Error('RAMI TV 1 appeared publicly without an explicit administrator activation.');
+            console.log('RAMI TV 1 remains hidden until the administrator explicitly activates it.');
           }
-          console.log('RAMI TV 1 is published with ' + channel.videoCount + ' video(s).');
+          fs.writeFileSync('/tmp/rami-tv-channel-1-expected', shouldPublish ? 'yes' : 'no');
           NODE
-          curl --fail --silent --show-error 'https://ramitv.taimd359.workers.dev/api/channel/1' --output /tmp/rami-channel-1.json
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const playback = JSON.parse(fs.readFileSync('/tmp/rami-channel-1.json', 'utf8'));
-          if (!playback.success || !Array.isArray(playback.videos) || playback.videos.length < 1) {
-            throw new Error('RAMI TV 1 playback endpoint did not return a valid playlist.');
-          }
-          console.log('RAMI TV 1 playback endpoint returned ' + playback.videos.length + ' video(s).');
-          NODE
+          if [ "$(cat /tmp/rami-tv-channel-1-expected)" = "yes" ]; then
+            curl --fail --silent --show-error 'https://ramitv.taimd359.workers.dev/api/channel/1' --output /tmp/rami-channel-1.json
+            node --input-type=module <<'NODE'
+            import fs from 'node:fs';
+            const playback = JSON.parse(fs.readFileSync('/tmp/rami-channel-1.json', 'utf8'));
+            if (!playback.success || !Array.isArray(playback.videos) || playback.videos.length < 1) {
+              throw new Error('RAMI TV 1 playback endpoint did not return a valid playlist.');
+            }
+            console.log('RAMI TV 1 playback endpoint returned ' + playback.videos.length + ' video(s).');
+            NODE
+          fi
 
       - name: Verify PIN login is configured without exposing a valid PIN
         run: |

@@ -20,6 +20,9 @@ internal data class RSTVChannel(
     val logoAnimation: String = "none",
     val tickerBackground: String = "black",
     val tickerShape: String = "rounded",
+    val tickerText: String = "",
+    val tickerTextSizeSp: Int = 14,
+    val tickerEnabled: Boolean = true,
     val serverTimeOffsetMs: Long = 0L
 )
 
