@@ -2963,18 +2963,14 @@ private fun RamiCloudAdminContent(
     var editingVideoUrl by remember { mutableStateOf("") }
     var editingVideoDuration by remember { mutableStateOf("") }
 
-    fun refreshChannels() {
-        busy = true
-        scope.launch {
-            runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminChannels(adminSessionToken) } }
-                .onSuccess { loaded ->
-                    channels.clear()
-                    channels.addAll(loaded)
-                    selected = selected?.let { old -> loaded.firstOrNull { it.channel == old.channel } }
-                    status = "تم تحميل ${loaded.size} قناة من الخادم."
-                }.onFailure { status = it.message ?: "تعذر تحميل القنوات" }
-            busy = false
-        }
+    suspend fun refreshChannels() {
+        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminChannels(adminSessionToken) } }
+            .onSuccess { loaded ->
+                channels.clear()
+                channels.addAll(loaded)
+                selected = selected?.let { old -> loaded.firstOrNull { it.channel == old.channel } }
+                status = "تم تحميل ${loaded.size} قناة من الخادم."
+            }.onFailure { status = it.message ?: "تعذر تحميل القنوات" }
     }
 
     fun openChannel(channel: RamiTvAdminChannel) {
@@ -3097,7 +3093,10 @@ private fun RamiCloudAdminContent(
                 }, colors = ButtonDefaults.buttonColors(containerColor = PanelRaised)) {
                     Icon(Icons.Outlined.Image, null); Text("إنشاء قناة إعلانية")
                 }
-                TextButton(enabled = !busy, onClick = { refreshChannels() }) { Icon(Icons.Outlined.CloudDownload, null); Text("تحديث") }
+                TextButton(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch { refreshChannels(); busy = false }
+                }) { Icon(Icons.Outlined.CloudDownload, null); Text("تحديث") }
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(channels, key = { it.channel }) { item ->
@@ -3117,7 +3116,11 @@ private fun RamiCloudAdminContent(
         } else {
             val channel = selected!!
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { selected = null; refreshChannels() }) { Icon(Icons.Outlined.ChevronRight, null); Text("القنوات") }
+                TextButton(onClick = {
+                    selected = null
+                    busy = true
+                    scope.launch { refreshChannels(); busy = false }
+                }) { Icon(Icons.Outlined.ChevronRight, null); Text("القنوات") }
                 Column(Modifier.weight(1f)) {
                     Text(channel.name, color = SoftWhite, fontWeight = FontWeight.Bold)
                     Text("القناة ${channel.channel}", color = MutedText, fontSize = 10.sp)
@@ -3357,7 +3360,10 @@ private fun RamiCloudAdminContent(
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("المشاهد الإعلانية", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 if (channel.channelType == "ad_scene") {
-                                    RamiAdSceneAdminPanel(sessionToken = adminSessionToken, channelId = channel.channel, onSaved = { onCloudCatalogChanged(); refreshChannels() })
+                                    RamiAdSceneAdminPanel(sessionToken = adminSessionToken, channelId = channel.channel, onSaved = {
+                                        onCloudCatalogChanged()
+                                        scope.launch { refreshChannels() }
+                                    })
                                 } else Text("هذه قناة فيديو. أنشئ قناة إعلانية مستقلة لإدارة مشاهد الصور والفيديو والنصوص والجداول.", color = MutedText, fontSize = 11.sp)
                             }
                         }
