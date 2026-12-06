@@ -385,6 +385,15 @@ internal object RamiTvCloudCatalog {
         return "تم حفظ إعدادات شعار RAMİ TV $channelId"
     }
 
+    fun removeChannelLogo(sessionToken: String, channelId: String): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
+        val payload = JSONObject().put("logoUrl", JSONObject.NULL)
+        val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", sessionToken, "PATCH", payload)
+        require(result.optBoolean("success")) { result.optString("error", "تعذر إزالة الشعار") }
+        return "تمت إزالة شعار القناة $channelId"
+    }
+
     fun uploadChannelLogo(sessionToken: String, channelId: String, mime: String, base64: String): String {
         require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة يجب أن يكون بين 1 و999999" }
