@@ -345,6 +345,7 @@ async function writeCatalog(env, catalog, extraFiles = {}) {
   if (!response.ok) throw new Error("تعذر حفظ الكتالوج (" + response.status + ")");
   // fetchCatalog deliberately bypasses subrequest caching, so there is no second
   // cache to invalidate here.
+}
 async function readBody(request) {
   const bytes = await request.arrayBuffer();
   if (bytes.byteLength > MAX_BODY_BYTES) throw new Error("حجم الطلب كبير جداً");
