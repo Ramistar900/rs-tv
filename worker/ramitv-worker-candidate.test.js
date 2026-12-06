@@ -28,6 +28,26 @@ async function login(env) {
   return body.token;
 }
 
+test("catalog reads bypass Cloudflare fetch caching to guarantee read-after-write consistency", async () => {
+  const originalFetch = globalThis.fetch;
+  let capturedInit = null;
+  globalThis.fetch = async (input, init = {}) => {
+    if (String(input).startsWith("https://gist.githubusercontent.com/")) {
+      capturedInit = init;
+      return new Response(JSON.stringify(sample), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    throw new Error("Unexpected fetch: " + String(input));
+  };
+  try {
+    const response = await handleRequest(new Request("https://worker.test/api/channels"), {});
+    assert.equal(response.status, 200);
+    assert.equal(capturedInit?.cf?.cacheTtl, 0);
+    assert.equal(capturedInit?.cache, "no-store");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
 test("normalizes the existing numeric-key Gist format and keeps metadata", () => {
   const catalog = normalizeCatalog(sample);
   assert.equal(catalog["1"].length, 2);
@@ -421,11 +441,21 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     assert.equal(gist._meta["2"].published, false);
 
     response = await call("/admin/channel/2", "POST", { action: "setEnabled", enabled: true });
+    assert.equal(response.status, 409, "an empty channel must never report successful publication");
+    assert.equal(gist._meta["2"].published, false);
+    gist["2"].push({ url: "https://archive.org/download/demo/channel2.mp4", duration: 15, type: "mp4" });
+
+    response = await call("/admin/channel/2", "POST", { action: "setEnabled", enabled: true });
     assert.equal(response.status, 200);
+    const enabledBody = await response.json();
+    assert.equal(enabledBody.viewerVisible, true);
     assert.equal(gist._meta["2"].published, true);
     assert.equal(gist._meta["2"].adminActivated, true);
-    gist["2"].push({ url: "https://archive.org/download/demo/channel2.mp4", duration: 15, type: "mp4" });
-    assert.equal(summarize(normalizeCatalog(gist)).channels.some(item => item.channel === "2"), true);
+    response = await handleRequest(new Request("https://worker.test/api/channels"), env);
+    assert.equal(response.status, 200);
+    const publicBody = await response.json();
+    assert.equal(publicBody.channels.some(item => item.channel === "2"), true,
+      "a channel must appear in the public viewer list immediately after enabling");
 
     response = await call("/admin/channel/2", "POST", { action: "setEnabled", enabled: false });
     assert.equal(response.status, 200);
@@ -857,7 +887,9 @@ test("normalizes Damascus schedule and fixed broadcast style settings", () => {
     "1": sample["1"],
     "_meta": { "1": {
       schedule: [{ videoIndex: 1, startTime: "17:30", weekdays: [0, 2, 6] }],
-      logoAnimation: "pulse", tickerBackground: "gold", tickerShape: "pill"
+      logoAnimation: "pulse", tickerBackground: "gold", tickerShape: "pill",
+      clockEnabled: false, clockBackground: "purple", clockTextColor: "gold",
+      clockShape: "square", clockTextSizeSp: 19
     } }
   });
   assert.deepEqual(catalog._meta["1"].schedule, [
@@ -866,6 +898,11 @@ test("normalizes Damascus schedule and fixed broadcast style settings", () => {
   assert.equal(catalog._meta["1"].logoAnimation, "pulse");
   assert.equal(catalog._meta["1"].tickerBackground, "gold");
   assert.equal(catalog._meta["1"].tickerShape, "pill");
+  assert.equal(catalog._meta["1"].clockEnabled, false);
+  assert.equal(catalog._meta["1"].clockBackground, "purple");
+  assert.equal(catalog._meta["1"].clockTextColor, "gold");
+  assert.equal(catalog._meta["1"].clockShape, "square");
+  assert.equal(catalog._meta["1"].clockTextSizeSp, 19);
 });
 
 test("scheduled playback calculates elapsed offset to the exact second", () => {

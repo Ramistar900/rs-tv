@@ -164,6 +164,11 @@ function normalizeCatalog(input) {
       tickerText: typeof meta?.tickerText === "string" ? meta.tickerText.slice(0, 1000) : "",
       tickerTextSizeSp: Math.max(10, Math.min(28, Number(meta?.tickerTextSizeSp) || 14)),
       tickerEnabled: meta?.tickerEnabled !== false,
+      clockEnabled: meta?.clockEnabled !== false,
+      clockBackground: ["black", "red", "blue", "green", "gold", "purple"].includes(meta?.clockBackground) ? meta.clockBackground : "black",
+      clockTextColor: ["white", "gold"].includes(meta?.clockTextColor) ? meta.clockTextColor : "white",
+      clockShape: ["square", "rounded", "pill"].includes(meta?.clockShape) ? meta.clockShape : "rounded",
+      clockTextSizeSp: Math.max(9, Math.min(22, Number(meta?.clockTextSizeSp) || 13)),
       schedule: normalizeProgrammeSchedule(meta?.schedule),
       channelType: meta?.channelType === "ad_scene" ? "ad_scene" : "video",
       scenes: normalizeAdScenes(meta?.scenes),
@@ -177,25 +182,20 @@ function normalizeCatalog(input) {
   return out;
 }
 async function fetchCatalog(env) {
-  const cacheKey = new Request(GIST_RAW, { method: "GET" });
-  const cache = globalThis.caches?.default;
-  if (cache) {
-    const cached = await cache.match(cacheKey);
-    if (cached) return normalizeCatalog(await cached.json());
-  }
+  // Channel administration needs read-after-write consistency. The old implementation
+  // deleted caches.default after a write but still cached the outgoing Gist fetch with
+  // cf.cacheTtl; those are independent cache layers, so the next request could read
+  // the old catalogue and report a false "still hidden" state.
   const response = await fetch(GIST_RAW, {
-    headers: { "accept": "application/json" },
-    cf: { cacheTtl: CACHE_TTL_SECONDS, cacheEverything: true }
+    headers: {
+      "accept": "application/json",
+      "cache-control": "no-cache"
+    },
+    cache: "no-store",
+    cf: { cacheTtl: 0 }
   });
   if (!response.ok) throw new Error("تعذر قراءة كتالوج القنوات (" + response.status + ")");
-  const raw = await response.json();
-  if (cache) {
-    const cacheResponse = new Response(JSON.stringify(raw), {
-      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=" + CACHE_TTL_SECONDS }
-    });
-    await cache.put(cacheKey, cacheResponse);
-  }
-  return normalizeCatalog(raw);
+  return normalizeCatalog(await response.json());
 }
 function channelMeta(catalog, id) {
   return catalog._meta?.[id] || { name: "RAMI TV " + id, logoUrl: null, enabled: false, published: false, adminActivated: false };
@@ -225,6 +225,11 @@ function summarize(catalog) {
       tickerText: meta.tickerText,
       tickerTextSizeSp: meta.tickerTextSizeSp,
       tickerEnabled: meta.tickerEnabled,
+      clockEnabled: meta.clockEnabled,
+      clockBackground: meta.clockBackground,
+      clockTextColor: meta.clockTextColor,
+      clockShape: meta.clockShape,
+      clockTextSizeSp: meta.clockTextSizeSp,
       videoCount: videos.length,
       totalDuration: videos.reduce((sum, item) => sum + item.duration, 0)
     });
@@ -338,9 +343,8 @@ async function writeCatalog(env, catalog, extraFiles = {}) {
     body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(catalog, null, 2) }, ...extraFiles } })
   });
   if (!response.ok) throw new Error("تعذر حفظ الكتالوج (" + response.status + ")");
-  const cache = globalThis.caches?.default;
-  if (cache) await cache.delete(new Request(GIST_RAW, { method: "GET" }));
-}
+  // fetchCatalog deliberately bypasses subrequest caching, so there is no second
+  // cache to invalidate here.
 async function readBody(request) {
   const bytes = await request.arrayBuffer();
   if (bytes.byteLength > MAX_BODY_BYTES) throw new Error("حجم الطلب كبير جداً");
@@ -480,6 +484,8 @@ async function adminRoute(request, env, url, parts) {
           logoPosition: meta.logoPosition, logoAnimation: meta.logoAnimation,
           tickerBackground: meta.tickerBackground, tickerShape: meta.tickerShape,
           tickerText: meta.tickerText, tickerTextSizeSp: meta.tickerTextSizeSp, tickerEnabled: meta.tickerEnabled,
+          clockEnabled: meta.clockEnabled, clockBackground: meta.clockBackground,
+          clockTextColor: meta.clockTextColor, clockShape: meta.clockShape, clockTextSizeSp: meta.clockTextSizeSp,
           schedule: meta.schedule, channelType: meta.channelType, sceneCount: meta.scenes.length,
           scenes: meta.scenes, enabled: meta.published === true, videoCount: catalog[id].length, ready: true };
       });
@@ -494,7 +500,9 @@ async function adminRoute(request, env, url, parts) {
       if (!catalog._meta[id]) catalog._meta[id] = {
         name: "RAMI TV " + id, logoUrl: null, logoAnimation: "none",
         tickerBackground: "black", tickerShape: "rounded", tickerText: "",
-        tickerTextSizeSp: 14, tickerEnabled: true, schedule: [],
+        tickerTextSizeSp: 14, tickerEnabled: true,
+        clockEnabled: true, clockBackground: "black", clockTextColor: "white",
+        clockShape: "rounded", clockTextSizeSp: 13, schedule: [],
         enabled: false, published: false, adminActivated: false
       };
     }
@@ -524,7 +532,9 @@ async function adminRoute(request, env, url, parts) {
     const channelType = body.channelType === "ad_scene" ? "ad_scene" : "video";
     catalog._meta[id] = { name: String(body.name || ("RAMI TV " + id)).slice(0, 80), logoUrl: null,
       logoAnimation: "none", tickerBackground: "black", tickerShape: "rounded",
-      tickerText: "", tickerTextSizeSp: 14, tickerEnabled: true, schedule: [],
+      tickerText: "", tickerTextSizeSp: 14, tickerEnabled: true,
+      clockEnabled: true, clockBackground: "black", clockTextColor: "white",
+      clockShape: "rounded", clockTextSizeSp: 13, schedule: [],
       channelType, scenes: [], enabled: false, published: false, adminActivated: false };
     await writeCatalog(env, catalog);
     return json({ success: true, channel: id });
@@ -551,6 +561,11 @@ async function adminRoute(request, env, url, parts) {
       tickerText: body.tickerText === undefined ? old.tickerText : String(body.tickerText).slice(0, 1000),
       tickerTextSizeSp: body.tickerTextSizeSp === undefined ? old.tickerTextSizeSp : Math.max(10, Math.min(28, Number(body.tickerTextSizeSp) || 14)),
       tickerEnabled: body.tickerEnabled === undefined ? old.tickerEnabled !== false : body.tickerEnabled === true,
+      clockEnabled: body.clockEnabled === undefined ? old.clockEnabled !== false : body.clockEnabled === true,
+      clockBackground: body.clockBackground === undefined ? old.clockBackground : (["black", "red", "blue", "green", "gold", "purple"].includes(body.clockBackground) ? body.clockBackground : "black"),
+      clockTextColor: body.clockTextColor === undefined ? old.clockTextColor : (["white", "gold"].includes(body.clockTextColor) ? body.clockTextColor : "white"),
+      clockShape: body.clockShape === undefined ? old.clockShape : (["square", "rounded", "pill"].includes(body.clockShape) ? body.clockShape : "rounded"),
+      clockTextSizeSp: body.clockTextSizeSp === undefined ? old.clockTextSizeSp : Math.max(9, Math.min(22, Number(body.clockTextSizeSp) || 13)),
       schedule: body.schedule === undefined ? old.schedule : normalizeProgrammeSchedule(body.schedule),
       channelType: body.channelType === undefined ? old.channelType : (body.channelType === "ad_scene" ? "ad_scene" : "video"),
       scenes: body.scenes === undefined ? old.scenes : normalizeAdScenes(body.scenes),
@@ -613,9 +628,19 @@ async function adminRoute(request, env, url, parts) {
     if (body.action === "setEnabled" && typeof body.enabled === "boolean") {
       catalog._meta ||= {};
       const old = channelMeta(catalog, id);
+      const hasPublishableContent = old.channelType === "ad_scene"
+        ? Array.isArray(old.scenes) && old.scenes.length > 0
+        : Array.isArray(catalog[id]) && catalog[id].length > 0;
+      if (body.enabled && !hasPublishableContent) {
+        return json({ success: false, error: "لا يمكن نشر قناة فارغة؛ أضف فيديو أو مشهداً إعلانياً أولاً." }, 409);
+      }
       catalog._meta[id] = { ...old, adminActivated: true, published: body.enabled, enabled: body.enabled };
       await writeCatalog(env, catalog);
-      return json({ success: true, channel: id, enabled: body.enabled, published: body.enabled });
+      const viewerVisible = summarize(catalog).channels.some(item => item.channel === id);
+      if (viewerVisible !== body.enabled) {
+        return json({ success: false, error: "لم تتطابق حالة النشر مع قائمة المشاهدين؛ أعد تحميل القناة." }, 503);
+      }
+      return json({ success: true, channel: id, enabled: body.enabled, published: body.enabled, viewerVisible });
     }
     // Backward-compatible contract used by current Android client.
     if (body.action !== "append" || !body.video) return json({ success: false, error: "إجراء الإدارة غير مدعوم" }, 400);

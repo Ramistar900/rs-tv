@@ -57,6 +57,11 @@ internal data class RamiTvAdminChannel(
     val tickerText: String = "",
     val tickerTextSizeSp: Int = 14,
     val tickerEnabled: Boolean = true,
+    val clockEnabled: Boolean = true,
+    val clockBackground: String = "black",
+    val clockTextColor: String = "white",
+    val clockShape: String = "rounded",
+    val clockTextSizeSp: Int = 13,
     val schedule: List<RamiTvProgrammeSlot> = emptyList()
 )
 
@@ -139,6 +144,11 @@ internal object RamiTvCloudCatalog {
                 tickerText = item.optString("tickerText", ""),
                 tickerTextSizeSp = item.optInt("tickerTextSizeSp", 14).coerceIn(10, 28),
                 tickerEnabled = item.optBoolean("tickerEnabled", true),
+                clockEnabled = item.optBoolean("clockEnabled", true),
+                clockBackground = item.optString("clockBackground", "black"),
+                clockTextColor = item.optString("clockTextColor", "white"),
+                clockShape = item.optString("clockShape", "rounded"),
+                clockTextSizeSp = item.optInt("clockTextSizeSp", 13).coerceIn(9, 22),
                 serverTimeOffsetMs = workerTimeOffsetMs,
                 sourceIds = if (channelType == "ad_scene") setOf("rami-ad-scene") else setOf("rami-cloud-tv"),
                 sourceNames = setOf("RAMİ TV"),
@@ -436,6 +446,11 @@ internal object RamiTvCloudCatalog {
                     tickerText = item.optString("tickerText", ""),
                     tickerTextSizeSp = item.optInt("tickerTextSizeSp", 14).coerceIn(10, 28),
                     tickerEnabled = item.optBoolean("tickerEnabled", true),
+                    clockEnabled = item.optBoolean("clockEnabled", true),
+                    clockBackground = item.optString("clockBackground", "black"),
+                    clockTextColor = item.optString("clockTextColor", "white"),
+                    clockShape = item.optString("clockShape", "rounded"),
+                    clockTextSizeSp = item.optInt("clockTextSizeSp", 13).coerceIn(9, 22),
                     schedule = item.optJSONArray("schedule")?.let { slots ->
                         (0 until slots.length()).mapNotNull { slotIndex ->
                             slots.optJSONObject(slotIndex)?.let { slot ->
@@ -543,6 +558,32 @@ internal object RamiTvCloudCatalog {
         return "تم حفظ اسم القناة $channelId"
     }
 
+    fun saveClockSettings(
+        sessionToken: String,
+        channelId: String,
+        enabled: Boolean,
+        background: String,
+        textColor: String,
+        shape: String,
+        textSizeSp: Int
+    ): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
+        require(background in setOf("black", "red", "blue", "green", "gold", "purple"))
+        require(textColor in setOf("white", "gold"))
+        require(shape in setOf("square", "rounded", "pill"))
+        require(textSizeSp in 9..22)
+        val payload = JSONObject()
+            .put("clockEnabled", enabled)
+            .put("clockBackground", background)
+            .put("clockTextColor", textColor)
+            .put("clockShape", shape)
+            .put("clockTextSizeSp", textSizeSp)
+        val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", sessionToken, "PATCH", payload)
+        require(result.optBoolean("success")) { result.optString("error", "تعذر حفظ إعدادات الساعة") }
+        return "تم حفظ إعدادات ساعة دمشق للقناة $channelId"
+    }
+
     fun saveBroadcastSettings(
         sessionToken: String,
         channelId: String,
@@ -593,8 +634,24 @@ internal object RamiTvCloudCatalog {
             JSONObject().put("action", "setEnabled").put("enabled", enabled)
         )
         require(result.optBoolean("success")) { result.optString("error", "تعذر تحديث القناة") }
-        return if (enabled) "تم تفعيل القناة $channelId وظهورها للمشاهدين"
-        else "تم إخفاء القناة $channelId دون حذف فيديوهاتها"
+        require(result.has("enabled") && result.optBoolean("enabled") == enabled) {
+            "الخادم لم يؤكد حالة التفعيل المطلوبة؛ لم نعرض رسالة نجاح."
+        }
+        require(result.has("viewerVisible") && result.optBoolean("viewerVisible") == enabled) {
+            "تم حفظ الطلب لكن قائمة المشاهدين لم تؤكد ظهور القناة. حدّث الخادم قبل إعادة المحاولة."
+        }
+        val publicRoot = requestJson("$WORKER_BASE/api/channels")
+        require(publicRoot.optBoolean("success")) { "تعذر التحقق من قائمة القنوات العامة بعد التفعيل." }
+        val publicChannels = publicRoot.optJSONArray("channels")
+        val visible = publicChannels != null && (0 until publicChannels.length()).any { index ->
+            publicChannels.optJSONObject(index)?.optString("channel") == channelId
+        }
+        check(visible == enabled) {
+            if (enabled) "تم حفظ التفعيل، لكن القناة لم تظهر في قائمة المشاهدين بعد. لم نعتبر العملية ناجحة."
+            else "تم طلب إخفاء القناة، لكن القائمة العامة ما زالت تعرضها."
+        }
+        return if (enabled) "تم تفعيل القناة $channelId والتحقق من ظهورها للمشاهدين"
+        else "تم إخفاء القناة $channelId والتحقق من اختفائها دون حذف فيديوهاتها"
     }
 
     fun appendVideo(

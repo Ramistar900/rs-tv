@@ -23,6 +23,11 @@ internal data class RSTVChannel(
     val tickerText: String = "",
     val tickerTextSizeSp: Int = 14,
     val tickerEnabled: Boolean = true,
+    val clockEnabled: Boolean = true,
+    val clockBackground: String = "black",
+    val clockTextColor: String = "white",
+    val clockShape: String = "rounded",
+    val clockTextSizeSp: Int = 13,
     val serverTimeOffsetMs: Long = 0L
 )
 
