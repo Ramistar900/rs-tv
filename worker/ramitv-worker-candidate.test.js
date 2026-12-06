@@ -336,7 +336,8 @@ test("tampered signed admin sessions are rejected before any catalog access", as
 test("authenticated admin CRUD writes only through the mocked Gist API", async () => {
   const originalFetch = globalThis.fetch;
   const writes = [];
-  let gist = { "1": sample["1"], "_meta": sample._meta };
+  let gist = { "1": sample["1"], "_meta": { ...sample._meta } };
+  gist._meta["1"] = { ...(gist._meta["1"] || {}), logoUrl: "https://ramitv.taimd359.workers.dev/logo/1" };
   globalThis.fetch = async (input, init = {}) => {
     const address = String(input);
     if (address.startsWith("https://gist.githubusercontent.com/")) {
@@ -345,7 +346,7 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
       const payload = JSON.parse(init.body);
       gist = JSON.parse(payload.files["tv.json"].content);
-      writes.push({ authorization: new Headers(init.headers).get("authorization"), gist });
+      writes.push({ authorization: new Headers(init.headers).get("authorization"), gist, files: payload.files });
       return new Response("{}", { status: 200 });
     }
     throw new Error("Unexpected test fetch: " + address);
@@ -366,6 +367,11 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     let channelBody = await response.json();
     assert.equal(channelBody.videoCount, 2);
     assert.equal(channelBody.videos[0].url, sample["1"][0].url);
+
+    response = await call("/admin/channel/1", "PATCH", { logoUrl: null });
+    assert.equal(response.status, 200);
+    assert.equal(gist._meta["1"].logoUrl, null);
+    assert.equal(writes.at(-1).files["logo-1.json"], null, "clearing an uploaded logo must remove its stored Gist file");
 
     response = await call("/admin/channel/1", "POST", {
       action: "append",
@@ -423,7 +429,7 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     response = await call("/admin/channel/2", "DELETE");
     assert.equal(response.status, 405);
     assert.equal(gist["2"].length, 1, "closing a channel slot must not erase its playlist");
-    assert.equal(writes.length, 8);
+    assert.equal(writes.length, 9);
     assert.ok(writes.every(write => write.authorization === "Bearer unit-test-github-token"));
   } finally {
     globalThis.fetch = originalFetch;
