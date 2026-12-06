@@ -3445,29 +3445,13 @@ private fun RamiCloudAdminContent(
                                 Text("٢. نص الشريط", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 OutlinedTextField(tickerText, { tickerText = it.take(1000) }, label = { Text("اكتب الخبر أو الرسالة") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                                 Text("٣. معاينة الشكل النهائي", color = SoftWhite, fontWeight = FontWeight.Bold)
-                                val tickerPreviewColor = when (tickerBackground) {
-                                    "red" -> Color(0xFF9E1B24)
-                                    "blue" -> Color(0xFF123F78)
-                                    "green" -> Color(0xFF17633E)
-                                    "gold" -> Color(0xFF8A6818)
-                                    "purple" -> Color(0xFF553078)
-                                    else -> Color(0xDD101010)
-                                }
-                                val tickerPreviewShape = when (tickerShape) {
-                                    "square" -> RoundedCornerShape(0.dp)
-                                    "pill" -> RoundedCornerShape(50)
-                                    else -> RoundedCornerShape(10.dp)
-                                }
-                                Box(
-                                    Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                                        .background(tickerPreviewColor, tickerPreviewShape).padding(horizontal = 12.dp, vertical = 8.dp),
-                                    contentAlignment = Alignment.CenterStart
-                                ) {
-                                    Text(
-                                        if (tickerEnabled) tickerText.ifBlank { "معاينة الشريط الإخباري" } else "الشريط متوقف حالياً",
-                                        color = Color.White, fontSize = tickerSize.sp, fontWeight = FontWeight.SemiBold, maxLines = 1
-                                    )
-                                }
+                                RamiBroadcastTicker(
+                                    text = if (tickerEnabled) tickerText.ifBlank { "معاينة الشريط الإخباري" } else "الشريط متوقف حالياً",
+                                    background = tickerBackground,
+                                    shape = tickerShape,
+                                    textSizeSp = tickerSize,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                )
                                 Text("٤. لون الشريط", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                                     listOf("black" to "أسود", "red" to "أحمر", "blue" to "أزرق", "green" to "أخضر", "gold" to "ذهبي", "purple" to "بنفسجي").forEach { (value, label) ->
