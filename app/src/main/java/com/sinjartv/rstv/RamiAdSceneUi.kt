@@ -181,7 +181,7 @@ internal fun RamiAdSceneRenderer(
 @Composable
 internal fun RamiAdSceneAdminPanel(
     sessionToken: String,
-    channelId: String,
+    channelId: String = "21",
     onSaved: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
