@@ -136,7 +136,7 @@ jobs:
               throw new Error('RAMI TV 1 playback endpoint did not return a valid playlist.');
             }
             console.log('RAMI TV 1 playback endpoint returned ' + playback.videos.length + ' video(s).');
-            NODE
+          NODE
           fi
 
       - name: Verify PIN login is configured without exposing a valid PIN
