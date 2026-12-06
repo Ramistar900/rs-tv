@@ -20,6 +20,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -1451,7 +1453,16 @@ private fun ScreenBody(
             onShowLibrary = onShowSourceLibrary,
             modifier = modifier
         )
-        RSTVTab.MOVIES -> MoviesLibraryContent(modifier = modifier)
+        RSTVTab.MOVIES -> MoviesLibraryContent(
+            channels = channels,
+            selectedChannel = selectedChannel,
+            onPlay = onPlay,
+            onToggleFavorite = onToggleFavorite,
+            isFavorite = isFavorite,
+            onBrowseSources = { onNavigate(RSTVTab.SOURCES) },
+            onImportPlaylist = onImportPlaylist,
+            modifier = modifier
+        )
         RSTVTab.LIVE -> LiveContent(
             channels = channels,
             selectedChannel = selectedChannel,
@@ -4411,6 +4422,7 @@ private fun RamiBroadcastClock(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RamiBroadcastTicker(
     text: String,
@@ -4437,8 +4449,19 @@ private fun RamiBroadcastTicker(
             .background(bg, cardShape).padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.CenterStart
     ) {
-        Text(text.ifBlank { "معاينة الشريط الإخباري" }, color = Color.White,
-            fontSize = textSizeSp.coerceIn(10, 28).sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(
+            text.ifBlank { "معاينة الشريط الإخباري" },
+            color = Color.White,
+            fontSize = textSizeSp.coerceIn(10, 28).sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            modifier = Modifier.fillMaxWidth().basicMarquee(
+                iterations = Int.MAX_VALUE,
+                delayMillis = 10_000,
+                initialDelayMillis = 10_000,
+                velocity = 34.dp
+            )
+        )
     }
 }
 
@@ -4543,47 +4566,110 @@ private fun RamiAdminBroadcastStagePreview(
 }
 
 @Composable
-private fun MoviesLibraryContent(modifier: Modifier = Modifier) {
-    val uriHandler = LocalUriHandler.current
-    Column(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
+private fun MoviesLibraryContent(
+    channels: List<RSTVChannel>,
+    selectedChannel: RSTVChannel?,
+    onPlay: (RSTVChannel) -> Unit,
+    onToggleFavorite: (RSTVChannel) -> Unit,
+    isFavorite: (RSTVChannel) -> Boolean,
+    onBrowseSources: () -> Unit,
+    onImportPlaylist: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var search by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("all") }
+    val allItems = remember(channels) {
+        channels.filter { channelCategory(it) == "الأفلام والمسلسلات" }
+            .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+            .sortedBy { it.name.lowercase(Locale.ROOT) }
+    }
+    fun isSeries(item: RSTVChannel): Boolean {
+        val value = normalizedChannelText("${item.name} ${item.group.orEmpty()}")
+        return listOf("series", "tv series", "episode", "مسلسل", "مسلسلات", "حلقات", "دراما")
+            .any { normalizedChannelText(it) in value }
+    }
+    val visible = allItems.filter { item ->
+        val matchesCategory = when (category) {
+            "movies" -> !isSeries(item)
+            "series" -> isSeries(item)
+            else -> true
+        }
+        matchesCategory && (
+            search.isBlank() ||
+                item.name.contains(search.trim(), ignoreCase = true) ||
+                item.group.orEmpty().contains(search.trim(), ignoreCase = true)
+        )
+    }
+    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = AccentRed, modifier = Modifier.size(25.dp))
-            Text("الأفلام والمسلسلات", color = SoftWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.weight(1f)) {
+                Text("الأفلام والمسلسلات", color = SoftWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("محتوى التشغيل المستورد من قوائمك", color = MutedText, fontSize = 10.sp)
+            }
+            Text("${allItems.size} عنصر", color = Silver, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
-        Text(
-            "قسم مستقل لبيانات الأفلام والمسلسلات: العناوين، الملخصات، التصنيفات، الملصقات، وسنوات الإصدار.",
-            color = MutedText,
-            fontSize = 13.sp
-        )
-        Card(
+        OutlinedTextField(
+            value = search,
+            onValueChange = { search = it.take(120) },
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = PanelBlack),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("مصدر البيانات الوصفية: TMDB", color = SoftWhite, fontWeight = FontWeight.Bold)
-                Text(
-                    "لم يتم ربط API بعد. يتطلب ذلك إعداد TMDB_API_KEY بطريقة آمنة وإضافة إشعار الإسناد المطلوب. بيانات TMDB لا توفر ملفات مشاهدة ولا تمنح حقوق بث الأفلام أو الحلقات.",
-                    color = MutedText,
-                    fontSize = 12.sp
+            singleLine = true,
+            label = { Text("ابحث عن فيلم أو مسلسل") }
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf("all" to "الكل", "movies" to "أفلام", "series" to "مسلسلات").forEach { (key, title) ->
+                Button(
+                    onClick = { category = key },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (category == key) AccentRed else PanelBlack,
+                        contentColor = if (category == key) ScreenBlack else SoftWhite
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text(title, fontSize = 11.sp) }
+            }
+        }
+        if (visible.isEmpty()) {
+            Column(
+                Modifier.fillMaxWidth().weight(1f),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                EmptyState(
+                    if (allItems.isEmpty()) "مكتبة الأفلام فارغة حالياً" else "لا توجد نتائج مطابقة",
+                    if (allItems.isEmpty())
+                        "أضف باقة أفلام أو مسلسلات من مصادر IPTV، أو استورد قائمة M3U تحتوي روابط مشاهدة مباشرة."
+                    else
+                        "جرّب كلمة بحث أخرى أو اختر تصنيف الكل."
                 )
-                TextButton(onClick = {
-                    uriHandler.openUri("https://www.themoviedb.org/")
-                }) {
-                    Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("زيارة TMDB", color = AccentRed)
+                if (allItems.isEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = onBrowseSources, colors = ButtonDefaults.buttonColors(containerColor = AccentRed)) {
+                            Text("مصادر IPTV")
+                        }
+                        TextButton(onClick = onImportPlaylist) { Text("استيراد قائمة", color = Silver) }
+                    }
+                }
+            }
+        } else {
+            Text(
+                "المتاح للتشغيل: ${visible.size} • ${if (selectedChannel != null && visible.any { it.streamUrl == selectedChannel.streamUrl }) "هناك عنصر قيد التشغيل" else "اختر عنصراً للبدء"}",
+                color = MutedText, fontSize = 10.sp
+            )
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(visible, key = { it.streamUrl }) { item ->
+                    ChannelCard(
+                        channel = item,
+                        active = selectedChannel?.streamUrl == item.streamUrl,
+                        favorite = isFavorite(item),
+                        onPlay = { onPlay(item) },
+                        onToggleFavorite = { onToggleFavorite(item) }
+                    )
                 }
             }
         }
-        Text(
-            "حالة المكتبة: بانتظار إعداد مصدر البيانات ومراجعة روابط المشاهدة القانونية لكل مزوّد على حدة.",
-            color = Silver,
-            fontSize = 12.sp
-        )
     }
 }
-
