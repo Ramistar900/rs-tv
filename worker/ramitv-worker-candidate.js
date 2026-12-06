@@ -559,7 +559,9 @@ async function adminRoute(request, env, url, parts) {
       published: body.enabled === undefined ? old.published === true : Boolean(body.enabled),
       enabled: body.enabled === undefined ? old.published === true : Boolean(body.enabled)
     };
-    await writeCatalog(env, catalog);
+    const removeUploadedLogo = body.logoUrl === null &&
+      old.logoUrl === WORKER_BASE + "/logo/" + id;
+    await writeCatalog(env, catalog, removeUploadedLogo ? { ["logo-" + id + ".json"]: null } : {});
     return json({ success: true, channel: id, metadata: catalog._meta[id] });
   }
   if (!catalog[id]) return json({ success: false, error: "القناة غير موجودة" }, 404);
