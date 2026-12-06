@@ -18,7 +18,8 @@ internal data class RamiTvCloudPlayback(
     val itemIndex: Int,
     val offsetSeconds: Double,
     val serverTimeMs: Long,
-    val scheduled: Boolean = false
+    val scheduled: Boolean = false,
+    val scheduleKey: String = ""
 )
 
 internal data class RamiAdScene(
@@ -326,7 +327,8 @@ internal object RamiTvCloudCatalog {
             itemIndex = adjustedIndex,
             offsetSeconds = adjustedOffset.coerceAtLeast(0.0),
             serverTimeMs = root.optLong("serverTimeMs", 0L),
-            scheduled = root.optBoolean("scheduled", false)
+            scheduled = root.optBoolean("scheduled", false),
+            scheduleKey = root.optString("scheduleKey")
         )
     }
 
