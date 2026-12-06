@@ -637,9 +637,12 @@ async function adminRoute(request, env, url, parts) {
       }
       catalog._meta[id] = { ...old, adminActivated: true, published: body.enabled, enabled: body.enabled };
       await writeCatalog(env, catalog);
-      const viewerVisible = summarize(catalog).channels.some(item => item.channel === id);
+      // Verify against a fresh read of the persisted catalogue, not the in-memory
+      // object that was just written. This catches storage propagation failures too.
+      const persistedCatalog = await fetchCatalog(env);
+      const viewerVisible = summarize(persistedCatalog).channels.some(item => item.channel === id);
       if (viewerVisible !== body.enabled) {
-        return json({ success: false, error: "لم تتطابق حالة النشر مع قائمة المشاهدين؛ أعد تحميل القناة." }, 503);
+        return json({ success: false, error: "حُفظ طلب التفعيل لكن الكتالوج المحفوظ لم يؤكد ظهوره في قائمة المشاهدين؛ أعد المحاولة بعد التحقق." }, 503);
       }
       return json({ success: true, channel: id, enabled: body.enabled, published: body.enabled, viewerVisible });
     }
