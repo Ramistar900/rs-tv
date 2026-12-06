@@ -482,6 +482,16 @@ internal object RamiTvCloudCatalog {
         }
     }
 
+    fun reorderAdminVideos(sessionToken: String, channelId: String, order: List<Int>): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
+        require(order.isNotEmpty() && order.distinct().size == order.size && order.all { it >= 0 })
+        val payload = JSONObject().put("order", org.json.JSONArray(order))
+        val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId/videos/reorder", sessionToken, "POST", payload)
+        require(result.optBoolean("success")) { result.optString("error", "تعذر إعادة ترتيب الفيديوهات") }
+        return "تم حفظ ترتيب فيديوهات القناة $channelId"
+    }
+
     fun removeAdminVideo(sessionToken: String, channelId: String, index: Int): String {
         require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
