@@ -367,15 +367,17 @@ internal object RamiTvCloudCatalog {
         }
     }
 
-    fun saveLogoSettings(sessionToken: String, channelId: String, logoUrl: String?, sizeDp: Int, position: String): String {
+    fun saveLogoSettings(sessionToken: String, channelId: String, logoUrl: String?, sizeDp: Int, position: String, animation: String = "none"): String {
         require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة يجب أن يكون بين 1 و999999" }
         require(logoUrl == null || (logoUrl.startsWith("https://") && logoUrl.length <= 2048)) { "أدخل رابط صورة HTTPS عاماً" }
         require(sizeDp in 48..180) { "حجم الشعار يجب أن يكون بين 48 و180" }
         require(position in setOf("top_left", "top_right", "above_clock")) { "موضع الشعار غير صالح" }
+        require(animation in setOf("none", "float", "pulse", "slide")) { "حركة الشعار غير صالحة" }
         val payload = JSONObject()
             .put("logoSizeDp", sizeDp)
             .put("logoPosition", position)
+            .put("logoAnimation", animation)
         // Omit logoUrl when no new URL is supplied so existing channel artwork is preserved.
         if (logoUrl != null) payload.put("logoUrl", logoUrl)
         val result = requestAdminJson(
