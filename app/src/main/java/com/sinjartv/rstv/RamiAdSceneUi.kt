@@ -27,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -74,20 +75,29 @@ internal fun RamiAdSceneRenderer(
     }
 
     val scene = scenes.getOrNull(sceneIndex)
-    LaunchedEffect(channelId, scene?.id, scene?.durationSeconds) {
+    LaunchedEffect(channelId, sceneIndex, scene?.durationSeconds, player) {
         if (scene == null) return@LaunchedEffect
         if (scene.type == "video" && scene.mediaUrl != null) {
-            player?.stop()
-            player?.clearMediaItems()
-            player?.setMediaItem(MediaItem.fromUri(scene.mediaUrl))
-            player?.prepare()
-            player?.playWhenReady = true
+            if (player != null) {
+                player.stop()
+                player.clearMediaItems()
+                player.setMediaItem(MediaItem.fromUri(scene.mediaUrl))
+                player.prepare()
+                player.playWhenReady = true
+            }
         } else {
             player?.stop()
             player?.clearMediaItems()
         }
         delay(scene.durationSeconds * 1000L)
-        sceneIndex = (sceneIndex + 1) % scenes.size
+        if (scenes.isNotEmpty()) sceneIndex = (sceneIndex + 1) % scenes.size
+    }
+
+    DisposableEffect(channelId, player) {
+        onDispose {
+            player?.stop()
+            player?.clearMediaItems()
+        }
     }
 
     Box(modifier = modifier.fillMaxSize().background(scene?.let { sceneColor(it.backgroundColor, Color(0xFF08090C)) } ?: Color.Black), contentAlignment = Alignment.Center) {
@@ -106,6 +116,11 @@ internal fun RamiAdSceneRenderer(
                     update = { view -> Glide.with(view).load(scene.mediaUrl).into(view) }
                 )
             }
+            scene.type == "video" && player == null -> Text(
+                "مشغل الفيديو غير متاح حالياً",
+                color = Color.White,
+                textAlign = TextAlign.Center
+            )
             scene.type == "video" -> AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { viewContext ->

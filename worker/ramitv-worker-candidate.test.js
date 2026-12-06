@@ -846,6 +846,37 @@ test("normalizes Damascus schedule and fixed broadcast style settings", () => {
   assert.equal(catalog._meta["1"].tickerShape, "pill");
 });
 
+test("scheduled playback calculates elapsed offset to the exact second", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": {
+      schedule: [{ videoIndex: 1, startTime: "17:00", weekdays: [6] }]
+    } }
+  });
+  const result = playback(catalog, "1", Date.parse("2026-12-05T14:00:59Z"));
+  assert.equal(result.scheduled, true);
+  assert.equal(result.itemIndex, 1);
+  assert.equal(result.offsetSeconds, 59);
+  assert.equal(result.scheduleKey, "6:17:00:1");
+});
+
+test("schedule key changes when the same video is scheduled in a new slot", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": {
+      schedule: [
+        { videoIndex: 1, startTime: "17:00", weekdays: [6] },
+        { videoIndex: 1, startTime: "18:00", weekdays: [6] }
+      ]
+    } }
+  });
+  const first = playback(catalog, "1", Date.parse("2026-12-05T14:30:00Z"));
+  const second = playback(catalog, "1", Date.parse("2026-12-05T15:00:00Z"));
+  assert.equal(first.itemIndex, second.itemIndex);
+  assert.notEqual(first.scheduleKey, second.scheduleKey);
+  assert.equal(second.offsetSeconds, 0);
+});
+
 test("selects scheduled video using Damascus 24-hour clock and English digits", () => {
   const catalog = normalizeCatalog({
     "1": sample["1"],

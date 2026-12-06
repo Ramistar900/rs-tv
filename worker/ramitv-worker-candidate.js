@@ -251,11 +251,18 @@ function normalizeProgrammeSchedule(value) {
 function damascusClock(nowMs) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Damascus", weekday: "short", hour: "2-digit", minute: "2-digit",
-    hourCycle: "h23", numberingSystem: "latn"
+    second: "2-digit", hourCycle: "h23", numberingSystem: "latn"
   }).formatToParts(new Date(nowMs));
   const get = type => parts.find(part => part.type === type)?.value || "";
   const weekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  return { day: weekdays.indexOf(get("weekday")), time: get("hour") + ":" + get("minute") };
+  const hour = Number(get("hour"));
+  const minute = Number(get("minute"));
+  const second = Number(get("second"));
+  return {
+    day: weekdays.indexOf(get("weekday")),
+    time: get("hour") + ":" + get("minute"),
+    secondsOfDay: hour * 3600 + minute * 60 + second
+  };
 }
 function playback(catalog, id, nowMs = Date.now()) {
   const videos = catalog[id] || [];
@@ -275,8 +282,8 @@ function playback(catalog, id, nowMs = Date.now()) {
   if (activeSchedule) {
     itemIndex = activeSchedule.videoIndex;
     const [hour, minute] = activeSchedule.startTime.split(":").map(Number);
-    const [nowHour, nowMinute] = clock.time.split(":").map(Number);
-    const elapsedSeconds = Math.max(0, (nowHour * 60 + nowMinute - hour * 60 - minute) * 60);
+    const scheduleStartSeconds = hour * 3600 + minute * 60;
+    const elapsedSeconds = Math.max(0, clock.secondsOfDay - scheduleStartSeconds);
     remaining = elapsedSeconds % videos[itemIndex].duration;
     scheduled = true;
   } else {
@@ -307,6 +314,9 @@ function playback(catalog, id, nowMs = Date.now()) {
     nextItem: videos[nextItemIndex],
     videoCount: videos.length,
     scheduled,
+    scheduleKey: scheduled
+      ? clock.day + ":" + activeSchedule.startTime + ":" + activeSchedule.videoIndex
+      : "playlist",
     timezone: "Asia/Damascus",
     clockTime: clock.time,
     clockLabel: "سوريا",
