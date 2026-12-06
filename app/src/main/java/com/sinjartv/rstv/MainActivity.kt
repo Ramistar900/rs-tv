@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -44,6 +45,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -1821,6 +1823,10 @@ private fun LiveContent(
         }
     }
     var showChannelTable by remember { mutableStateOf(false) }
+    var showExitChannelConfirmation by remember { mutableStateOf(false) }
+    fun requestExitFullscreen() {
+        showExitChannelConfirmation = true
+    }
     val fullscreenFocusRequester = remember { FocusRequester() }
     var orderedGroups by remember { mutableStateOf(emptyList<Pair<String, List<RSTVChannel>>>()) }
     var numberedChannels by remember { mutableStateOf(emptyList<Pair<Int, RSTVChannel>>()) }
@@ -1859,7 +1865,7 @@ private fun LiveContent(
             showChannelTable = false
         } else {
             RoyalUiSounds.play(context, RoyalUiSound.MEDIA_FULLSCREEN_EXIT)
-            onExitFullscreen()
+            requestExitFullscreen()
         }
     }
 
@@ -1894,9 +1900,22 @@ private fun LiveContent(
                     contentDescription = "شعار القناة",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .align(if (selectedChannel.logoPosition == "top_left") AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
-                        .padding(24.dp)
-                        .size(selectedChannel.logoSizeDp.coerceIn(48, 180).dp)
+                        .align(
+                            when (selectedChannel.logoPosition) {
+                                "top_left" -> AbsoluteAlignment.TopLeft
+                                "above_clock" -> AbsoluteAlignment.BottomRight
+                                else -> AbsoluteAlignment.TopRight
+                            }
+                        )
+                        .then(
+                            if (selectedChannel.logoPosition == "above_clock") {
+                                Modifier.absolutePadding(right = 16.dp, bottom = 58.dp)
+                                    .size(selectedChannel.logoSizeDp.coerceIn(40, 72).dp)
+                            } else {
+                                Modifier.padding(24.dp)
+                                    .size(selectedChannel.logoSizeDp.coerceIn(48, 180).dp)
+                            }
+                        )
                         .graphicsLayer {
                             scaleX = logoMotionScale
                             scaleY = logoMotionScale
@@ -1935,7 +1954,7 @@ private fun LiveContent(
                                     showChannelTable = false
                                 } else {
                                     RoyalUiSounds.play(context, RoyalUiSound.MEDIA_FULLSCREEN_EXIT)
-                                    onExitFullscreen()
+                                    requestExitFullscreen()
                                 }
                                 true
                         } else when (event.key) {
@@ -2034,6 +2053,30 @@ private fun LiveContent(
                                     channel = selectedChannel,
                                     modifier = Modifier.align(Alignment.BottomCenter)
                                 )
+                                if (channelLogoBitmap != null && selectedChannel.logoUrl != null) {
+                                    Image(
+                                        bitmap = channelLogoBitmap!!.asImageBitmap(),
+                                        contentDescription = "شعار القناة",
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .align(
+                                                when (selectedChannel.logoPosition) {
+                                                    "top_left" -> AbsoluteAlignment.TopLeft
+                                                    "above_clock" -> AbsoluteAlignment.BottomRight
+                                                    else -> AbsoluteAlignment.TopRight
+                                                }
+                                            )
+                                            .then(
+                                                if (selectedChannel.logoPosition == "above_clock") {
+                                                    Modifier.absolutePadding(right = 12.dp, bottom = 56.dp)
+                                                        .size(selectedChannel.logoSizeDp.coerceIn(40, 64).dp)
+                                                } else {
+                                                    Modifier.padding(18.dp)
+                                                        .size(selectedChannel.logoSizeDp.coerceIn(48, 180).dp)
+                                                }
+                                            )
+                                    )
+                                }
                             }
                             PlayerWatermark(Modifier.align(Alignment.BottomEnd).padding(10.dp))
                         }
@@ -2102,6 +2145,25 @@ private fun LiveContent(
                 showChannelTable = false
                 onPlay(channel)
             }
+        )
+    }
+    if (showExitChannelConfirmation && isFullscreenPlayer) {
+        AlertDialog(
+            onDismissRequest = { showExitChannelConfirmation = false },
+            title = { Text("الخروج من القناة؟", color = SoftWhite) },
+            text = { Text("هل تود الخروج من مشاهدة هذه القناة بملء الشاشة؟", color = MutedText) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showExitChannelConfirmation = false
+                    onExitFullscreen()
+                }) { Text("نعم، خروج", color = AccentRed) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showExitChannelConfirmation = false }) {
+                    Text("البقاء في القناة", color = Silver)
+                }
+            },
+            containerColor = PanelRaised
         )
     }
 
@@ -2877,6 +2939,9 @@ private fun RamiCloudAdminContent(
     var cloudAdminStatus by remember { mutableStateOf("تم التحقق من جلسة الإدارة؛ يمكنك إدارة القنوات المشتركة.") }
     var cloudAdminBusy by remember { mutableStateOf(false) }
     val cloudAdminChannels = remember { mutableStateListOf<RamiTvAdminChannel>() }
+    var cloudAdminVideos by remember { mutableStateOf<List<RamiTvCloudVideo>>(emptyList()) }
+    var cloudEditingVideoIndex by remember { mutableIntStateOf(-1) }
+    val cloudAdminListState = rememberLazyListState()
     val parsedMediaUri = remember(cloudMediaUrl) {
         runCatching { java.net.URI(cloudMediaUrl.trim()) }.getOrNull()
     }
@@ -2957,17 +3022,34 @@ private fun RamiCloudAdminContent(
         modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.Tv, contentDescription = null, tint = Silver, modifier = Modifier.size(38.dp))
-            Column(Modifier.weight(1f)) {
-                Text("إدارة قنوات RAMİ TV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Black)
-                Text("تحكم موحد بالقنوات والفيديوهات والشعار", color = MutedText, fontSize = 11.sp)
-            }
-            IconButton(onClick = onClose) {
-                Icon(Icons.Outlined.Close, contentDescription = "إغلاق لوحة الإدارة", tint = AccentRed)
+        Card(
+            modifier = Modifier.fillMaxWidth().border(1.dp, AccentRed.copy(alpha = 0.38f), RoundedCornerShape(18.dp)),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier.size(46.dp).background(AccentRed.copy(alpha = 0.14f), RoundedCornerShape(13.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Outlined.Tv, contentDescription = null, tint = AccentRed, modifier = Modifier.size(27.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("إدارة قنوات RAMİ TV", color = SoftWhite, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                    Text("لوحة سحابية • تحكم بالقنوات والفيديوهات والبث", color = MutedText, fontSize = 10.sp)
+                    Text("الإعدادات تُحفظ على الخادم وتظهر للمشاهدين بعد التفعيل", color = Silver, fontSize = 9.sp)
+                }
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Outlined.Close, contentDescription = "إغلاق لوحة الإدارة", tint = AccentRed)
+                }
             }
         }
         LazyColumn(
+            state = cloudAdminListState,
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
@@ -3112,14 +3194,25 @@ private fun RamiCloudAdminContent(
                                 scope.launch {
                                     runCatching {
                                         withContext(Dispatchers.IO) {
-                                            RamiTvCloudCatalog.appendVideo(
-                                                adminSessionToken,
-                                                channelId,
-                                                cloudMediaUrl.trim(),
-                                                duration
-                                            )
+                                            val message = if (cloudEditingVideoIndex >= 0) {
+                                                RamiTvCloudCatalog.updateAdminVideo(
+                                                    adminSessionToken, channelId, cloudEditingVideoIndex,
+                                                    cloudMediaUrl.trim(), duration
+                                                )
+                                            } else {
+                                                RamiTvCloudCatalog.appendVideo(
+                                                    adminSessionToken, channelId, cloudMediaUrl.trim(), duration
+                                                )
+                                            }
+                                            message to RamiTvCloudCatalog.loadAdminVideos(adminSessionToken, channelId)
                                         }
-                                    }.onSuccess { message ->
+                                    }.onSuccess { (message, updatedVideos) ->
+                                        cloudAdminVideos = updatedVideos
+                                        val channelIndex = cloudAdminChannels.indexOfFirst { it.channel == channelId }
+                                        if (channelIndex >= 0) {
+                                            cloudAdminChannels[channelIndex] = cloudAdminChannels[channelIndex].copy(videoCount = updatedVideos.size)
+                                        }
+                                        cloudEditingVideoIndex = -1
                                         cloudAdminStatus = message
                                         cloudMediaUrl = ""
                                         cloudDuration = "21600"
@@ -3135,8 +3228,68 @@ private fun RamiCloudAdminContent(
                                 containerColor = AccentRed,
                                 contentColor = ScreenBlack
                             )
-                        ) { Text(if (cloudAdminBusy) "جارٍ النشر..." else "إضافة الفيديو إلى القناة المشتركة") }
+                        ) {
+                            Text(
+                                when {
+                                    cloudAdminBusy -> "جارٍ الحفظ..."
+                                    cloudEditingVideoIndex >= 0 -> "حفظ تعديل الفيديو"
+                                    else -> "إضافة الفيديو إلى القناة المشتركة"
+                                }
+                            )
+                        }
                         Text(addVideoDisabledReason, color = if (canAppendVideo) Silver else MutedText, fontSize = 10.sp)
+                        if (cloudAdminVideos.isNotEmpty()) {
+                            Text("فيديوهات القناة المختارة", color = Silver, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            cloudAdminVideos.forEachIndexed { videoIndex, video ->
+                                Row(
+                                    Modifier.fillMaxWidth().background(PanelRaised, RoundedCornerShape(8.dp)).padding(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(video.title.ifBlank { "فيديو ${videoIndex + 1}" }, color = SoftWhite, fontSize = 11.sp, maxLines = 1)
+                                        Text(video.url, color = MutedText, fontSize = 9.sp, maxLines = 1)
+                                        Text("${video.type.uppercase(Locale.ROOT)} • ${video.durationSeconds.toLong()} ثانية", color = MutedText, fontSize = 9.sp)
+                                    }
+                                    TextButton(
+                                        enabled = !cloudAdminBusy,
+                                        onClick = {
+                                            cloudEditingVideoIndex = videoIndex
+                                            cloudMediaUrl = video.url
+                                            cloudDuration = video.durationSeconds.toLong().toString()
+                                            cloudAdminStatus = "عدّل الرابط أو المدة ثم اضغط حفظ تعديل الفيديو."
+                                            scope.launch { cloudAdminListState.animateScrollToItem(1) }
+                                        }
+                                    ) { Text("تعديل", color = Silver) }
+                                    TextButton(
+                                        enabled = !cloudAdminBusy,
+                                        onClick = {
+                                            cloudAdminBusy = true
+                                            scope.launch {
+                                                runCatching {
+                                                    withContext(Dispatchers.IO) {
+                                                        RamiTvCloudCatalog.removeAdminVideo(adminSessionToken, cloudChannelNumber, videoIndex)
+                                                        RamiTvCloudCatalog.loadAdminVideos(adminSessionToken, cloudChannelNumber)
+                                                    }
+                                                }.onSuccess { updated ->
+                                                    cloudAdminVideos = updated
+                                                    val channelIndex = cloudAdminChannels.indexOfFirst { it.channel == cloudChannelNumber }
+                                                    if (channelIndex >= 0) {
+                                                        cloudAdminChannels[channelIndex] = cloudAdminChannels[channelIndex].copy(videoCount = updated.size)
+                                                    }
+                                                    if (cloudEditingVideoIndex == videoIndex) cloudEditingVideoIndex = -1
+                                                    cloudAdminStatus = "تم حذف الفيديو وتحديث قائمة القناة."
+                                                    onCloudCatalogChanged()
+                                                }.onFailure { error ->
+                                                    cloudAdminStatus = error.message ?: "تعذر حذف الفيديو"
+                                                }
+                                                cloudAdminBusy = false
+                                            }
+                                        }
+                                    ) { Text("حذف", color = AccentRed) }
+                                }
+                            }
+                        }
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Outlined.Image, contentDescription = null, tint = Silver, modifier = Modifier.size(22.dp))
                             Text("الشعار ومكان ظهوره", color = Silver, fontWeight = FontWeight.Bold)
@@ -3161,6 +3314,12 @@ private fun RamiCloudAdminContent(
                         Text("حجم الشعار: $cloudLogoSize dp", color = MutedText, fontSize = 11.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
+                                enabled = cloudLogoSize > 48 && !cloudAdminBusy,
+                                onClick = { cloudLogoSize = (cloudLogoSize - 8).coerceAtLeast(48) },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(containerColor = PanelRaised)
+                            ) { Text("تصغير الشعار") }
+                            Button(
                                 enabled = cloudLogoSize < 180 && !cloudAdminBusy,
                                 onClick = { cloudLogoSize = (cloudLogoSize + 8).coerceAtMost(180) },
                                 modifier = Modifier.weight(1f)
@@ -3170,18 +3329,23 @@ private fun RamiCloudAdminContent(
                                 Text("تكبير الشعار")
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Button(
                                 onClick = { cloudLogoPosition = "top_right" },
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "top_right") AccentRed else PanelRaised)
-                            ) { Text("يمين الشاشة") }
+                            ) { Text("أعلى اليمين") }
                             Button(
                                 onClick = { cloudLogoPosition = "top_left" },
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "top_left") AccentRed else PanelRaised)
-                            ) { Text("يسار الشاشة") }
+                            ) { Text("أعلى اليسار") }
                         }
+                        Button(
+                            onClick = { cloudLogoPosition = "above_clock" },
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(containerColor = if (cloudLogoPosition == "above_clock") AccentRed else PanelRaised)
+                        ) { Text("فوق مستطيل الساعة") }
                         Text(cloudAdminStatus, color = MutedText, fontSize = 11.sp)
                         Text(
                             "القناة لا تظهر لأي مشاهد إلا بعد تفعيلها من هنا، حتى لو كان رابط البث يعمل.",
@@ -3220,10 +3384,13 @@ private fun RamiCloudAdminContent(
                             var logoMotion by remember(channel.channel, channel.logoAnimation) { mutableStateOf(channel.logoAnimation) }
                             var tickerColor by remember(channel.channel, channel.tickerBackground) { mutableStateOf(channel.tickerBackground) }
                             var tickerShape by remember(channel.channel, channel.tickerShape) { mutableStateOf(channel.tickerShape) }
+                            var tickerText by remember(channel.channel, channel.tickerText) { mutableStateOf(channel.tickerText) }
+                            var tickerTextSize by remember(channel.channel, channel.tickerTextSizeSp) { mutableIntStateOf(channel.tickerTextSizeSp) }
+                            var tickerEnabled by remember(channel.channel, channel.tickerEnabled) { mutableStateOf(channel.tickerEnabled) }
                             Card(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().border(1.dp, AccentRed.copy(alpha = 0.18f), RoundedCornerShape(16.dp)),
                                 colors = CardDefaults.cardColors(containerColor = PanelRaised),
-                                shape = RoundedCornerShape(12.dp)
+                                shape = RoundedCornerShape(16.dp)
                             ) {
                                 Column(
                                     Modifier.fillMaxWidth().padding(10.dp),
@@ -3232,7 +3399,7 @@ private fun RamiCloudAdminContent(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
                                             Text(channel.name.ifBlank { "RAMİ TV ${channel.channel}" }, color = SoftWhite, fontWeight = FontWeight.Bold)
-                                            Text("قسم مستقل • القناة ${channel.channel} • ${channel.videoCount} فيديو", color = MutedText, fontSize = 10.sp)
+                                            Text("قناة سحابية • رقم ${channel.channel} • ${channel.videoCount} فيديو", color = MutedText, fontSize = 10.sp)
                                             Text(if (channel.enabled) "ظاهرة للمشاهدين" else "مخفية", color = MutedText, fontSize = 10.sp)
                                         }
                                         Button(
@@ -3243,7 +3410,18 @@ private fun RamiCloudAdminContent(
                                                 cloudLogoUrl = channel.logoUrl.orEmpty()
                                                 cloudLogoSize = channel.logoSizeDp
                                                 cloudLogoPosition = channel.logoPosition
-                                                cloudAdminStatus = "تم اختيار القناة ${channel.channel} للتعديل."
+                                                cloudAdminStatus = "تم تحميل إعدادات القناة ${channel.channel}."
+                                                cloudAdminVideos = emptyList()
+                                                cloudEditingVideoIndex = -1
+                                                scope.launch {
+                                                    cloudAdminListState.animateScrollToItem(1)
+                                                    runCatching {
+                                                        withContext(Dispatchers.IO) {
+                                                            RamiTvCloudCatalog.loadAdminVideos(adminSessionToken, channel.channel)
+                                                        }
+                                                    }.onSuccess { cloudAdminVideos = it }
+                                                        .onFailure { cloudAdminStatus = it.message ?: "تعذر تحميل فيديوهات القناة" }
+                                                }
                                             },
                                             colors = ButtonDefaults.buttonColors(containerColor = ScreenBlack)
                                         ) { Text("إعدادات القناة") }
@@ -3274,6 +3452,23 @@ private fun RamiCloudAdminContent(
                                                 contentColor = SoftWhite
                                             )
                                         ) { Text(if (channel.enabled) "إخفاء" else "تفعيل") }
+                                    }
+                                    Text("الشريط الإخباري • النص والحجم واللون والشكل", color = SoftWhite, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                                    OutlinedTextField(
+                                        value = tickerText,
+                                        onValueChange = { tickerText = it.take(1000) },
+                                        label = { Text("نص الشريط الإخباري") },
+                                        placeholder = { Text("اكتب الأخبار أو الرسالة التي تظهر للمشاهدين") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true
+                                    )
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Text("حجم النص: ${tickerTextSize}sp", color = MutedText, fontSize = 10.sp, modifier = Modifier.weight(1f))
+                                        TextButton(onClick = { tickerTextSize = (tickerTextSize - 1).coerceAtLeast(10) }) { Text("تصغير", color = Silver) }
+                                        TextButton(onClick = { tickerTextSize = (tickerTextSize + 1).coerceAtMost(28) }) { Text("تكبير", color = Silver) }
+                                        TextButton(onClick = { tickerEnabled = !tickerEnabled }) {
+                                            Text(if (tickerEnabled) "إيقاف الشريط" else "تشغيل الشريط", color = if (tickerEnabled) AccentRed else Silver)
+                                        }
                                     }
                                     Text("جدول البرامج • توقيت سوريا • 24 ساعة", color = SoftWhite, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                                     channel.schedule.forEach { slot ->
@@ -3332,7 +3527,8 @@ private fun RamiCloudAdminContent(
                                                     withContext(Dispatchers.IO) {
                                                         RamiTvCloudCatalog.saveBroadcastSettings(
                                                             adminSessionToken, channel.channel, nextSchedule,
-                                                            logoMotion, tickerColor, tickerShape
+                                                            logoMotion, tickerColor, tickerShape,
+                                                            tickerText, tickerTextSize, tickerEnabled
                                                         )
                                                     }
                                                 }.onSuccess { message ->
@@ -3341,7 +3537,10 @@ private fun RamiCloudAdminContent(
                                                         schedule = nextSchedule,
                                                         logoAnimation = logoMotion,
                                                         tickerBackground = tickerColor,
-                                                        tickerShape = tickerShape
+                                                        tickerShape = tickerShape,
+                                                        tickerText = tickerText,
+                                                        tickerTextSizeSp = tickerTextSize,
+                                                        tickerEnabled = tickerEnabled
                                                     )
                                                     cloudAdminStatus = message
                                                 }.onFailure { error ->
@@ -3401,36 +3600,43 @@ private fun RamiCloudBroadcastOverlay(
         "pill" -> RoundedCornerShape(50)
         else -> RoundedCornerShape(9.dp)
     }
-    Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier.weight(1f).heightIn(min = 46.dp)
-                .background(tickerColor, tickerShape).padding(horizontal = 14.dp, vertical = 8.dp),
-            contentAlignment = Alignment.CenterStart
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Row(
+            modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                "بث مباشر • ${channel.name}",
-                color = Color.White,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1
-            )
-        }
+        // In the RTL layout the clock is first, moving it to the opposite side.
         Column(
-            modifier = Modifier.background(tickerColor, tickerShape)
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+            modifier = Modifier
+                .background(tickerColor.copy(alpha = 0.82f), RoundedCornerShape(5.dp))
+                .heightIn(min = 31.dp)
+                .padding(horizontal = 8.dp, vertical = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(hour, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(":", color = Color.White.copy(alpha = if (colonVisible) 1f else 0.25f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(minute, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(hour, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(":", color = Color.White.copy(alpha = if (colonVisible) 1f else 0.25f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(minute, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             }
-            Text("سوريا", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+            Text("سوريا", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Medium)
+        }
+        if (channel.tickerEnabled) {
+            Box(
+                modifier = Modifier.weight(1f).heightIn(min = 34.dp)
+                    .background(tickerColor, tickerShape).padding(horizontal = 12.dp, vertical = 5.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    channel.tickerText.ifBlank { "بث مباشر • ${channel.name}" },
+                    color = Color.White,
+                    fontSize = channel.tickerTextSizeSp.coerceIn(10, 28).sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+            }
+        }
         }
     }
 }

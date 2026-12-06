@@ -157,22 +157,21 @@ function normalizeCatalog(input) {
       logoUrl: meta?.logoUrl ? String(meta.logoUrl).slice(0, 2048) :
         (legacyChannelMeta.logoUrl ? String(legacyChannelMeta.logoUrl).slice(0, 2048) : null),
       logoSizeDp: Math.max(48, Math.min(180, Number(meta?.logoSizeDp) || 96)),
-      logoPosition: meta?.logoPosition === "top_left" ? "top_left" : "top_right",
+      logoPosition: ["top_left", "top_right", "above_clock"].includes(meta?.logoPosition) ? meta.logoPosition : "top_right",
       logoAnimation: ["none", "float", "pulse", "slide"].includes(meta?.logoAnimation) ? meta.logoAnimation : "none",
       tickerBackground: ["black", "red", "blue", "green", "gold", "purple"].includes(meta?.tickerBackground) ? meta.tickerBackground : "black",
       tickerShape: ["square", "rounded", "pill"].includes(meta?.tickerShape) ? meta.tickerShape : "rounded",
+      tickerText: typeof meta?.tickerText === "string" ? meta.tickerText.slice(0, 1000) : "",
+      tickerTextSizeSp: Math.max(10, Math.min(28, Number(meta?.tickerTextSizeSp) || 14)),
+      tickerEnabled: meta?.tickerEnabled !== false,
       schedule: normalizeProgrammeSchedule(meta?.schedule),
       channelType: meta?.channelType === "ad_scene" ? "ad_scene" : "video",
       scenes: normalizeAdScenes(meta?.scenes),
-      // Preserve the existing production catalog's explicit legacy enabled flag.
-      // An explicit published=false always wins; otherwise enabled=true is the
-      // backward-compatible signal that the old admin UI had activated the channel.
-      published: meta?.published === undefined
-        ? (meta?.enabled ?? legacyChannelMeta.enabled) === true
-        : meta.published === true,
-      enabled: meta?.published === undefined
-        ? (meta?.enabled ?? legacyChannelMeta.enabled) === true
-        : meta.published === true
+      // Old enabled flags may have come from automatic provisioning, not explicit publication.
+      // Only the dedicated published=true field makes a channel visible to viewers.
+      adminActivated: meta?.adminActivated === true || legacyChannelMeta.adminActivated === true,
+      published: (meta?.adminActivated === true || legacyChannelMeta.adminActivated === true) && meta?.published === true,
+      enabled: (meta?.adminActivated === true || legacyChannelMeta.adminActivated === true) && meta?.published === true
     };
   }
   return out;
@@ -199,7 +198,7 @@ async function fetchCatalog(env) {
   return normalizeCatalog(raw);
 }
 function channelMeta(catalog, id) {
-  return catalog._meta?.[id] || { name: "RAMI TV " + id, logoUrl: null, enabled: false, published: false };
+  return catalog._meta?.[id] || { name: "RAMI TV " + id, logoUrl: null, enabled: false, published: false, adminActivated: false };
 }
 function summarize(catalog) {
   const channels = [];
@@ -223,6 +222,9 @@ function summarize(catalog) {
       logoAnimation: meta.logoAnimation,
       tickerBackground: meta.tickerBackground,
       tickerShape: meta.tickerShape,
+      tickerText: meta.tickerText,
+      tickerTextSizeSp: meta.tickerTextSizeSp,
+      tickerEnabled: meta.tickerEnabled,
       videoCount: videos.length,
       totalDuration: videos.reduce((sum, item) => sum + item.duration, 0)
     });
@@ -467,6 +469,7 @@ async function adminRoute(request, env, url, parts) {
         return { channel: id, name: meta.name, logoUrl: meta.logoUrl, logoSizeDp: meta.logoSizeDp,
           logoPosition: meta.logoPosition, logoAnimation: meta.logoAnimation,
           tickerBackground: meta.tickerBackground, tickerShape: meta.tickerShape,
+          tickerText: meta.tickerText, tickerTextSizeSp: meta.tickerTextSizeSp, tickerEnabled: meta.tickerEnabled,
           schedule: meta.schedule, channelType: meta.channelType, sceneCount: meta.scenes.length,
           scenes: meta.scenes, enabled: meta.published === true, videoCount: catalog[id].length, ready: true };
       });
@@ -480,8 +483,9 @@ async function adminRoute(request, env, url, parts) {
       if (!catalog[id]) catalog[id] = [];
       if (!catalog._meta[id]) catalog._meta[id] = {
         name: "RAMI TV " + id, logoUrl: null, logoAnimation: "none",
-        tickerBackground: "black", tickerShape: "rounded", schedule: [],
-        enabled: false, published: false
+        tickerBackground: "black", tickerShape: "rounded", tickerText: "",
+        tickerTextSizeSp: 14, tickerEnabled: true, schedule: [],
+        enabled: false, published: false, adminActivated: false
       };
     }
     await writeCatalog(env, catalog);
@@ -509,8 +513,9 @@ async function adminRoute(request, env, url, parts) {
     catalog._meta ||= {};
     const channelType = body.channelType === "ad_scene" ? "ad_scene" : "video";
     catalog._meta[id] = { name: String(body.name || ("RAMI TV " + id)).slice(0, 80), logoUrl: null,
-      logoAnimation: "none", tickerBackground: "black", tickerShape: "rounded", schedule: [],
-      channelType, scenes: [], enabled: false, published: false };
+      logoAnimation: "none", tickerBackground: "black", tickerShape: "rounded",
+      tickerText: "", tickerTextSizeSp: 14, tickerEnabled: true, schedule: [],
+      channelType, scenes: [], enabled: false, published: false, adminActivated: false };
     await writeCatalog(env, catalog);
     return json({ success: true, channel: id });
   }
@@ -529,14 +534,18 @@ async function adminRoute(request, env, url, parts) {
       name: body.name === undefined ? old.name : String(body.name).trim().slice(0, 80),
       logoUrl: body.logoUrl === undefined ? old.logoUrl : (body.logoUrl ? String(body.logoUrl).slice(0, 2048) : null),
       logoSizeDp: body.logoSizeDp === undefined ? old.logoSizeDp : Math.max(48, Math.min(180, Number(body.logoSizeDp) || 96)),
-      logoPosition: body.logoPosition === undefined ? old.logoPosition : (body.logoPosition === "top_left" ? "top_left" : "top_right"),
+      logoPosition: body.logoPosition === undefined ? old.logoPosition : (["top_left", "top_right", "above_clock"].includes(body.logoPosition) ? body.logoPosition : "top_right"),
       logoAnimation: body.logoAnimation === undefined ? old.logoAnimation : (["none", "float", "pulse", "slide"].includes(body.logoAnimation) ? body.logoAnimation : "none"),
       tickerBackground: body.tickerBackground === undefined ? old.tickerBackground : (["black", "red", "blue", "green", "gold", "purple"].includes(body.tickerBackground) ? body.tickerBackground : "black"),
       tickerShape: body.tickerShape === undefined ? old.tickerShape : (["square", "rounded", "pill"].includes(body.tickerShape) ? body.tickerShape : "rounded"),
+      tickerText: body.tickerText === undefined ? old.tickerText : String(body.tickerText).slice(0, 1000),
+      tickerTextSizeSp: body.tickerTextSizeSp === undefined ? old.tickerTextSizeSp : Math.max(10, Math.min(28, Number(body.tickerTextSizeSp) || 14)),
+      tickerEnabled: body.tickerEnabled === undefined ? old.tickerEnabled !== false : body.tickerEnabled === true,
       schedule: body.schedule === undefined ? old.schedule : normalizeProgrammeSchedule(body.schedule),
       channelType: body.channelType === undefined ? old.channelType : (body.channelType === "ad_scene" ? "ad_scene" : "video"),
       scenes: body.scenes === undefined ? old.scenes : normalizeAdScenes(body.scenes),
       // The admin toggle is the only way to publish a channel to viewers.
+      adminActivated: body.enabled === undefined ? old.adminActivated === true : true,
       published: body.enabled === undefined ? old.published === true : Boolean(body.enabled),
       enabled: body.enabled === undefined ? old.published === true : Boolean(body.enabled)
     };
@@ -574,7 +583,7 @@ async function adminRoute(request, env, url, parts) {
     if (body.action === "setEnabled" && typeof body.enabled === "boolean") {
       catalog._meta ||= {};
       const old = channelMeta(catalog, id);
-      catalog._meta[id] = { ...old, published: body.enabled, enabled: body.enabled };
+      catalog._meta[id] = { ...old, adminActivated: true, published: body.enabled, enabled: body.enabled };
       await writeCatalog(env, catalog);
       return json({ success: true, channel: id, enabled: body.enabled, published: body.enabled });
     }

@@ -3,6 +3,7 @@ package com.sinjartv.rstv
 import android.content.Intent
 import android.os.Bundle
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
@@ -88,7 +89,16 @@ class RamiTvOnePlaybackService : MediaSessionService() {
                 "Invalid cloud RAMI TV playlist"
             }
             player.repeatMode = Player.REPEAT_MODE_ALL
-            player.setMediaItems(playlistUrls.map { MediaItem.fromUri(it) }, 0, positionMs)
+            player.setMediaItems(playlistUrls.map { streamUrl ->
+                MediaItem.Builder()
+                    .setUri(streamUrl)
+                    .apply {
+                        if (CloudMediaUrlClassifier.isHlsPlaylistUrl(streamUrl)) {
+                            setMimeType(MimeTypes.APPLICATION_M3U8)
+                        }
+                    }
+                    .build()
+            }, 0, positionMs)
         } else {
             val httpFactory = DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers)
             val sourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpFactory))

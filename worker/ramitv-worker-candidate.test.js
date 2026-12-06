@@ -7,7 +7,7 @@ const sample = {
     { url: "https://archive.org/download/demo/video.mp4", type: "mp4", duration: 120, title: "sample" },
     { url: "https://archive.org/download/demo/second.mp4", type: "mp4", duration: 180 }
   ],
-  "_meta": { "1": { name: "قناة تجريبية", enabled: true, published: true, logoUrl: null } }
+  "_meta": { "1": { name: "قناة تجريبية", enabled: true, published: true, adminActivated: true, logoUrl: null } }
 };
 
 const testEnv = () => ({
@@ -52,7 +52,7 @@ test("does not publish a channel merely because it has videos when no enable fla
   assert.equal(summarize(catalog).channels.length, 0);
 });
 
-test("migrates an explicitly enabled legacy channel into the shared published catalog", () => {
+test("legacy enabled flags do not publish channels without an explicit published=true", () => {
   const catalog = normalizeCatalog({
     "1": sample["1"],
     "2": [],
@@ -61,15 +61,12 @@ test("migrates an explicitly enabled legacy channel into the shared published ca
       "2": { name: "Empty channel", enabled: true }
     }
   });
-  assert.equal(catalog._meta["1"].published, true);
-  assert.equal(summarize(catalog).channels.length, 1);
-  assert.equal(summarize(catalog).channels[0].channel, "1");
-  assert.equal(summarize(catalog).channels[0].videoCount, 2);
-  assert.equal(catalog._meta["2"].published, true);
-  assert.equal(summarize(catalog).channels.some(item => item.channel === "2"), false);
+  assert.equal(catalog._meta["1"].published, false);
+  assert.equal(catalog._meta["1"].enabled, false);
+  assert.equal(summarize(catalog).channels.length, 0);
 });
 
-test("migrates enabled flags stored inside legacy channel objects", () => {
+test("legacy channel-object enabled flags stay hidden until explicitly published", () => {
   const catalog = normalizeCatalog({
     "1": {
       name: "Legacy object channel",
@@ -78,8 +75,20 @@ test("migrates enabled flags stored inside legacy channel objects", () => {
     }
   });
   assert.equal(catalog._meta["1"].name, "Legacy object channel");
-  assert.equal(catalog._meta["1"].published, true);
-  assert.equal(summarize(catalog).channels.length, 1);
+  assert.equal(catalog._meta["1"].published, false);
+  assert.equal(summarize(catalog).channels.length, 0);
+});
+
+test("a legacy published=true channel without the explicit admin marker remains hidden", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": {
+      "1": { name: "Legacy auto published", enabled: true, published: true }
+    }
+  });
+  assert.equal(catalog._meta["1"].adminActivated, false);
+  assert.equal(catalog._meta["1"].published, false);
+  assert.equal(summarize(catalog).channels.length, 0);
 });
 
 test("an explicit published=false overrides a legacy enabled=true flag", () => {
@@ -392,12 +401,14 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     response = await call("/admin/channel/2", "POST", { action: "setEnabled", enabled: true });
     assert.equal(response.status, 200);
     assert.equal(gist._meta["2"].published, true);
+    assert.equal(gist._meta["2"].adminActivated, true);
     gist["2"].push({ url: "https://archive.org/download/demo/channel2.mp4", duration: 15, type: "mp4" });
     assert.equal(summarize(normalizeCatalog(gist)).channels.some(item => item.channel === "2"), true);
 
     response = await call("/admin/channel/2", "POST", { action: "setEnabled", enabled: false });
     assert.equal(response.status, 200);
     assert.equal(gist._meta["2"].published, false);
+    assert.equal(gist._meta["2"].adminActivated, true);
     assert.equal(gist["2"].length, 1, "hiding a channel must preserve its videos");
 
     response = await call("/admin/channels", "POST", { channel: 2, name: "Duplicate channel" });
@@ -683,7 +694,7 @@ test("creates sequential RAMI channel IDs beyond 20 and keeps them in the shared
     const visible = summarize(normalizeCatalog({
       ...gist,
       "21": [{ url: "https://archive.org/download/demo/21.mp4", duration: 30, type: "mp4" }],
-      _meta: { ...gist._meta, "21": { ...gist._meta["21"], published: true } }
+      _meta: { ...gist._meta, "21": { ...gist._meta["21"], adminActivated: true, published: true } }
     }));
     assert.equal(visible.channels.some(item => item.channel === "21"), true);
   } finally {
@@ -700,6 +711,7 @@ test("channel metadata updates preserve unknown legacy fields", async () => {
         name: "RAMI TV 1",
         enabled: true,
         published: true,
+        adminActivated: true,
         customLegacySetting: { keep: true }
       }
     }
@@ -727,14 +739,20 @@ test("channel metadata updates preserve unknown legacy fields", async () => {
         authorization: `Bearer ${token}`,
         "content-type": "application/json"
       },
-      body: JSON.stringify({ logoSizeDp: 120, logoPosition: "top_left" })
+      body: JSON.stringify({
+        logoSizeDp: 120, logoPosition: "above_clock",
+        tickerText: "أخبار سوريا", tickerTextSizeSp: 22, tickerEnabled: false
+      })
     }), {
       ...env
     });
     assert.equal(response.status, 200);
     assert.deepEqual(gist._meta["1"].customLegacySetting, { keep: true });
     assert.equal(gist._meta["1"].logoSizeDp, 120);
-    assert.equal(gist._meta["1"].logoPosition, "top_left");
+    assert.equal(gist._meta["1"].logoPosition, "above_clock");
+    assert.equal(gist._meta["1"].tickerText, "أخبار سوريا");
+    assert.equal(gist._meta["1"].tickerTextSizeSp, 22);
+    assert.equal(gist._meta["1"].tickerEnabled, false);
     assert.equal(gist._meta["1"].published, true);
   } finally {
     globalThis.fetch = originalFetch;
@@ -773,6 +791,43 @@ test("seeds twenty independent admin channel sections without replacing existing
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test("normalizes ticker settings and the clock logo position", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": {
+      published: true,
+      adminActivated: true,
+      tickerText: "أخبار سوريا",
+      tickerTextSizeSp: 24,
+      tickerEnabled: false,
+      logoPosition: "above_clock"
+    } }
+  });
+  assert.equal(catalog._meta["1"].tickerText, "أخبار سوريا");
+  assert.equal(catalog._meta["1"].tickerTextSizeSp, 24);
+  assert.equal(catalog._meta["1"].tickerEnabled, false);
+  assert.equal(catalog._meta["1"].logoPosition, "above_clock");
+  const visible = summarize(catalog).channels[0];
+  assert.equal(visible.tickerText, "أخبار سوريا");
+  assert.equal(visible.tickerTextSizeSp, 24);
+  assert.equal(visible.tickerEnabled, false);
+});
+
+test("clamps oversized ticker settings and ignores invalid logo placement", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"],
+    "_meta": { "1": {
+      published: true,
+      tickerText: "x".repeat(1200),
+      tickerTextSizeSp: 80,
+      logoPosition: "under_video"
+    } }
+  });
+  assert.equal(catalog._meta["1"].tickerText.length, 1000);
+  assert.equal(catalog._meta["1"].tickerTextSizeSp, 28);
+  assert.equal(catalog._meta["1"].logoPosition, "top_right");
 });
 
 test("normalizes Damascus schedule and fixed broadcast style settings", () => {
@@ -826,6 +881,7 @@ test("normalizes an independent advertising scene channel without requiring a vi
     "_meta": { "21": {
       name: "RAMI Advertising",
       channelType: "ad_scene",
+      adminActivated: true,
       published: true,
       scenes: [
         { id: "welcome", type: "text", text: "Welcome", durationSeconds: 12 },
@@ -871,7 +927,7 @@ test("public advertising scenes endpoint returns scene data only for a published
   const catalog = {
     "21": [],
     "_meta": { "21": {
-      name: "RAMI Advertising", channelType: "ad_scene", published: true,
+      name: "RAMI Advertising", channelType: "ad_scene", adminActivated: true, published: true,
       scenes: [{ id: "grid", type: "table", durationSeconds: 25, rows: [["A", "B"], ["1", "2"]] }]
     } }
   };

@@ -53,6 +53,9 @@ internal data class RamiTvAdminChannel(
     val logoAnimation: String = "none",
     val tickerBackground: String = "black",
     val tickerShape: String = "rounded",
+    val tickerText: String = "",
+    val tickerTextSizeSp: Int = 14,
+    val tickerEnabled: Boolean = true,
     val schedule: List<RamiTvProgrammeSlot> = emptyList()
 )
 
@@ -127,10 +130,14 @@ internal object RamiTvCloudCatalog {
                 streamUrl = if (channelType == "ad_scene") "$WORKER_BASE/api/channel/$numericId/scenes"
                     else "$WORKER_BASE/api/channel/$numericId",
                 logoSizeDp = item.optInt("logoSizeDp", 96).coerceIn(48, 180),
-                logoPosition = if (item.optString("logoPosition") == "top_left") "top_left" else "top_right",
+                logoPosition = item.optString("logoPosition")
+                    .takeIf { it in setOf("top_left", "top_right", "above_clock") } ?: "top_right",
                 logoAnimation = item.optString("logoAnimation", "none"),
                 tickerBackground = item.optString("tickerBackground", "black"),
                 tickerShape = item.optString("tickerShape", "rounded"),
+                tickerText = item.optString("tickerText", ""),
+                tickerTextSizeSp = item.optInt("tickerTextSizeSp", 14).coerceIn(10, 28),
+                tickerEnabled = item.optBoolean("tickerEnabled", true),
                 serverTimeOffsetMs = workerTimeOffsetMs,
                 sourceIds = if (channelType == "ad_scene") setOf("rami-ad-scene") else setOf("rami-cloud-tv"),
                 sourceNames = setOf("RAMİ TV"),
@@ -363,7 +370,7 @@ internal object RamiTvCloudCatalog {
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة يجب أن يكون بين 1 و999999" }
         require(logoUrl == null || (logoUrl.startsWith("https://") && logoUrl.length <= 2048)) { "أدخل رابط صورة HTTPS عاماً" }
         require(sizeDp in 48..180) { "حجم الشعار يجب أن يكون بين 48 و180" }
-        require(position == "top_left" || position == "top_right") { "موضع الشعار غير صالح" }
+        require(position in setOf("top_left", "top_right", "above_clock")) { "موضع الشعار غير صالح" }
         val payload = JSONObject()
             .put("logoSizeDp", sizeDp)
             .put("logoPosition", position)
@@ -409,10 +416,13 @@ internal object RamiTvCloudCatalog {
                     name = item.optString("name", "RAMİ TV " + item.optString("channel")),
                     logoUrl = item.optString("logoUrl").takeIf { it.startsWith("https://") },
                     logoSizeDp = item.optInt("logoSizeDp", 96).coerceIn(48, 180),
-                    logoPosition = if (item.optString("logoPosition") == "top_left") "top_left" else "top_right",
+                    logoPosition = item.optString("logoPosition").takeIf { it in setOf("top_left", "top_right", "above_clock") } ?: "top_right",
                     logoAnimation = item.optString("logoAnimation", "none"),
                     tickerBackground = item.optString("tickerBackground", "black"),
                     tickerShape = item.optString("tickerShape", "rounded"),
+                    tickerText = item.optString("tickerText", ""),
+                    tickerTextSizeSp = item.optInt("tickerTextSizeSp", 14).coerceIn(10, 28),
+                    tickerEnabled = item.optBoolean("tickerEnabled", true),
                     schedule = item.optJSONArray("schedule")?.let { slots ->
                         (0 until slots.length()).mapNotNull { slotIndex ->
                             slots.optJSONObject(slotIndex)?.let { slot ->
@@ -443,6 +453,61 @@ internal object RamiTvCloudCatalog {
         }
     }
 
+    fun loadAdminVideos(sessionToken: String, channelId: String): List<RamiTvCloudVideo> {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
+        val root = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", sessionToken, "GET")
+        val array = root.optJSONArray("videos") ?: return emptyList()
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.optJSONObject(index) ?: continue
+                val url = item.optString("url").takeIf { it.startsWith("https://") } ?: continue
+                val duration = item.optDouble("duration", 0.0)
+                val type = item.optString("type", "mp4")
+                if (duration > 0.0 && type in setOf("mp4", "hls")) {
+                    add(RamiTvCloudVideo(url, duration, type, item.optString("title")))
+                }
+            }
+        }
+    }
+
+    fun removeAdminVideo(sessionToken: String, channelId: String, index: Int): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
+        require(index >= 0) { "رقم الفيديو غير صالح" }
+        val result = requestAdminJson(
+            "$WORKER_BASE/admin/channel/$channelId/videos/$index", sessionToken, "DELETE"
+        )
+        require(result.optBoolean("success")) { result.optString("error", "تعذر حذف الفيديو") }
+        return "تم حذف الفيديو من القناة $channelId"
+    }
+
+    fun updateAdminVideo(
+        sessionToken: String,
+        channelId: String,
+        index: Int,
+        mediaUrl: String,
+        durationSeconds: Double
+    ): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
+        require(index >= 0) { "رقم الفيديو غير صالح" }
+        val uri = runCatching { URI(mediaUrl) }.getOrNull() ?: throw IllegalArgumentException("رابط الفيديو غير صالح")
+        require(isSupportedMediaUri(uri)) { "استخدم رابط MP4 أو M3U8 من Archive.org أو رابط VCDN الثابت المعتمد" }
+        require(durationSeconds.isFinite() && durationSeconds > 0.0) { "مدة الفيديو غير صالحة" }
+        verifyPlayableMediaUrl(mediaUrl)
+        val type = if (isStableVcdnUri(uri) || uri.path.orEmpty().lowercase().endsWith(".m3u8")) "hls" else "mp4"
+        val payload = JSONObject()
+            .put("url", mediaUrl)
+            .put("duration", durationSeconds)
+            .put("type", type)
+        val result = requestAdminJson(
+            "$WORKER_BASE/admin/channel/$channelId/videos/$index", sessionToken, "PATCH", payload
+        )
+        require(result.optBoolean("success")) { result.optString("error", "تعذر تعديل الفيديو") }
+        return "تم تحديث الفيديو رقم ${index + 1} في القناة $channelId"
+    }
+
     fun saveChannelName(sessionToken: String, channelId: String, name: String): String {
         require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
@@ -461,13 +526,18 @@ internal object RamiTvCloudCatalog {
         schedule: List<RamiTvProgrammeSlot>,
         logoAnimation: String,
         tickerBackground: String,
-        tickerShape: String
+        tickerShape: String,
+        tickerText: String,
+        tickerTextSizeSp: Int,
+        tickerEnabled: Boolean
     ): String {
         require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
         require(logoAnimation in setOf("none", "float", "pulse", "slide"))
         require(tickerBackground in setOf("black", "red", "blue", "green", "gold", "purple"))
         require(tickerShape in setOf("square", "rounded", "pill"))
+        require(tickerText.length <= 1000)
+        require(tickerTextSizeSp in 10..28)
         val scheduleJson = org.json.JSONArray()
         schedule.forEach { slot ->
             require(slot.videoIndex >= 0 && slot.startTime.matches(Regex("(?:[01]\\d|2[0-3]):[0-5]\\d")))
@@ -483,6 +553,9 @@ internal object RamiTvCloudCatalog {
             put("logoAnimation", logoAnimation)
             put("tickerBackground", tickerBackground)
             put("tickerShape", tickerShape)
+            put("tickerText", tickerText)
+            put("tickerTextSizeSp", tickerTextSizeSp)
+            put("tickerEnabled", tickerEnabled)
         }
         val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", sessionToken, "PATCH", payload)
         require(result.optBoolean("success")) { result.optString("error", "تعذر حفظ إعدادات البث") }
@@ -519,6 +592,7 @@ internal object RamiTvCloudCatalog {
             "مدة الفيديو غير صالحة"
         }
 
+        verifyPlayableMediaUrl(mediaUrl)
         val mediaType = if (stableVcdnUrl || uri.path.orEmpty().lowercase().endsWith(".m3u8")) "hls" else "mp4"
         val payload = JSONObject().apply {
             put("action", "append")
@@ -557,6 +631,40 @@ internal object RamiTvCloudCatalog {
                 "هذا الفيديو موجود مسبقاً في RAMİ TV $channelId؛ لم تتم إضافة نسخة مكررة"
             } else {
                 "تمت إضافة الفيديو إلى RAMİ TV $channelId"
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun verifyPlayableMediaUrl(mediaUrl: String) {
+        val connection = (URL(mediaUrl).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            instanceFollowRedirects = true
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            useCaches = false
+            setRequestProperty("User-Agent", "SINJAR TV")
+            setRequestProperty("Range", "bytes=0-63")
+        }
+        try {
+            val status = connection.responseCode
+            require(status in 200..299) {
+                "تعذر الوصول إلى الفيديو (HTTP $status). تحقق من صلاحية الرابط أو إتاحته للعامة."
+            }
+            val sample = ByteArray(64)
+            val count = connection.inputStream.use { it.read(sample) }
+            require(count > 0) { "الرابط لا يعيد أي بيانات؛ لم تتم إضافة الفيديو." }
+            val prefix = String(sample, 0, count, Charsets.UTF_8).trimStart().lowercase()
+            val contentType = connection.contentType.orEmpty().lowercase()
+            require(
+                !contentType.contains("text/html") &&
+                    !contentType.contains("application/json") &&
+                    !prefix.startsWith("<html") &&
+                    !prefix.startsWith("<!doctype") &&
+                    !prefix.startsWith("{\"")
+            ) {
+                "الرابط يعرض صفحة ويب أو بيانات JSON وليس ملف فيديو مباشراً."
             }
         } finally {
             connection.disconnect()
