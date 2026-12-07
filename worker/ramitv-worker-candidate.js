@@ -186,7 +186,8 @@ async function fetchCatalog(env) {
   // explicitly bypasses Cloudflare's separate fetch cache, so writeCatalog can
   // invalidate the only cache layer after every admin mutation.
   const cacheKey = new Request(GIST_RAW, { method: "GET" });
-  const cache = globalThis.caches?.default;
+  // Cloudflare Workers provides caches.default at runtime; cast only for editors using DOM-only typings.
+  const cache = /** @type {any} */ (globalThis).caches?.default;
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return normalizeCatalog(await cached.json());
@@ -359,7 +360,8 @@ async function writeCatalog(env, catalog, extraFiles = {}) {
   if (!response.ok) throw new Error("تعذر حفظ الكتالوج (" + response.status + ")");
   // Invalidate the single Cache API layer; the outgoing Gist fetch itself is
   // uncached (cf.cacheTtl=0), so no second cache can serve stale catalogue data.
-  const cache = globalThis.caches?.default;
+  // Cloudflare Workers provides caches.default at runtime; cast only for editors using DOM-only typings.
+  const cache = /** @type {any} */ (globalThis).caches?.default;
   if (cache) await cache.delete(new Request(GIST_RAW, { method: "GET" }));
 }
 async function readBody(request) {
@@ -367,7 +369,8 @@ async function readBody(request) {
   if (bytes.byteLength > MAX_BODY_BYTES) throw new Error("حجم الطلب كبير جداً");
   let text;
   try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    // Keep strict UTF-8 validation; the cast only bridges older editor TextDecoderOptions typings.
+    text = new TextDecoder("utf-8", /** @type {any} */ ({ fatal: true })).decode(bytes);
   } catch (_) {
     throw new Error("ترميز JSON غير صالح؛ أرسل UTF-8");
   }
