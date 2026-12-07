@@ -3639,6 +3639,9 @@ private fun RamiCloudAdminContent(
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("حالة القناة والنشر", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 Text(if (channel.enabled) "القناة منشورة وتظهر للمشاهدين." else "القناة مخفية ولا تظهر للمشاهدين.", color = if (channel.enabled) Color(0xFF80CFA0) else MutedText)
+                                if (channel.activationRequired && !channel.enabled) {
+                                    Text("كان لهذه القناة تفعيل محفوظ بالنظام السابق. بعد تحديث الحماية يلزم تأكيد التفعيل مرة واحدة من هذا الزر؛ لن تظهر قبل التأكيد.", color = Color(0xFFFFD27A), fontSize = 11.sp)
+                                }
                                 Text("الفيديوهات: ${channel.videoCount} • المشاهد الإعلانية: ${channel.sceneCount}", color = Silver, fontSize = 11.sp)
                                 val canPublish = channel.videoCount > 0 || channel.sceneCount > 0
                                 Button(enabled = !busy && (canPublish || channel.enabled), onClick = {
@@ -3654,7 +3657,7 @@ private fun RamiCloudAdminContent(
                                         busy = false
                                     }
                                 }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = if (channel.enabled) PanelRaised else AccentRed)) {
-                                    Text(if (channel.enabled) "إخفاء القناة" else "تفعيل ونشر القناة")
+                                    Text(if (channel.enabled) "إخفاء القناة" else if (channel.activationRequired) "تأكيد التفعيل والنشر" else "تفعيل ونشر القناة")
                                 }
                                 if (!canPublish && !channel.enabled) {
                                     Text("لا يمكن نشر قناة فارغة. أضف فيديو واحداً على الأقل، أو أضف مشهداً إذا كانت قناة إعلانية، ثم ارجع إلى هنا للتفعيل.", color = Color(0xFFFFD27A), fontSize = 11.sp)
