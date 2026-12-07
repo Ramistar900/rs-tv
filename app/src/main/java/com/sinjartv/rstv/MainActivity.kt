@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.BitmapFactory
 import android.util.Base64
+import android.widget.ImageView
 import android.content.ComponentName
 import android.content.res.Configuration
 import android.net.Uri
@@ -19,6 +20,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
@@ -98,6 +101,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
@@ -152,6 +156,7 @@ import androidx.media3.session.SessionToken
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.google.common.util.concurrent.MoreExecutors
+import com.bumptech.glide.Glide
 import com.sinjartv.rstv.StreamPlaybackDiagnostic
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -187,7 +192,13 @@ private enum class RSTVTab(
 }
 
 private val primaryNavigationTabs = listOf(
-    RSTVTab.HOME, RSTVTab.LIVE, RSTVTab.FAVORITES, RSTVTab.SOURCES
+    RSTVTab.HOME,
+    RSTVTab.LIVE,
+    RSTVTab.SOURCES,
+    RSTVTab.MOVIES,
+    RSTVTab.FAVORITES,
+    RSTVTab.GUIDE,
+    RSTVTab.SETTINGS
 )
 
 private enum class ClearAction(val title: String, val message: String) {
@@ -1080,9 +1091,11 @@ private fun RSTVHome() {
                     onShowSourceLibrary = ::showSourceLibrary,
                     channels = when (selectedTab) {
                         RSTVTab.FAVORITES -> favoriteChannels
+                        RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
+                            .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                         else -> (visibleChannels + visibleSourceLibraryChannels)
                             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                    },
+                        },
                     recentChannels = recentChannels,
                     programmes = programmes.toList(),
                     selectedChannel = selectedChannel,
@@ -1191,9 +1204,11 @@ private fun RSTVHome() {
                             onShowSourceLibrary = ::showSourceLibrary,
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
+                                RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
+                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                            },
+                                },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
                             selectedChannel = selectedChannel,
@@ -1267,9 +1282,11 @@ private fun RSTVHome() {
                             onShowSourceLibrary = ::showSourceLibrary,
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
+                                RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
+                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                            },
+                                },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
                             selectedChannel = selectedChannel,
@@ -1320,7 +1337,9 @@ private fun RSTVHome() {
                                 onClick = { navigateToTab(tab) },
                                 icon = { Icon(tab.icon, contentDescription = tab.title) },
                                 label = { Text(tab.title, fontSize = 9.sp) },
-                                alwaysShowLabel = true
+                                // Seven destinations remain reachable on phones; show only the
+                                // selected label so the bottom bar does not crowd narrow screens.
+                                alwaysShowLabel = false
                             )
                         }
                     }
@@ -1448,7 +1467,16 @@ private fun ScreenBody(
             onShowLibrary = onShowSourceLibrary,
             modifier = modifier
         )
-        RSTVTab.MOVIES -> MoviesLibraryContent(modifier = modifier)
+        RSTVTab.MOVIES -> MoviesLibraryContent(
+            channels = channels,
+            selectedChannel = selectedChannel,
+            onPlay = onPlay,
+            onToggleFavorite = onToggleFavorite,
+            isFavorite = isFavorite,
+            onBrowseSources = { onNavigate(RSTVTab.SOURCES) },
+            onImportPlaylist = onImportPlaylist,
+            modifier = modifier
+        )
         RSTVTab.LIVE -> LiveContent(
             channels = channels,
             selectedChannel = selectedChannel,
@@ -1931,7 +1959,7 @@ private fun LiveContent(
                         }
                 )
             }
-            if ("rami-cloud-tv" in selectedChannel.sourceIds) {
+            if ("rami-cloud-tv" in selectedChannel.sourceIds || "rami-ad-scene" in selectedChannel.sourceIds) {
                 RamiCloudBroadcastOverlay(
                     channel = selectedChannel,
                     modifier = Modifier.align(Alignment.BottomCenter)
@@ -2055,7 +2083,7 @@ private fun LiveContent(
                                     }
                                 )
                             }
-                            if ("rami-cloud-tv" in selectedChannel.sourceIds) {
+                            if ("rami-cloud-tv" in selectedChannel.sourceIds || "rami-ad-scene" in selectedChannel.sourceIds) {
                                 RamiCloudBroadcastOverlay(
                                     channel = selectedChannel,
                                     modifier = Modifier.align(Alignment.BottomCenter)
@@ -2953,6 +2981,12 @@ private fun RamiCloudAdminContent(
     var tickerText by remember { mutableStateOf("") }
     var tickerSize by remember { mutableIntStateOf(14) }
     var tickerEnabled by remember { mutableStateOf(true) }
+    var clockEnabled by remember { mutableStateOf(true) }
+    var clockBackground by remember { mutableStateOf("black") }
+    var clockTextColor by remember { mutableStateOf("white") }
+    var clockShape by remember { mutableStateOf("rounded") }
+    var clockTextSize by remember { mutableIntStateOf(13) }
+    var logoPreviewPhase by remember { mutableIntStateOf(0) }
     var mediaUrl by remember { mutableStateOf("") }
     var mediaDuration by remember { mutableStateOf("21600") }
     var scheduleTime by remember { mutableStateOf("10:00") }
@@ -2987,6 +3021,11 @@ private fun RamiCloudAdminContent(
         tickerText = channel.tickerText
         tickerSize = channel.tickerTextSizeSp
         tickerEnabled = channel.tickerEnabled
+        clockEnabled = channel.clockEnabled
+        clockBackground = channel.clockBackground
+        clockTextColor = channel.clockTextColor
+        clockShape = channel.clockShape
+        clockTextSize = channel.clockTextSizeSp
         scheduleTime = channel.schedule.firstOrNull()?.startTime ?: "10:00"
         scheduleVideo = (channel.schedule.firstOrNull()?.videoIndex ?: 0).toString()
         scheduleDays = channel.schedule.firstOrNull()?.weekdays?.joinToString(",") ?: "0,1,2,3,4,5,6"
@@ -3131,9 +3170,31 @@ private fun RamiCloudAdminContent(
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 item {
-                    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        listOf("overview" to "ملخص", "videos" to "الفيديو", "identity" to "الهوية", "ticker" to "الشريط", "schedule" to "الجدولة", "scenes" to "المشاهد", "publish" to "النشر").forEach { (key, title) ->
-                            TextButton(onClick = { section = key }) { Text(if (section == key) "● $title" else title, color = if (section == key) AccentRed else MutedText, fontSize = 9.sp) }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("أقسام إعدادات القناة", color = Silver, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        val sectionRows = listOf(
+                            listOf("overview" to "نظرة عامة", "publish" to "التفعيل والنشر"),
+                            listOf("videos" to "الفيديوهات", "scenes" to "المشاهد الإعلانية"),
+                            listOf("identity" to "الهوية والشعار", "ticker" to "الشريط الإخباري"),
+                            listOf("clock" to "الساعة والمعاينة"),
+                            listOf("schedule" to "جدول البرامج")
+                        )
+                        sectionRows.forEach { rowSections ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                rowSections.forEach { (key, title) ->
+                                    Button(
+                                        onClick = { section = key },
+                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (section == key) AccentRed else Color(0xFF191C24),
+                                            contentColor = if (section == key) ScreenBlack else SoftWhite
+                                        )
+                                    ) {
+                                        Text(title, fontSize = 11.sp, fontWeight = if (section == key) FontWeight.Bold else FontWeight.Medium)
+                                    }
+                                }
+                                if (rowSections.size == 1) Spacer(Modifier.weight(1f))
+                            }
                         }
                     }
                 }
@@ -3237,13 +3298,13 @@ private fun RamiCloudAdminContent(
                             }
                         }
                         "identity" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
-                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("الشعار والهوية", color = SoftWhite, fontWeight = FontWeight.Bold)
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("١. اسم القناة والشعار", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 OutlinedTextField(channelName, { channelName = it.take(80) }, label = { Text("اسم القناة") }, modifier = Modifier.fillMaxWidth())
                                 OutlinedTextField(logoUrl, { logoUrl = it.take(2048) }, label = { Text("رابط الشعار HTTPS") }, modifier = Modifier.fillMaxWidth())
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(enabled = !busy, onClick = { cloudLogoPicker.launch(arrayOf("image/*")) }) {
-                                        Icon(Icons.Outlined.UploadFile, null); Text("رفع شعار من الجهاز")
+                                    Button(enabled = !busy, onClick = { cloudLogoPicker.launch(arrayOf("image/*")) }, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Outlined.UploadFile, null); Text("رفع شعار")
                                     }
                                     TextButton(enabled = !busy && logoUrl.isNotBlank(), onClick = {
                                         busy = true
@@ -3253,59 +3314,258 @@ private fun RamiCloudAdminContent(
                                                 .onFailure { status = it.message ?: "تعذر إزالة الشعار" }
                                             busy = false
                                         }
-                                    }) { Icon(Icons.Outlined.Delete, null); Text("إزالة الشعار") }
+                                    }) { Icon(Icons.Outlined.Delete, null); Text("إزالة") }
                                 }
-                                Text("حجم الشعار: $logoSize", color = MutedText)
-                                Row {
-                                    TextButton(onClick = { logoSize = (logoSize - 8).coerceAtLeast(48) }) { Text("تصغير") }
-                                    TextButton(onClick = { logoSize = (logoSize + 8).coerceAtMost(180) }) { Text("تكبير") }
-                                    TextButton(onClick = { logoPosition = if (logoPosition == "top_right") "top_left" else "top_right" }) { Text(if (logoPosition == "top_right") "يمين" else "يسار") }
-                                    TextButton(onClick = { logoPosition = "above_clock" }) { Text("فوق الساعة") }
+                                Text("٢. معاينة الشعار والحركة", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                LaunchedEffect(logoAnimation, section) {
+                                    if (section == "identity" && logoAnimation != "none") {
+                                        while (true) {
+                                            delay(850L)
+                                            logoPreviewPhase = 1 - logoPreviewPhase
+                                        }
+                                    } else {
+                                        logoPreviewPhase = 0
+                                    }
                                 }
-                                TextButton(onClick = { logoAnimation = when (logoAnimation) { "none" -> "float"; "float" -> "pulse"; "pulse" -> "slide"; else -> "none" } }) {
-                                    Text("حركة الشعار: $logoAnimation")
+                                val previewY by animateFloatAsState(
+                                    targetValue = if (logoAnimation == "float") if (logoPreviewPhase == 0) -8f else 8f else 0f,
+                                    animationSpec = tween(700), label = "logoPreviewY"
+                                )
+                                val previewX by animateFloatAsState(
+                                    targetValue = if (logoAnimation == "slide") if (logoPreviewPhase == 0) -12f else 12f else 0f,
+                                    animationSpec = tween(700), label = "logoPreviewX"
+                                )
+                                val previewScale by animateFloatAsState(
+                                    targetValue = if (logoAnimation == "pulse" && logoPreviewPhase == 0) 1.12f else 1f,
+                                    animationSpec = tween(650), label = "logoPreviewScale"
+                                )
+                                Box(
+                                    Modifier.fillMaxWidth().height(132.dp)
+                                        .background(ScreenBlack, RoundedCornerShape(12.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (logoUrl.isNotBlank()) {
+                                        AndroidView(
+                                            factory = { viewContext -> ImageView(viewContext).apply { scaleType = ImageView.ScaleType.FIT_CENTER } },
+                                            update = { imageView ->
+                                                if (imageView.tag != logoUrl) {
+                                                    imageView.tag = logoUrl
+                                                    if (logoUrl.isBlank()) {
+                                                        Glide.with(context).clear(imageView)
+                                                        imageView.setImageDrawable(null)
+                                                    } else {
+                                                        Glide.with(context).load(logoUrl).into(imageView)
+                                                    }
+                                                }
+                                            },
+                                            modifier = Modifier.size((logoSize * 0.52f).dp.coerceIn(48.dp, 96.dp))
+                                                .graphicsLayer {
+                                                    translationX = previewX
+                                                    translationY = previewY
+                                                    scaleX = previewScale
+                                                    scaleY = previewScale
+                                                }
+                                        )
+                                    } else {
+                                        Column(
+                                            Modifier.graphicsLayer {
+                                                translationX = previewX
+                                                translationY = previewY
+                                                scaleX = previewScale
+                                                scaleY = previewScale
+                                            },
+                                            horizontalAlignment = Alignment.CenterHorizontally
+                                        ) {
+                                            Icon(Icons.Outlined.Tv, null, tint = AccentRed, modifier = Modifier.size(42.dp))
+                                            Text("شعار القناة", color = Silver, fontSize = 11.sp)
+                                        }
+                                    }
+                                }
+                                Text(
+                                    "الحركة المختارة: " + when (logoAnimation) {
+                                        "float" -> "عائم"
+                                        "pulse" -> "نبض"
+                                        "slide" -> "انزلاق"
+                                        else -> "بدون حركة"
+                                    },
+                                    color = MutedText, fontSize = 11.sp
+                                )
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    listOf("none" to "بدون", "float" to "عائم", "pulse" to "نبض", "slide" to "انزلاق").forEach { (value, label) ->
+                                        TextButton(onClick = { logoAnimation = value }) {
+                                            Text(if (logoAnimation == value) "● $label" else label, color = if (logoAnimation == value) AccentRed else Silver)
+                                        }
+                                    }
+                                }
+                                Text("٣. حجم الشعار: ${(logoSize * 100 / 180).coerceIn(25, 100)}%  •  ${logoSize}dp", color = SoftWhite, fontWeight = FontWeight.SemiBold)
+                                Slider(
+                                    value = logoSize.toFloat(),
+                                    onValueChange = { logoSize = it.toInt().coerceIn(48, if (logoPosition == "above_clock") 72 else 180) },
+                                    valueRange = 48f..(if (logoPosition == "above_clock") 72f else 180f),
+                                    enabled = !busy
+                                )
+                                Text("٤. موضع ظهور الشعار", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                    listOf("top_right" to "أعلى اليمين", "top_left" to "أعلى اليسار", "above_clock" to "فوق الساعة").forEach { (value, label) ->
+                                        Button(
+                                            onClick = {
+                                                logoPosition = value
+                                                if (value == "above_clock") logoSize = logoSize.coerceAtMost(72)
+                                            },
+                                            modifier = Modifier.weight(1f),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = if (logoPosition == value) AccentRed else PanelRaised,
+                                                contentColor = if (logoPosition == value) ScreenBlack else SoftWhite
+                                            )
+                                        ) { Text(label, fontSize = 9.sp) }
+                                    }
                                 }
                                 Button(enabled = !busy, onClick = {
                                     busy = true
                                     scope.launch {
                                         runCatching { withContext(Dispatchers.IO) {
                                             RamiTvCloudCatalog.saveChannelName(adminSessionToken, channel.channel, channelName)
-                                            RamiTvCloudCatalog.saveLogoSettings(adminSessionToken, channel.channel, logoUrl.takeIf { it.isNotBlank() }, logoSize, logoPosition)
-                                            RamiTvCloudCatalog.saveBroadcastSettings(
-                                                adminSessionToken, channel.channel, channel.schedule, logoAnimation,
-                                                tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled
+                                            RamiTvCloudCatalog.saveLogoSettings(
+                                                adminSessionToken, channel.channel,
+                                                logoUrl.takeIf { it.isNotBlank() }, logoSize, logoPosition, logoAnimation
                                             )
-                                        } }.onSuccess { status = "تم حفظ الهوية وحركة الشعار فقط."; refreshChannels(); onCloudCatalogChanged() }
-                                            .onFailure { status = it.message ?: "تعذر حفظ الهوية" }
+                                        } }.onSuccess {
+                                            status = "تم حفظ اسم القناة والشعار والحجم والموضع والحركة."
+                                            refreshChannels()
+                                            onCloudCatalogChanged()
+                                        }.onFailure { status = it.message ?: "تعذر حفظ الهوية" }
                                         busy = false
                                     }
-                                }) { Icon(Icons.Outlined.Save, null); Text("حفظ الهوية") }
+                                }, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Outlined.Save, null); Spacer(Modifier.width(6.dp)); Text("حفظ إعدادات الهوية")
+                                }
                             }
                         }
                         "ticker" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
-                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("الشريط الإخباري", color = SoftWhite, fontWeight = FontWeight.Bold)
-                                OutlinedTextField(tickerText, { tickerText = it.take(1000) }, label = { Text("نص الشريط") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-                                Row {
-                                    TextButton(onClick = { tickerEnabled = !tickerEnabled }) { Text(if (tickerEnabled) "إيقاف" else "تشغيل") }
-                                    TextButton(onClick = { tickerSize = (tickerSize + 1).coerceAtMost(28) }) { Text("تكبير") }
-                                    TextButton(onClick = { tickerSize = (tickerSize - 1).coerceAtLeast(10) }) { Text("تصغير") }
+                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Text("١. حالة الشريط الإخباري", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(if (tickerEnabled) "الشريط يعمل" else "الشريط متوقف", color = if (tickerEnabled) Color(0xFF80CFA0) else MutedText, modifier = Modifier.weight(1f))
+                                    Button(onClick = { tickerEnabled = !tickerEnabled }, colors = ButtonDefaults.buttonColors(containerColor = if (tickerEnabled) AccentRed else PanelRaised)) {
+                                        Text(if (tickerEnabled) "إيقاف الشريط" else "تشغيل الشريط")
+                                    }
                                 }
-                                TextButton(onClick = { tickerBackground = when (tickerBackground) { "black" -> "red"; "red" -> "blue"; "blue" -> "green"; "green" -> "gold"; "gold" -> "purple"; else -> "black" } }) {
-                                    Text("لون الشريط: $tickerBackground")
+                                Text("٢. نص الشريط", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                OutlinedTextField(tickerText, { tickerText = it.take(1000) }, label = { Text("اكتب الخبر أو الرسالة") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                                Text("٣. معاينة الشكل النهائي", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                RamiBroadcastTicker(
+                                    text = if (tickerEnabled) tickerText.ifBlank { "معاينة الشريط الإخباري" } else "الشريط متوقف حالياً",
+                                    background = tickerBackground,
+                                    shape = tickerShape,
+                                    textSizeSp = tickerSize,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                )
+                                Text("٤. لون الشريط", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    listOf("black" to "أسود", "red" to "أحمر", "blue" to "أزرق", "green" to "أخضر", "gold" to "ذهبي", "purple" to "بنفسجي").forEach { (value, label) ->
+                                        TextButton(onClick = { tickerBackground = value }) {
+                                            Text(if (tickerBackground == value) "● $label" else label, color = if (tickerBackground == value) AccentRed else Silver, fontSize = 10.sp)
+                                        }
+                                    }
                                 }
-                                TextButton(onClick = { tickerShape = when (tickerShape) { "square" -> "rounded"; "rounded" -> "pill"; else -> "square" } }) {
-                                    Text("شكل الشريط: $tickerShape")
+                                Text("٥. شكل الشريط", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    listOf("square" to "مستطيل", "rounded" to "حواف دائرية", "pill" to "كبسولة").forEach { (value, label) ->
+                                        TextButton(onClick = { tickerShape = value }) {
+                                            Text(if (tickerShape == value) "● $label" else label, color = if (tickerShape == value) AccentRed else Silver, fontSize = 10.sp)
+                                        }
+                                    }
                                 }
+                                Text("٦. حجم الخط: ${tickerSize}sp", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                Slider(value = tickerSize.toFloat(), onValueChange = { tickerSize = it.toInt().coerceIn(10, 28) }, valueRange = 10f..28f, enabled = !busy)
                                 Button(enabled = !busy, onClick = {
                                     busy = true
                                     scope.launch {
-                                        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, channel.schedule, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled) } }
-                                            .onSuccess { status = "تم حفظ الشريط فقط."; refreshChannels(); onCloudCatalogChanged() }
-                                            .onFailure { status = it.message ?: "تعذر حفظ الشريط" }
+                                        runCatching { withContext(Dispatchers.IO) {
+                                            RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, channel.schedule, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled)
+                                        } }.onSuccess {
+                                            status = "تم حفظ الشريط ولونه وشكله وحجم خطه."
+                                            refreshChannels()
+                                            onCloudCatalogChanged()
+                                        }.onFailure { status = it.message ?: "تعذر حفظ الشريط" }
                                         busy = false
                                     }
-                                }) { Icon(Icons.Outlined.Save, null); Text("حفظ الشريط") }
+                                }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Save, null); Spacer(Modifier.width(6.dp)); Text("حفظ إعدادات الشريط") }
+                            }
+                        }
+                        "clock" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("ساعة دمشق على شاشة البث", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(if (clockEnabled) "الساعة ظاهرة للمشاهدين" else "الساعة مخفية", color = if (clockEnabled) Color(0xFF80CFA0) else MutedText, modifier = Modifier.weight(1f))
+                                    Button(onClick = { clockEnabled = !clockEnabled }, enabled = !busy,
+                                        colors = ButtonDefaults.buttonColors(containerColor = if (clockEnabled) AccentRed else PanelRaised)) {
+                                        Text(if (clockEnabled) "إخفاء الساعة" else "إظهار الساعة")
+                                    }
+                                }
+                                Text("خلفية الساعة", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    listOf("black" to "أسود", "gold" to "ذهبي", "blue" to "أزرق", "green" to "أخضر", "red" to "أحمر", "purple" to "بنفسجي").forEach { (value, label) ->
+                                        TextButton(onClick = { clockBackground = value }, enabled = !busy) {
+                                            Text(if (clockBackground == value) "● $label" else label, color = if (clockBackground == value) AccentRed else Silver, fontSize = 10.sp)
+                                        }
+                                    }
+                                }
+                                Text("لون أرقام الساعة", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf("white" to "أبيض", "gold" to "ذهبي").forEach { (value, label) ->
+                                        TextButton(onClick = { clockTextColor = value }, enabled = !busy) {
+                                            Text(if (clockTextColor == value) "● $label" else label, color = if (clockTextColor == value) AccentRed else Silver)
+                                        }
+                                    }
+                                }
+                                Text("شكل الساعة", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf("square" to "مستطيل", "rounded" to "دائري الحواف", "pill" to "كبسولة").forEach { (value, label) ->
+                                        TextButton(onClick = { clockShape = value }, enabled = !busy) {
+                                            Text(if (clockShape == value) "● $label" else label, color = if (clockShape == value) AccentRed else Silver, fontSize = 10.sp)
+                                        }
+                                    }
+                                }
+                                Text("حجم خط الساعة: ${clockTextSize}sp", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                Slider(value = clockTextSize.toFloat(), onValueChange = { clockTextSize = it.toInt().coerceIn(9, 22) }, valueRange = 9f..22f, enabled = !busy)
+                                Text("معاينة حية متكاملة لشاشة البث", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                RamiAdminBroadcastStagePreview(
+                                    channelName = channelName.ifBlank { channel.name },
+                                    logoUrl = logoUrl,
+                                    logoSizeDp = logoSize,
+                                    logoPosition = logoPosition,
+                                    logoAnimation = logoAnimation,
+                                    tickerEnabled = tickerEnabled,
+                                    tickerText = tickerText,
+                                    tickerBackground = tickerBackground,
+                                    tickerShape = tickerShape,
+                                    tickerTextSizeSp = tickerSize,
+                                    clockEnabled = clockEnabled,
+                                    clockBackground = clockBackground,
+                                    clockTextColor = clockTextColor,
+                                    clockShape = clockShape,
+                                    clockTextSizeSp = clockTextSize
+                                )
+                                Text("تظهر المعاينة الشعار والساعة والشريط معاً بنفس مكونات شاشة البث.", color = MutedText, fontSize = 10.sp)
+                                Button(enabled = !busy, onClick = {
+                                    busy = true
+                                    scope.launch {
+                                        runCatching { withContext(Dispatchers.IO) {
+                                            RamiTvCloudCatalog.saveClockSettings(
+                                                adminSessionToken, channel.channel, clockEnabled,
+                                                clockBackground, clockTextColor, clockShape, clockTextSize
+                                            )
+                                        } }.onSuccess {
+                                            status = it
+                                            refreshChannels()
+                                            onCloudCatalogChanged()
+                                        }.onFailure { status = it.message ?: "تعذر حفظ إعدادات الساعة" }
+                                        busy = false
+                                    }
+                                }, modifier = Modifier.fillMaxWidth()) {
+                                    Icon(Icons.Outlined.Save, null); Spacer(Modifier.width(6.dp)); Text("حفظ إعدادات الساعة والمعاينة")
+                                }
                             }
                         }
                         "schedule" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
@@ -3376,19 +3636,33 @@ private fun RamiCloudAdminContent(
                             }
                         }
                         "publish" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
-                            Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("حالة القناة والنشر", color = SoftWhite, fontWeight = FontWeight.Bold)
-                                Text(if (channel.enabled) "القناة منشورة للمشاهدين." else "القناة مخفية حالياً.", color = MutedText)
-                                Button(enabled = !busy && (channel.videoCount > 0 || channel.sceneCount > 0 || channel.enabled), onClick = {
+                                Text(if (channel.enabled) "القناة منشورة وتظهر للمشاهدين." else "القناة مخفية ولا تظهر للمشاهدين.", color = if (channel.enabled) Color(0xFF80CFA0) else MutedText)
+                                Text("الفيديوهات: ${channel.videoCount} • المشاهد الإعلانية: ${channel.sceneCount}", color = Silver, fontSize = 11.sp)
+                                val canPublish = channel.videoCount > 0 || channel.sceneCount > 0
+                                Button(enabled = !busy && (canPublish || channel.enabled), onClick = {
                                     busy = true
                                     scope.launch {
                                         runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.setChannelEnabled(adminSessionToken, channel.channel, !channel.enabled) } }
-                                            .onSuccess { status = it; refreshChannels(); onCloudCatalogChanged() }
+                                            .onSuccess {
+                                                status = it
+                                                refreshChannels()
+                                                onCloudCatalogChanged()
+                                            }
                                             .onFailure { status = it.message ?: "تعذر تغيير حالة القناة" }
                                         busy = false
                                     }
-                                }) { Text(if (channel.enabled) "إخفاء القناة" else "تفعيل ونشر القناة") }
-                                Text("الإخفاء لا يحذف الفيديوهات أو الإعدادات.", color = MutedText, fontSize = 10.sp)
+                                }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = if (channel.enabled) PanelRaised else AccentRed)) {
+                                    Text(if (channel.enabled) "إخفاء القناة" else "تفعيل ونشر القناة")
+                                }
+                                if (!canPublish && !channel.enabled) {
+                                    Text("لا يمكن نشر قناة فارغة. أضف فيديو واحداً على الأقل، أو أضف مشهداً إذا كانت قناة إعلانية، ثم ارجع إلى هنا للتفعيل.", color = Color(0xFFFFD27A), fontSize = 11.sp)
+                                    Button(onClick = { section = if (channel.channelType == "ad_scene") "scenes" else "videos" }, modifier = Modifier.fillMaxWidth()) {
+                                        Text(if (channel.channelType == "ad_scene") "الانتقال لإضافة المشاهد" else "الانتقال لإضافة فيديو")
+                                    }
+                                }
+                                Text("يمكنك إخفاء القناة لاحقاً دون حذف الفيديوهات أو إعداداتها.", color = MutedText, fontSize = 10.sp)
                             }
                         }
                     }
@@ -4071,34 +4345,16 @@ private fun RamiCloudBroadcastOverlay(
     channel: RSTVChannel,
     modifier: Modifier = Modifier
 ) {
-    var hour by remember(channel.streamUrl) { mutableStateOf("00") }
-    var minute by remember(channel.streamUrl) { mutableStateOf("00") }
-    var colonVisible by remember(channel.streamUrl) { mutableStateOf(true) }
-    LaunchedEffect(channel.streamUrl) {
+    var clockText by remember(channel.streamUrl) { mutableStateOf("00:00") }
+    LaunchedEffect(channel.streamUrl, channel.serverTimeOffsetMs) {
         val formatter = SimpleDateFormat("HH:mm", Locale.US).apply {
             timeZone = TimeZone.getTimeZone("Asia/Damascus")
             isLenient = false
         }
         while (true) {
-            val parts = formatter.format(Date(System.currentTimeMillis() + channel.serverTimeOffsetMs)).split(":")
-            hour = parts.getOrElse(0) { "00" }
-            minute = parts.getOrElse(1) { "00" }
-            colonVisible = !colonVisible
-            delay(500L)
+            clockText = formatter.format(Date(System.currentTimeMillis() + channel.serverTimeOffsetMs))
+            delay(1000L)
         }
-    }
-    val tickerColor = when (channel.tickerBackground) {
-        "red" -> Color(0xFF9E1B24)
-        "blue" -> Color(0xFF123F78)
-        "green" -> Color(0xFF17633E)
-        "gold" -> Color(0xFF8A6818)
-        "purple" -> Color(0xFF553078)
-        else -> Color(0xDD101010)
-    }
-    val tickerShape = when (channel.tickerShape) {
-        "square" -> RoundedCornerShape(0.dp)
-        "pill" -> RoundedCornerShape(50)
-        else -> RoundedCornerShape(9.dp)
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Row(
@@ -4106,83 +4362,311 @@ private fun RamiCloudBroadcastOverlay(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-        // In the RTL layout the clock is first, moving it to the opposite side.
-        Column(
-            modifier = Modifier
-                .background(tickerColor.copy(alpha = 0.82f), RoundedCornerShape(5.dp))
-                .heightIn(min = 31.dp)
-                .padding(horizontal = 8.dp, vertical = 2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(hour, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text(":", color = Color.White.copy(alpha = if (colonVisible) 1f else 0.25f), fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text(minute, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            }
-            Text("سوريا", color = Color.White, fontSize = 7.sp, fontWeight = FontWeight.Medium)
-        }
-        if (channel.tickerEnabled) {
-            Box(
-                modifier = Modifier.weight(1f).heightIn(min = 34.dp)
-                    .background(tickerColor, tickerShape).padding(horizontal = 12.dp, vertical = 5.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Text(
-                    channel.tickerText.ifBlank { "بث مباشر • ${channel.name}" },
-                    color = Color.White,
-                    fontSize = channel.tickerTextSizeSp.coerceIn(10, 28).sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
+            if (channel.clockEnabled) {
+                RamiBroadcastClock(
+                    time = clockText,
+                    background = channel.clockBackground,
+                    textColor = channel.clockTextColor,
+                    shape = channel.clockShape,
+                    textSizeSp = channel.clockTextSizeSp
                 )
             }
-        }
+            if (channel.tickerEnabled) {
+                RamiBroadcastTicker(
+                    text = channel.tickerText.ifBlank { "بث مباشر • ${channel.name}" },
+                    background = channel.tickerBackground,
+                    shape = channel.tickerShape,
+                    textSizeSp = channel.tickerTextSizeSp,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun MoviesLibraryContent(modifier: Modifier = Modifier) {
-    val uriHandler = LocalUriHandler.current
+private fun RamiBroadcastClock(
+    time: String,
+    background: String,
+    textColor: String,
+    shape: String,
+    textSizeSp: Int,
+    modifier: Modifier = Modifier
+) {
+    val bg = when (background) {
+        "red" -> Color(0xFF9E1B24)
+        "blue" -> Color(0xFF123F78)
+        "green" -> Color(0xFF17633E)
+        "gold" -> Color(0xFF8A6818)
+        "purple" -> Color(0xFF553078)
+        else -> Color(0xDD101010)
+    }
+    val fg = if (textColor == "gold") Color(0xFFFFD66B) else Color.White
+    val cardShape = when (shape) {
+        "square" -> RoundedCornerShape(0.dp)
+        "pill" -> RoundedCornerShape(50)
+        else -> RoundedCornerShape(8.dp)
+    }
     Column(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = modifier
+            .background(bg, cardShape)
+            .heightIn(min = 34.dp)
+            .padding(horizontal = 9.dp, vertical = 3.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = AccentRed, modifier = Modifier.size(25.dp))
-            Text("الأفلام والمسلسلات", color = SoftWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        }
+        Text(time, color = fg, fontSize = textSizeSp.coerceIn(9, 22).sp, fontWeight = FontWeight.Bold)
+        Text("سوريا", color = fg.copy(alpha = 0.88f), fontSize = 7.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RamiBroadcastTicker(
+    text: String,
+    background: String,
+    shape: String,
+    textSizeSp: Int,
+    modifier: Modifier = Modifier
+) {
+    val bg = when (background) {
+        "red" -> Color(0xFF9E1B24)
+        "blue" -> Color(0xFF123F78)
+        "green" -> Color(0xFF17633E)
+        "gold" -> Color(0xFF8A6818)
+        "purple" -> Color(0xFF553078)
+        else -> Color(0xDD101010)
+    }
+    val cardShape = when (shape) {
+        "square" -> RoundedCornerShape(0.dp)
+        "pill" -> RoundedCornerShape(50)
+        else -> RoundedCornerShape(9.dp)
+    }
+    Box(
+        modifier = modifier.heightIn(min = 38.dp)
+            .background(bg, cardShape).padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
         Text(
-            "قسم مستقل لبيانات الأفلام والمسلسلات: العناوين، الملخصات، التصنيفات، الملصقات، وسنوات الإصدار.",
-            color = MutedText,
-            fontSize = 13.sp
-        )
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = PanelBlack),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("مصدر البيانات الوصفية: TMDB", color = SoftWhite, fontWeight = FontWeight.Bold)
-                Text(
-                    "لم يتم ربط API بعد. يتطلب ذلك إعداد TMDB_API_KEY بطريقة آمنة وإضافة إشعار الإسناد المطلوب. بيانات TMDB لا توفر ملفات مشاهدة ولا تمنح حقوق بث الأفلام أو الحلقات.",
-                    color = MutedText,
-                    fontSize = 12.sp
-                )
-                TextButton(onClick = {
-                    uriHandler.openUri("https://www.themoviedb.org/")
-                }) {
-                    Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("زيارة TMDB", color = AccentRed)
-                }
-            }
-        }
-        Text(
-            "حالة المكتبة: بانتظار إعداد مصدر البيانات ومراجعة روابط المشاهدة القانونية لكل مزوّد على حدة.",
-            color = Silver,
-            fontSize = 12.sp
+            text.ifBlank { "معاينة الشريط الإخباري" },
+            color = Color.White,
+            fontSize = textSizeSp.coerceIn(10, 28).sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            modifier = Modifier.fillMaxWidth().basicMarquee(
+                iterations = Int.MAX_VALUE,
+                initialDelayMillis = 10_000,
+                velocity = 34.dp
+            )
         )
     }
 }
 
+@Composable
+private fun RamiAdminBroadcastStagePreview(
+    channelName: String,
+    logoUrl: String,
+    logoSizeDp: Int,
+    logoPosition: String,
+    logoAnimation: String,
+    tickerEnabled: Boolean,
+    tickerText: String,
+    tickerBackground: String,
+    tickerShape: String,
+    tickerTextSizeSp: Int,
+    clockEnabled: Boolean,
+    clockBackground: String,
+    clockTextColor: String,
+    clockShape: String,
+    clockTextSizeSp: Int
+) {
+    val context = LocalContext.current
+    var phase by remember(logoAnimation) { mutableIntStateOf(0) }
+    var time by remember { mutableStateOf("12:45") }
+    LaunchedEffect(Unit) {
+        val formatter = SimpleDateFormat("HH:mm", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("Asia/Damascus")
+        }
+        while (true) {
+            time = formatter.format(Date())
+            delay(1000L)
+        }
+    }
+    LaunchedEffect(logoAnimation) {
+        if (logoAnimation == "none") phase = 0
+        else while (true) {
+            phase = 1 - phase
+            delay(850L)
+        }
+    }
+    val moveX by animateFloatAsState(
+        targetValue = if (logoAnimation == "slide" && phase == 1) 10f else 0f,
+        animationSpec = tween(700), label = "adminPreviewLogoX"
+    )
+    val moveY by animateFloatAsState(
+        targetValue = if (logoAnimation == "float") if (phase == 1) 8f else -8f else 0f,
+        animationSpec = tween(700), label = "adminPreviewLogoY"
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (logoAnimation == "pulse" && phase == 1) 1.12f else 1f,
+        animationSpec = tween(650), label = "adminPreviewLogoScale"
+    )
+    Box(
+        Modifier.fillMaxWidth().height(170.dp).background(Color(0xFF08090C), RoundedCornerShape(12.dp))
+    ) {
+        Text("RAMI TV • ${channelName.ifBlank { "بث مباشر" }}",
+            color = Color.White.copy(alpha = 0.72f), fontSize = 9.sp,
+            modifier = Modifier.align(Alignment.TopStart).padding(9.dp))
+        if (logoUrl.startsWith("https://")) {
+            AndroidView(
+                factory = { viewContext -> ImageView(viewContext).apply { scaleType = ImageView.ScaleType.FIT_CENTER } },
+                update = { imageView ->
+                    if (imageView.tag != logoUrl) {
+                        imageView.tag = logoUrl
+                        Glide.with(context).load(logoUrl).into(imageView)
+                    }
+                },
+                modifier = Modifier
+                    .align(when (logoPosition) {
+                        "top_left" -> Alignment.TopStart
+                        "above_clock" -> Alignment.BottomEnd
+                        else -> Alignment.TopEnd
+                    })
+                    .then(if (logoPosition == "above_clock")
+                        Modifier.padding(end = 9.dp, bottom = 54.dp)
+                    else Modifier.padding(9.dp))
+                    .size(logoSizeDp.coerceIn(40, 180).dp)
+                    .graphicsLayer {
+                        translationX = moveX
+                        translationY = moveY
+                        scaleX = scale
+                        scaleY = scale
+                    }
+            )
+        } else {
+            Icon(Icons.Outlined.Tv, null, tint = AccentRed, modifier = Modifier
+                .align(if (logoPosition == "top_left") Alignment.TopStart else if (logoPosition == "above_clock") Alignment.BottomEnd else Alignment.TopEnd)
+                .padding(12.dp).size(26.dp))
+        }
+        Row(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 7.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (clockEnabled) RamiBroadcastClock(time, clockBackground, clockTextColor, clockShape, clockTextSizeSp)
+            if (tickerEnabled) RamiBroadcastTicker(
+                tickerText.ifBlank { "بث مباشر • ${channelName.ifBlank { "RAMI TV" }}" },
+                tickerBackground, tickerShape, tickerTextSizeSp, Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MoviesLibraryContent(
+    channels: List<RSTVChannel>,
+    selectedChannel: RSTVChannel?,
+    onPlay: (RSTVChannel) -> Unit,
+    onToggleFavorite: (RSTVChannel) -> Unit,
+    isFavorite: (RSTVChannel) -> Boolean,
+    onBrowseSources: () -> Unit,
+    onImportPlaylist: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var search by remember { mutableStateOf("") }
+    var category by remember { mutableStateOf("all") }
+    val allItems = remember(channels) {
+        channels.filter { channelCategory(it) == "الأفلام والمسلسلات" }
+            .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+            .sortedBy { it.name.lowercase(Locale.ROOT) }
+    }
+    fun isSeries(item: RSTVChannel): Boolean {
+        val value = normalizedChannelText("${item.name} ${item.group.orEmpty()}")
+        return listOf("series", "tv series", "episode", "مسلسل", "مسلسلات", "حلقات", "دراما")
+            .any { normalizedChannelText(it) in value }
+    }
+    val visible = allItems.filter { item ->
+        val matchesCategory = when (category) {
+            "movies" -> !isSeries(item)
+            "series" -> isSeries(item)
+            else -> true
+        }
+        matchesCategory && (
+            search.isBlank() ||
+                item.name.contains(search.trim(), ignoreCase = true) ||
+                item.group.orEmpty().contains(search.trim(), ignoreCase = true)
+        )
+    }
+    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Icon(Icons.Outlined.VideoLibrary, contentDescription = null, tint = AccentRed, modifier = Modifier.size(25.dp))
+            Column(Modifier.weight(1f)) {
+                Text("الأفلام والمسلسلات", color = SoftWhite, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("محتوى التشغيل المستورد من قوائمك", color = MutedText, fontSize = 10.sp)
+            }
+            Text("${allItems.size} عنصر", color = Silver, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        }
+        OutlinedTextField(
+            value = search,
+            onValueChange = { search = it.take(120) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text("ابحث عن فيلم أو مسلسل") }
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf("all" to "الكل", "movies" to "أفلام", "series" to "مسلسلات").forEach { (key, title) ->
+                Button(
+                    onClick = { category = key },
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (category == key) AccentRed else PanelBlack,
+                        contentColor = if (category == key) ScreenBlack else SoftWhite
+                    ),
+                    shape = RoundedCornerShape(12.dp)
+                ) { Text(title, fontSize = 11.sp) }
+            }
+        }
+        if (visible.isEmpty()) {
+            Column(
+                Modifier.fillMaxWidth().weight(1f),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                EmptyState(
+                    if (allItems.isEmpty()) "مكتبة الأفلام فارغة حالياً" else "لا توجد نتائج مطابقة",
+                    if (allItems.isEmpty())
+                        "أضف باقة أفلام أو مسلسلات من مصادر IPTV، أو استورد قائمة M3U تحتوي روابط مشاهدة مباشرة."
+                    else
+                        "جرّب كلمة بحث أخرى أو اختر تصنيف الكل."
+                )
+                if (allItems.isEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = onBrowseSources, colors = ButtonDefaults.buttonColors(containerColor = AccentRed)) {
+                            Text("مصادر IPTV")
+                        }
+                        TextButton(onClick = onImportPlaylist) { Text("استيراد قائمة", color = Silver) }
+                    }
+                }
+            }
+        } else {
+            Text(
+                "المتاح للتشغيل: ${visible.size} • ${if (selectedChannel != null && visible.any { it.streamUrl == selectedChannel.streamUrl }) "هناك عنصر قيد التشغيل" else "اختر عنصراً للبدء"}",
+                color = MutedText, fontSize = 10.sp
+            )
+            LazyColumn(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(visible, key = { it.streamUrl }) { item ->
+                    ChannelCard(
+                        channel = item,
+                        active = selectedChannel?.streamUrl == item.streamUrl,
+                        favorite = isFavorite(item),
+                        onPlay = { onPlay(item) },
+                        onToggleFavorite = { onToggleFavorite(item) }
+                    )
+                }
+            }
+        }
+    }
+}
