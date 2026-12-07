@@ -171,14 +171,22 @@ function normalizeCatalog(input) {
       schedule: normalizeProgrammeSchedule(meta?.schedule),
       channelType: meta?.channelType === "ad_scene" ? "ad_scene" : "video",
       scenes: normalizeAdScenes(meta?.scenes),
-      // Old enabled flags may have come from automatic provisioning, not explicit publication.
-      // Only the dedicated published=true field makes a channel visible to viewers.
-      // Legacy flags are not proof of a deliberate admin action. Only the private
-      // marker written by an authenticated explicit publish operation grants visibility.
-      adminActivationProof: meta?.adminActivationProof === "admin-toggle-v1" ? "admin-toggle-v1" : null,
-      adminActivated: meta?.adminActivationProof === "admin-toggle-v1",
-      published: meta?.adminActivationProof === "admin-toggle-v1" && meta?.published === true,
-      enabled: meta?.adminActivationProof === "admin-toggle-v1" && meta?.published === true
+      // Preserve the private proof written by the current admin toggle.
+      // One-time backward compatibility: older Worker versions persisted all three
+      // admin-controlled flags together, before adminActivationProof existed.
+      // Treat that complete, explicit triad as a legacy activation; partial/automatic
+      // flags never publish a channel. An explicit published=false always hides it.
+      adminActivationProof: meta?.adminActivationProof === "admin-toggle-v1" ||
+        (meta?.adminActivated === true && meta?.enabled === true && meta?.published === true)
+        ? "admin-toggle-v1" : null,
+      adminActivated: meta?.adminActivationProof === "admin-toggle-v1" ||
+        (meta?.adminActivated === true && meta?.enabled === true && meta?.published === true),
+      published: (meta?.adminActivationProof === "admin-toggle-v1" ||
+        (meta?.adminActivated === true && meta?.enabled === true && meta?.published === true)) &&
+        meta?.published === true,
+      enabled: (meta?.adminActivationProof === "admin-toggle-v1" ||
+        (meta?.adminActivated === true && meta?.enabled === true && meta?.published === true)) &&
+        meta?.published === true
     };
   }
   return out;
