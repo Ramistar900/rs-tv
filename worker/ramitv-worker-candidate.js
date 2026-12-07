@@ -173,9 +173,12 @@ function normalizeCatalog(input) {
       scenes: normalizeAdScenes(meta?.scenes),
       // Old enabled flags may have come from automatic provisioning, not explicit publication.
       // Only the dedicated published=true field makes a channel visible to viewers.
-      adminActivated: meta?.adminActivated === true || legacyChannelMeta.adminActivated === true,
-      published: (meta?.adminActivated === true || legacyChannelMeta.adminActivated === true) && meta?.published === true,
-      enabled: (meta?.adminActivated === true || legacyChannelMeta.adminActivated === true) && meta?.published === true
+      // Legacy flags are not proof of a deliberate admin action. Only the private
+      // marker written by an authenticated explicit publish operation grants visibility.
+      adminActivationProof: meta?.adminActivationProof === "admin-toggle-v1" ? "admin-toggle-v1" : null,
+      adminActivated: meta?.adminActivationProof === "admin-toggle-v1",
+      published: meta?.adminActivationProof === "admin-toggle-v1" && meta?.published === true,
+      enabled: meta?.adminActivationProof === "admin-toggle-v1" && meta?.published === true
     };
   }
   return out;
@@ -223,7 +226,7 @@ function summarize(catalog) {
     const meta = channelMeta(catalog, id);
     const isAdScene = meta.channelType === "ad_scene" && Array.isArray(meta.scenes) && meta.scenes.length > 0;
     if (!videos.length && !isAdScene) continue;
-    if (meta.published !== true) continue;
+    if (meta.adminActivationProof !== "admin-toggle-v1" || meta.published !== true) continue;
     channels.push({
       channelType: isAdScene ? "ad_scene" : "video",
       sceneCount: isAdScene ? meta.scenes.length : 0,
@@ -596,9 +599,13 @@ async function adminRoute(request, env, url, parts) {
       channelType: body.channelType === undefined ? old.channelType : (body.channelType === "ad_scene" ? "ad_scene" : "video"),
       scenes: body.scenes === undefined ? old.scenes : normalizeAdScenes(body.scenes),
       // The admin toggle is the only way to publish a channel to viewers.
-      adminActivated: body.enabled === undefined ? old.adminActivated === true : true,
-      published: body.enabled === undefined ? old.published === true : Boolean(body.enabled),
-      enabled: body.enabled === undefined ? old.published === true : Boolean(body.enabled)
+      // Metadata edits never create publication permission. Only an explicit
+      // enabled=true in this authenticated admin request can grant the proof.
+      adminActivationProof: body.enabled === true ? "admin-toggle-v1" :
+        (body.enabled === false ? null : (old.adminActivationProof === "admin-toggle-v1" ? "admin-toggle-v1" : null)),
+      adminActivated: body.enabled === true || (body.enabled === undefined && old.adminActivationProof === "admin-toggle-v1"),
+      published: body.enabled === undefined ? (old.adminActivationProof === "admin-toggle-v1" && old.published === true) : Boolean(body.enabled),
+      enabled: body.enabled === undefined ? (old.adminActivationProof === "admin-toggle-v1" && old.published === true) : Boolean(body.enabled)
     };
     const removeUploadedLogo = body.logoUrl === null &&
       old.logoUrl === WORKER_BASE + "/logo/" + id;
@@ -660,7 +667,8 @@ async function adminRoute(request, env, url, parts) {
       if (body.enabled && !hasPublishableContent) {
         return json({ success: false, error: "لا يمكن نشر قناة فارغة؛ أضف فيديو أو مشهداً إعلانياً أولاً." }, 409);
       }
-      catalog._meta[id] = { ...old, adminActivated: true, published: body.enabled, enabled: body.enabled };
+      catalog._meta[id] = { ...old, adminActivationProof: body.enabled ? "admin-toggle-v1" : null,
+        adminActivated: body.enabled, published: body.enabled, enabled: body.enabled };
       await writeCatalog(env, catalog);
       // Verify against a fresh read of the persisted catalogue, not the in-memory
       // object that was just written. This catches storage propagation failures too.
