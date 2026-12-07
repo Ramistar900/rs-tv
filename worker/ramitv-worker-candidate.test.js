@@ -171,6 +171,37 @@ test("a legacy published=true channel without the explicit admin marker remains 
   assert.equal(summarize(catalog).channels.length, 0);
 });
 
+test("preserves a prior explicit admin activation recorded by the complete legacy flag triad", () => {
+  const catalog = normalizeCatalog({
+    "20": sample["1"],
+    "_meta": {
+      "20": {
+        name: "RAMI TV 20",
+        enabled: true,
+        published: true,
+        adminActivated: true
+      }
+    }
+  });
+  assert.equal(catalog._meta["20"].adminActivationProof, "admin-toggle-v1");
+  assert.equal(catalog._meta["20"].adminActivated, true);
+  assert.equal(catalog._meta["20"].published, true);
+  const result = summarize(catalog);
+  assert.equal(result.channels.length, 1);
+  assert.equal(result.channels[0].channel, "20");
+});
+
+test("a partial legacy activation triad never grants public visibility", () => {
+  const catalog = normalizeCatalog({
+    "20": sample["1"],
+    "_meta": {
+      "20": { enabled: true, published: true, adminActivated: false }
+    }
+  });
+  assert.equal(catalog._meta["20"].adminActivationProof, null);
+  assert.equal(summarize(catalog).channels.length, 0);
+});
+
 test("an explicit published=false overrides a legacy enabled=true flag", () => {
   const catalog = normalizeCatalog({
     "1": sample["1"],
