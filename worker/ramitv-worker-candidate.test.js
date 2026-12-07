@@ -42,7 +42,8 @@ test("catalog reads bypass Cloudflare fetch caching to guarantee read-after-writ
     const response = await handleRequest(new Request("https://worker.test/api/channels"), {});
     assert.equal(response.status, 200);
     assert.equal(capturedInit?.cf?.cacheTtl, 0);
-    assert.equal(capturedInit?.cache, "no-store");
+    assert.equal(capturedInit?.cache, undefined, "do not combine Request cache: no-store with Cloudflare cacheTtl: 0");
+    assert.equal(capturedInit?.headers?.["cache-control"], "no-cache");
   } finally {
     globalThis.fetch = originalFetch;
   }
