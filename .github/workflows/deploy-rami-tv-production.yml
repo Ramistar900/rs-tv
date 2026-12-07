@@ -110,17 +110,20 @@ jobs:
           import { normalizeCatalog, summarize } from './worker/ramitv-worker-candidate.js';
           const raw = JSON.parse(fs.readFileSync('/tmp/rami-tv-live-catalog.json', 'utf8'));
           const normalized = normalizeCatalog(raw);
-          const expected = summarize(normalized).channels.map(item => String(item.channel)).sort((a,b) => Number(a)-Number(b));
+          const expected = summarize(normalized).channels
+            .map(item => ({ id: String(item.channel), type: item.channelType }))
+            .sort((a,b) => Number(a.id)-Number(b.id));
           const response = JSON.parse(fs.readFileSync('/tmp/rami-channels.json', 'utf8'));
           if (!response.success) throw new Error('Public channel catalogue is unavailable after deployment.');
           const actual = (response.channels || []).map(item => String(item.channel)).sort((a,b) => Number(a)-Number(b));
+          const expectedIds = expected.map(item => item.id);
           console.log('Deployment visibility check:', JSON.stringify({ expectedChannelIds: expected, publicChannelIds: actual }));
-          if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+          if (JSON.stringify(actual) !== JSON.stringify(expectedIds)) {
             throw new Error('Public channel list does not match every explicitly activated channel in the live catalog.');
           }
-          for (const id of expected) {
+          for (const { id, type } of expected) {
             const channel = response.channels.find(item => String(item.channel) === id);
-            if (!channel || Number(channel.videoCount) < 1 && Number(channel.sceneCount) < 1) {
+            if (!channel || (Number(channel.videoCount) < 1 && Number(channel.sceneCount) < 1)) {
               throw new Error('Explicitly activated RAMI TV ' + id + ' is missing publishable content from the public catalogue.');
             }
           }
@@ -129,15 +132,17 @@ jobs:
           NODE
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          const ids = JSON.parse(fs.readFileSync('/tmp/rami-tv-expected-channel-ids', 'utf8'));
-          for (const id of ids) {
-            const response = await fetch('https://ramitv.taimd359.workers.dev/api/channel/' + id);
+          const channels = JSON.parse(fs.readFileSync('/tmp/rami-tv-expected-channel-ids', 'utf8'));
+          for (const { id, type } of channels) {
+            const suffix = type === 'ad_scene' ? '/scenes' : '';
+            const response = await fetch('https://ramitv.taimd359.workers.dev/api/channel/' + id + suffix);
             if (!response.ok) throw new Error('RAMI TV ' + id + ' playback endpoint returned HTTP ' + response.status);
             const playback = await response.json();
-            if (!playback.success || !Array.isArray(playback.videos) || playback.videos.length < 1) {
-              throw new Error('RAMI TV ' + id + ' playback endpoint did not return a valid playlist.');
+            const items = type === 'ad_scene' ? playback.scenes : playback.videos;
+            if (!playback.success || !Array.isArray(items) || items.length < 1) {
+              throw new Error('RAMI TV ' + id + ' playback endpoint did not return valid content.');
             }
-            console.log('RAMI TV ' + id + ' playback endpoint returned ' + playback.videos.length + ' video(s).');
+            console.log('RAMI TV ' + id + ' playback endpoint returned ' + items.length + ' item(s).');
           }
           NODE
 
