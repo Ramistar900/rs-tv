@@ -41,6 +41,8 @@ test("catalog reads bypass Cloudflare fetch caching to guarantee read-after-writ
   try {
     const response = await handleRequest(new Request("https://worker.test/api/channels"), {});
     assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store",
+      "the mutable public channel list must never be cached by browsers or the CDN");
     assert.equal(capturedInit?.cf?.cacheTtl, 0);
     assert.equal(capturedInit?.cache, undefined, "do not combine Request cache: no-store with Cloudflare cacheTtl: 0");
     assert.equal(capturedInit?.headers?.["cache-control"], "no-cache");
@@ -81,7 +83,8 @@ test("keeps one short-lived catalogue cache and invalidates it after an admin wr
     assert.equal(response.status, 200);
     response = await publicList();
     assert.equal(response.status, 200);
-    assert.equal(gistReads, 1, "the second viewer read should use the single Cache API entry");
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(gistReads, 1, "the second viewer read should use the single internal Cache API entry");
 
     const env = testEnv();
     const token = await login(env);
