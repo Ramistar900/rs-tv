@@ -7,7 +7,7 @@ const sample = {
     { url: "https://archive.org/download/demo/video.mp4", type: "mp4", duration: 120, title: "sample" },
     { url: "https://archive.org/download/demo/second.mp4", type: "mp4", duration: 180 }
   ],
-  "_meta": { "1": { name: "قناة تجريبية", enabled: true, published: true, adminActivated: true, logoUrl: null } }
+  "_meta": { "1": { name: "قناة تجريبية", enabled: true, published: true, adminActivated: true, adminActivationProof: "admin-toggle-v1", logoUrl: null } }
 };
 
 const testEnv = () => ({
@@ -520,7 +520,8 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     response = await call("/admin/channel/2", "POST", { action: "setEnabled", enabled: false });
     assert.equal(response.status, 200);
     assert.equal(gist._meta["2"].published, false);
-    assert.equal(gist._meta["2"].adminActivated, true);
+    assert.equal(gist._meta["2"].adminActivated, false);
+    assert.equal(gist._meta["2"].adminActivationProof, null);
     assert.equal(gist["2"].length, 1, "hiding a channel must preserve its videos");
 
     response = await call("/admin/channels", "POST", { channel: 2, name: "Duplicate channel" });
@@ -912,6 +913,7 @@ test("normalizes ticker settings and the clock logo position", () => {
     "_meta": { "1": {
       published: true,
       adminActivated: true,
+      adminActivationProof: "admin-toggle-v1",
       tickerText: "أخبار سوريا",
       tickerTextSizeSp: 24,
       tickerEnabled: false,
@@ -1034,6 +1036,7 @@ test("normalizes an independent advertising scene channel without requiring a vi
       channelType: "ad_scene",
       adminActivated: true,
       published: true,
+      adminActivationProof: "admin-toggle-v1",
       scenes: [
         { id: "welcome", type: "text", text: "Welcome", durationSeconds: 12 },
         { id: "program-grid", type: "table", durationSeconds: 30,
