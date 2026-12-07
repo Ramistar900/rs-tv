@@ -197,7 +197,6 @@ async function fetchCatalog(env) {
       "accept": "application/json",
       "cache-control": "no-cache"
     },
-    cache: "no-store",
     cf: { cacheTtl: 0 }
   });
   if (!response.ok) throw new Error("تعذر قراءة كتالوج القنوات (" + response.status + ")");
