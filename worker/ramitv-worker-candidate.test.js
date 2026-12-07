@@ -1170,7 +1170,7 @@ test("authenticated admin can read saved advertising scenes before the channel i
 });
 
 
-test("legacy publication flags never count as explicit admin activation proof", () => {
+test("legacy activation is shown to admins as requiring confirmation but remains hidden from viewers", () => {
   const catalog = normalizeCatalog({
     "1": sample["1"], "2": sample["1"],
     "_meta": {
@@ -1178,6 +1178,8 @@ test("legacy publication flags never count as explicit admin activation proof", 
       "2": { enabled: true, published: true, adminActivated: true, adminActivationProof: "old-or-forged" }
     }
   });
+  assert.equal(catalog._meta["1"].activationRequired, true);
+  assert.equal(catalog._meta["2"].activationRequired, true);
   assert.equal(catalog._meta["1"].published, false);
   assert.equal(catalog._meta["2"].published, false);
   assert.equal(summarize(catalog).channels.length, 0);
