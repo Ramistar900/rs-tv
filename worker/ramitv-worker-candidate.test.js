@@ -806,7 +806,7 @@ test("creates sequential RAMI channel IDs beyond 20 and keeps them in the shared
     const visible = summarize(normalizeCatalog({
       ...gist,
       "21": [{ url: "https://archive.org/download/demo/21.mp4", duration: 30, type: "mp4" }],
-      _meta: { ...gist._meta, "21": { ...gist._meta["21"], adminActivated: true, published: true } }
+      _meta: { ...gist._meta, "21": { ...gist._meta["21"], adminActivated: true, adminActivationProof: "admin-toggle-v1", published: true } }
     }));
     assert.equal(visible.channels.some(item => item.channel === "21"), true);
   } finally {
@@ -865,7 +865,8 @@ test("channel metadata updates preserve unknown legacy fields", async () => {
     assert.equal(gist._meta["1"].tickerText, "أخبار سوريا");
     assert.equal(gist._meta["1"].tickerTextSizeSp, 22);
     assert.equal(gist._meta["1"].tickerEnabled, false);
-    assert.equal(gist._meta["1"].published, true);
+    assert.equal(gist._meta["1"].published, false, "legacy published flags must be revoked until explicitly re-enabled");
+    assert.equal(gist._meta["1"].adminActivationProof, null);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -931,7 +932,7 @@ test("clamps oversized ticker settings and ignores invalid logo placement", () =
   const catalog = normalizeCatalog({
     "1": sample["1"],
     "_meta": { "1": {
-      published: true,
+      published: true, adminActivationProof: "admin-toggle-v1",
       tickerText: "x".repeat(1200),
       tickerTextSizeSp: 80,
       logoPosition: "under_video"
@@ -1000,7 +1001,7 @@ test("selects scheduled video using Damascus 24-hour clock and English digits", 
   const catalog = normalizeCatalog({
     "1": sample["1"],
     "_meta": { "1": {
-      published: true,
+      published: true, adminActivationProof: "admin-toggle-v1",
       schedule: [{ videoIndex: 1, startTime: "17:00", weekdays: [6] }]
     } }
   });
@@ -1077,7 +1078,7 @@ test("public advertising scenes endpoint returns scene data only for a published
   const catalog = {
     "21": [],
     "_meta": { "21": {
-      name: "RAMI Advertising", channelType: "ad_scene", adminActivated: true, published: true,
+      name: "RAMI Advertising", channelType: "ad_scene", adminActivated: true, adminActivationProof: "admin-toggle-v1", published: true,
       scenes: [{ id: "grid", type: "table", durationSeconds: 25, rows: [["A", "B"], ["1", "2"]] }]
     } }
   };
@@ -1163,4 +1164,62 @@ test("authenticated admin can read saved advertising scenes before the channel i
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("legacy publication flags never count as explicit admin activation proof", () => {
+  const catalog = normalizeCatalog({
+    "1": sample["1"], "2": sample["1"],
+    "_meta": {
+      "1": { enabled: true, published: true, adminActivated: true },
+      "2": { enabled: true, published: true, adminActivated: true, adminActivationProof: "old-or-forged" }
+    }
+  });
+  assert.equal(catalog._meta["1"].published, false);
+  assert.equal(catalog._meta["2"].published, false);
+  assert.equal(summarize(catalog).channels.length, 0);
+});
+
+test("only authenticated explicit enable grants the activation proof; disabling revokes it", async () => {
+  const originalFetch = globalThis.fetch;
+  let gist = { "1": sample["1"], "_meta": { "1": { enabled: true, published: true, adminActivated: true } } };
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/"))
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      return new Response("{}", { status: 200 });
+    }
+    throw new Error("Unexpected fetch: " + address);
+  };
+  try {
+    const env = testEnv();
+    const token = await login(env);
+    let response = await handleRequest(new Request("https://worker.test/api/channels"), env);
+    assert.equal((await response.json()).channels.length, 0);
+    response = await handleRequest(new Request("https://worker.test/admin/channel/1", {
+      method: "PATCH", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ name: "Metadata-only edit" })
+    }), env);
+    assert.equal(response.status, 200);
+    assert.equal(gist._meta["1"].published, false);
+    assert.equal(gist._meta["1"].adminActivationProof, null);
+    response = await handleRequest(new Request("https://worker.test/admin/channel/1", {
+      method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ action: "setEnabled", enabled: true })
+    }), env);
+    assert.equal(response.status, 200);
+    assert.equal(gist._meta["1"].adminActivationProof, "admin-toggle-v1");
+    response = await handleRequest(new Request("https://worker.test/api/channels"), env);
+    assert.equal((await response.json()).channels.some(item => item.channel === "1"), true);
+    response = await handleRequest(new Request("https://worker.test/admin/channel/1", {
+      method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ action: "setEnabled", enabled: false })
+    }), env);
+    assert.equal(response.status, 200);
+    assert.equal(gist._meta["1"].adminActivationProof, null);
+    response = await handleRequest(new Request("https://worker.test/api/channels"), env);
+    assert.equal((await response.json()).channels.length, 0);
+  } finally { globalThis.fetch = originalFetch; }
 });
