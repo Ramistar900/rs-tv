@@ -4215,7 +4215,7 @@ private fun RamiCloudAdminContentLegacy(
                                                         }
                                                     }.onSuccess { message ->
                                                         val index = cloudAdminChannels.indexOfFirst { it.channel == channel.channel }
-                                                        if (index >= 0) cloudAdminChannels[index] = channel.copy(enabled = !channel.enabled)
+                                                        if (index >= 0) cloudAdminChannels[index] = channel.copy(enabled = !channel.enabled, activationRequired = false)
                                                         cloudAdminStatus = message
                                                         onCloudCatalogChanged()
                                                     }.onFailure { error ->
