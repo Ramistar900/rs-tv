@@ -175,6 +175,10 @@ function normalizeCatalog(input) {
       // Only the dedicated published=true field makes a channel visible to viewers.
       // Legacy flags are not proof of a deliberate admin action. Only the private
       // marker written by an authenticated explicit publish operation grants visibility.
+      // Surface old admin-enabled metadata to the admin UI as a one-time
+      // reactivation prompt. It is diagnostic only and NEVER grants viewer visibility.
+      activationRequired: meta?.adminActivationProof !== "admin-toggle-v1" &&
+        meta?.adminActivated === true && meta?.enabled === true && meta?.published === true,
       adminActivationProof: meta?.adminActivationProof === "admin-toggle-v1" ? "admin-toggle-v1" : null,
       adminActivated: meta?.adminActivationProof === "admin-toggle-v1",
       published: meta?.adminActivationProof === "admin-toggle-v1" && meta?.published === true,
@@ -516,7 +520,9 @@ async function adminRoute(request, env, url, parts) {
           clockEnabled: meta.clockEnabled, clockBackground: meta.clockBackground,
           clockTextColor: meta.clockTextColor, clockShape: meta.clockShape, clockTextSizeSp: meta.clockTextSizeSp,
           schedule: meta.schedule, channelType: meta.channelType, sceneCount: meta.scenes.length,
-          scenes: meta.scenes, enabled: meta.published === true, videoCount: catalog[id].length, ready: true };
+          scenes: meta.scenes, enabled: meta.published === true,
+          activationRequired: meta.activationRequired === true,
+          videoCount: catalog[id].length, ready: true };
       });
     return json({ success: true, channelCount: channels.length, channels });
   }
