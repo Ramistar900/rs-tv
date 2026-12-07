@@ -186,7 +186,7 @@ async function fetchCatalog(env) {
   // invalidate the only cache layer after every admin mutation.
   const cacheKey = new Request(GIST_RAW, { method: "GET" });
   // Cloudflare Workers provides caches.default at runtime; cast only for editors using DOM-only typings.
-  const cache = /** @type {any} */ (globalThis).caches?.default;
+  const cache = Reflect.get(globalThis, "caches")?.default;
   if (cache) {
     const cached = await cache.match(cacheKey);
     if (cached) return normalizeCatalog(await cached.json());
@@ -359,7 +359,7 @@ async function writeCatalog(env, catalog, extraFiles = {}) {
   // Invalidate the single Cache API layer; the outgoing Gist fetch itself is
   // uncached (cf.cacheTtl=0), so no second cache can serve stale catalogue data.
   // Cloudflare Workers provides caches.default at runtime; cast only for editors using DOM-only typings.
-  const cache = /** @type {any} */ (globalThis).caches?.default;
+  const cache = Reflect.get(globalThis, "caches")?.default;
   if (cache) await cache.delete(new Request(GIST_RAW, { method: "GET" }));
 }
 async function readBody(request) {
@@ -367,8 +367,16 @@ async function readBody(request) {
   if (bytes.byteLength > MAX_BODY_BYTES) throw new Error("حجم الطلب كبير جداً");
   let text;
   try {
-    // Keep strict UTF-8 validation; the cast only bridges older editor TextDecoderOptions typings.
-    text = new TextDecoder("utf-8", /** @type {any} */ ({ fatal: true })).decode(bytes);
+    // Decode with the broadly supported TextDecoder signature, then verify a byte-for-byte
+    // UTF-8 round trip so malformed input is still rejected without editor-specific typings.
+    const input = new Uint8Array(bytes);
+    text = new TextDecoder("utf-8").decode(input);
+    const encoded = new TextEncoder().encode(text);
+    const hasBom = input.length >= 3 && input[0] === 0xef && input[1] === 0xbb && input[2] === 0xbf;
+    const original = hasBom ? input.subarray(3) : input;
+    if (encoded.length !== original.length || encoded.some((byte, index) => byte !== original[index])) {
+      throw new Error("Invalid UTF-8");
+    }
   } catch (_) {
     throw new Error("ترميز JSON غير صالح؛ أرسل UTF-8");
   }
