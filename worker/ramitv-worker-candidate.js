@@ -18,7 +18,6 @@ const MAX_VIDEOS_PER_CHANNEL = 500;
 const MAX_AD_SCENES_PER_CHANNEL = 100;
 const CHANNEL_MIN = 1;
 const CHANNEL_MAX = 999999;
-const CACHE_TTL_SECONDS = 60;
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -997,9 +996,11 @@ async function handleRequest(request, env) {
     try {
       const catalog = await fetchCatalog(env);
       const result = summarize(catalog);
-      return json({ success: true, ...result, channelCount: result.channels.length, serverTimeMs: Date.now() }, 200, {
-        "cache-control": "public, max-age=" + CACHE_TTL_SECONDS
-      });
+      // Channel publication is mutable admin state. Never let the HTTP/CDN cache
+      // keep an older public list after an administrator enables or hides a channel.
+      // fetchCatalog retains its own short-lived internal cache and writeCatalog
+      // invalidates that entry after every successful catalogue mutation.
+      return json({ success: true, ...result, channelCount: result.channels.length, serverTimeMs: Date.now() });
     } catch (error) {
       return json({ success: false, error: error.message || "Catalog unavailable" }, 502);
     }
