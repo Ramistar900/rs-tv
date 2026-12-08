@@ -740,7 +740,7 @@ test("logo endpoint returns uploaded image bytes from shared Gist storage", asyn
 test("authenticated logo upload stores image and channel metadata in the shared Gist", async () => {
   const originalFetch = globalThis.fetch;
   const base64 = Buffer.from([255, 216, 255, 1, 2]).toString("base64");
-  const catalog = { "1": [], "2": [], "3": [], "_meta": { "3": { name: "RAMI TV 3", enabled: false, published: false } } };
+  let catalog = { "1": [], "2": [], "3": [], "_meta": { "3": { name: "RAMI TV 3", enabled: false, published: false } } };
   let gistPatch = null;
   globalThis.fetch = async (input, init = {}) => {
     const address = String(input);
@@ -752,6 +752,7 @@ test("authenticated logo upload stores image and channel metadata in the shared 
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
       gistPatch = JSON.parse(init.body);
+      catalog = JSON.parse(gistPatch.files["tv.json"].content);
       return new Response("{}", { status: 200 });
     }
     throw new Error("Unexpected fetch: " + address);
