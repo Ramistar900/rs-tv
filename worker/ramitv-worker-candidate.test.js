@@ -51,63 +51,44 @@ test("catalog reads bypass Cloudflare fetch caching to guarantee read-after-writ
   }
 });
 
-test("keeps one short-lived catalogue cache and invalidates it after an admin write", async () => {
+test("viewer catalogue bypasses per-PoP caches so publish and hide changes propagate", async () => {
   const originalFetch = globalThis.fetch;
-  const originalCaches = globalThis.caches;
-  let cachedResponse = null;
+  const requested = [];
   let gist = JSON.parse(JSON.stringify(sample));
-  let gistReads = 0;
-  globalThis.caches = {
-    default: {
-      match: async () => cachedResponse?.clone() ?? undefined,
-      put: async (_key, response) => { cachedResponse = response.clone(); },
-      delete: async () => { cachedResponse = null; return true; }
-    }
-  };
   globalThis.fetch = async (input, init = {}) => {
     const address = String(input);
     if (address.startsWith("https://gist.githubusercontent.com/")) {
-      gistReads++;
+      requested.push({ address, init });
       return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
-      return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200 });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
-      const payload = JSON.parse(init.body);
-      gist = JSON.parse(payload.files["tv.json"].content);
+      gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
       return new Response("{}", { status: 200 });
     }
-    throw new Error("Unexpected test fetch: " + address);
+    throw new Error("Unexpected fetch: " + address);
   };
   try {
     const publicList = () => handleRequest(new Request("https://worker.test/api/channels"), {});
     let response = await publicList();
     assert.equal(response.status, 200);
+    assert.equal((await response.json()).channels.length, 1);
+    gist._meta["1"] = { ...gist._meta["1"], adminActivationProof: null, published: false };
     response = await publicList();
     assert.equal(response.status, 200);
-    assert.equal(response.headers.get("cache-control"), "no-store");
-    assert.equal(gistReads, 1, "the second viewer read should use the single internal Cache API entry");
-
-    const env = testEnv();
-    const token = await login(env);
-    response = await handleRequest(new Request("https://worker.test/admin/channel/1", {
-      method: "PATCH",
-      headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-      body: JSON.stringify({ name: "Updated after cache" })
-    }), env);
+    assert.equal((await response.json()).channels.length, 0, "a hide must not be masked by a stale edge cache");
+    gist._meta["1"] = { ...gist._meta["1"], adminActivationProof: "admin-toggle-v1", published: true };
+    response = await publicList();
     assert.equal(response.status, 200);
-    assert.equal(cachedResponse, null, "an admin write must invalidate the only catalogue cache");
-
-    response = await handleRequest(new Request("https://worker.test/api/channels"), {});
-    assert.equal(response.status, 200);
-    assert.equal(gistReads, 2, "the next viewer read must refetch the updated persisted catalogue");
-    const body = await response.json();
-    assert.equal(body.channels[0].name, "Updated after cache");
+    assert.equal((await response.json()).channels.length, 1, "a publish must appear on the next uncached read");
+    assert.equal(requested.length, 3, "every public catalogue request must reach the shared source");
+    assert.notEqual(requested[0].address, requested[1].address, "each read must use a unique cache key");
+    assert.equal(requested[0].init.cf.cacheTtl, 0);
+    assert.equal(requested[0].init.cf.cacheEverything, false);
   } finally {
     globalThis.fetch = originalFetch;
-    if (originalCaches === undefined) delete globalThis.caches;
-    else globalThis.caches = originalCaches;
   }
 });
 
@@ -1242,7 +1223,7 @@ test("only authenticated explicit enable grants the activation proof; disabling 
       staleSnapshot = JSON.stringify(gist);
       gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
       writeOccurred = true;
-      staleReadsRemaining = 2;
+      staleReadsRemaining = 0;
       return new Response("{}", { status: 200 });
     }
     throw new Error("Unexpected fetch: " + address);
