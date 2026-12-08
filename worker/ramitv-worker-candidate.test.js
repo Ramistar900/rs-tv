@@ -45,7 +45,7 @@ test("catalog reads bypass Cloudflare fetch caching to guarantee read-after-writ
       "the mutable public channel list must never be cached by browsers or the CDN");
     assert.equal(capturedInit?.cf?.cacheTtl, 0);
     assert.equal(capturedInit?.cache, undefined, "do not combine Request cache: no-store with Cloudflare cacheTtl: 0");
-    assert.equal(capturedInit?.headers?.["cache-control"], "no-cache");
+    assert.equal(capturedInit?.headers?.["cache-control"], "no-cache, no-store");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -61,7 +61,7 @@ test("viewer catalogue bypasses per-PoP caches so publish and hide changes propa
       requested.push({ address, init });
       return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200 });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
@@ -414,7 +414,7 @@ test("authenticated admin CRUD writes only through the mocked Gist API", async (
     if (address.startsWith("https://gist.githubusercontent.com/")) {
       return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
@@ -532,7 +532,7 @@ test("admin append accepts UTF-8 BOM and surrounding whitespace in JSON requests
     if (address.startsWith("https://gist.githubusercontent.com/")) {
       return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
@@ -570,7 +570,7 @@ test("admin catalog initialization creates 20 ready slots and preserves all prio
     if (address.startsWith("https://gist.githubusercontent.com/")) {
       return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
@@ -623,7 +623,7 @@ test("admin catalog initialization accepts a genuinely empty POST body", async (
     if (address.startsWith("https://gist.githubusercontent.com/")) {
       return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
@@ -657,7 +657,7 @@ test("admin catalog initialization refuses to write when Gist cannot be read", a
   const originalFetch = globalThis.fetch;
   let writes = 0;
   globalThis.fetch = async (input, init = {}) => {
-    if (String(input) === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+    if (String(input) === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
       return new Response("not found", { status: 404 });
     }
     if (String(input) === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
@@ -747,7 +747,7 @@ test("authenticated logo upload stores image and channel metadata in the shared 
     if (address.startsWith("https://gist.githubusercontent.com/")) {
       return new Response(JSON.stringify(catalog), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(catalog) } } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
@@ -784,7 +784,7 @@ test("creates sequential RAMI channel IDs beyond 20 and keeps them in the shared
     if (address.startsWith("https://gist.githubusercontent.com/")) {
       return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
@@ -840,7 +840,7 @@ test("channel metadata updates preserve unknown legacy fields", async () => {
         headers: { "content-type": "application/json" }
       });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
@@ -888,7 +888,7 @@ test("seeds twenty independent admin channel sections without replacing existing
     if (address.startsWith("https://gist.githubusercontent.com/")) {
       return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
@@ -1120,7 +1120,7 @@ test("authenticated admin can save and publish the advertising scene playlist wi
     if (address.startsWith("https://gist.githubusercontent.com/")) {
       return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
@@ -1166,7 +1166,7 @@ test("authenticated admin can read saved advertising scenes before the channel i
     if (address.startsWith("https://gist.githubusercontent.com/")) {
       return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     throw new Error("Unexpected fetch: " + address);
@@ -1214,7 +1214,7 @@ test("only authenticated explicit enable grants the activation proof; disabling 
     if (address.startsWith("https://gist.githubusercontent.com/")) {
       return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && (!init.method || init.method === "GET")) {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
