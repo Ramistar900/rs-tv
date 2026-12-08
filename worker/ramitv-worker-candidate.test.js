@@ -676,7 +676,7 @@ test("admin catalog initialization refuses to write when Gist cannot be read", a
   const originalFetch = globalThis.fetch;
   let writes = 0;
   globalThis.fetch = async (input, init = {}) => {
-    if (String(input).startsWith("https://gist.githubusercontent.com/")) {
+    if (String(input) === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
       return new Response("not found", { status: 404 });
     }
     if (String(input) === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
@@ -766,7 +766,10 @@ test("authenticated logo upload stores image and channel metadata in the shared 
     if (address.startsWith("https://gist.githubusercontent.com/")) {
       return new Response(JSON.stringify(catalog), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e") {
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+      return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(catalog) } } }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
       gistPatch = JSON.parse(init.body);
       return new Response("{}", { status: 200 });
     }
@@ -1176,9 +1179,15 @@ test("authenticated admin can read saved advertising scenes before the channel i
     "_meta": { "21": { name: "RAMI الإعلانية", channelType: "ad_scene", enabled: false, published: false,
       scenes: [{ id: "draft", type: "text", text: "Draft scene", durationSeconds: 20 }] } }
   };
-  globalThis.fetch = async input => {
-    assert.ok(String(input).startsWith("https://gist.githubusercontent.com/"));
-    return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+  globalThis.fetch = async (input, init = {}) => {
+    const address = String(input);
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+      return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    throw new Error("Unexpected fetch: " + address);
   };
   try {
     const env = testEnv();
@@ -1221,11 +1230,10 @@ test("only authenticated explicit enable grants the activation proof; disabling 
   globalThis.fetch = async (input, init = {}) => {
     const address = String(input);
     if (address.startsWith("https://gist.githubusercontent.com/")) {
-      if (writeOccurred && staleReadsRemaining > 0) {
-        staleReadsRemaining--;
-        return new Response(staleSnapshot, { status: 200, headers: { "content-type": "application/json" } });
-      }
       return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
+      return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
@@ -1257,7 +1265,7 @@ test("only authenticated explicit enable grants the activation proof; disabling 
     }), env);
     assert.equal(response.status, 200,
       "publication must wait through two stale raw-CDN reads and succeed once the public catalogue propagates");
-    assert.equal(staleReadsRemaining, 0, "verification should retry stale reads instead of failing immediately");
+    assert.equal(staleReadsRemaining, 0, "canonical GitHub reads must not depend on stale raw-CDN snapshots");
     assert.equal(gist._meta["1"].adminActivationProof, "admin-toggle-v1");
     response = await handleRequest(new Request("https://worker.test/api/channels"), env);
     assert.equal((await response.json()).channels.some(item => item.channel === "1"), true);
