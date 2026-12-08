@@ -188,11 +188,21 @@ function normalizeCatalog(input) {
   return out;
 }
 async function verifyViewerPublication(env, id, enabled) {
-  // Verify the persisted source of truth. The raw Gist CDN is eventually
-  // consistent and must never decide whether an admin write succeeded.
-  const catalog = await fetchCanonicalCatalog(env);
-  const visible = summarize(catalog).channels.some(item => item.channel === id);
-  return visible;
+  // First verify the authoritative stored state, then verify the actual public
+  // viewer read path. GitHub's raw Gist CDN can lag briefly after a PATCH, so
+  // retry uncached public reads instead of reporting a false success.
+  const persisted = await fetchCanonicalCatalog(env);
+  const persistedVisible = summarize(persisted).channels.some(item => item.channel === id);
+  if (persistedVisible !== enabled) return persistedVisible;
+  const delays = [0, 250, 500, 1000, 1500, 2000, 2500];
+  let viewerVisible = null;
+  for (let attempt = 0; attempt < delays.length; attempt++) {
+    if (delays[attempt] > 0) await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+    const viewerCatalog = await fetchCatalog(env);
+    viewerVisible = summarize(viewerCatalog).channels.some(item => item.channel === id);
+    if (viewerVisible === enabled) return viewerVisible;
+  }
+  return viewerVisible;
 }
 
 async function fetchCanonicalCatalog(env) {
