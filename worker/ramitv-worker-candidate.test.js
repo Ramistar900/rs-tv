@@ -859,8 +859,13 @@ test("channel metadata updates preserve unknown legacy fields", async () => {
         "content-type": "application/json"
       },
       body: JSON.stringify({
-        logoSizeDp: 120, logoPosition: "above_clock",
-        tickerText: "أخبار سوريا", tickerTextSizeSp: 22, tickerEnabled: false
+        name: "قناة التحقق الكاملة",
+        logoSizeDp: 120, logoPosition: "above_clock", logoAnimation: "pulse",
+        tickerText: "أخبار سوريا", tickerTextSizeSp: 22, tickerEnabled: false,
+        tickerBackground: "gold", tickerShape: "pill",
+        clockEnabled: false, clockBackground: "purple", clockTextColor: "gold",
+        clockShape: "square", clockTextSizeSp: 19,
+        schedule: [{ videoIndex: 1, startTime: "18:45", weekdays: [0, 2, 4] }]
       })
     }), {
       ...env
@@ -872,6 +877,15 @@ test("channel metadata updates preserve unknown legacy fields", async () => {
     assert.equal(gist._meta["1"].tickerText, "أخبار سوريا");
     assert.equal(gist._meta["1"].tickerTextSizeSp, 22);
     assert.equal(gist._meta["1"].tickerEnabled, false);
+    assert.equal(gist._meta["1"].tickerBackground, "gold");
+    assert.equal(gist._meta["1"].tickerShape, "pill");
+    assert.equal(gist._meta["1"].logoAnimation, "pulse");
+    assert.equal(gist._meta["1"].clockEnabled, false);
+    assert.equal(gist._meta["1"].clockBackground, "purple");
+    assert.equal(gist._meta["1"].clockTextColor, "gold");
+    assert.equal(gist._meta["1"].clockShape, "square");
+    assert.equal(gist._meta["1"].clockTextSizeSp, 19);
+    assert.deepEqual(gist._meta["1"].schedule, [{ videoIndex: 1, startTime: "18:45", weekdays: [0, 2, 4] }]);
     assert.equal(gist._meta["1"].published, false, "legacy published flags must be revoked until explicitly re-enabled");
     assert.equal(gist._meta["1"].adminActivationProof, null);
   } finally {
