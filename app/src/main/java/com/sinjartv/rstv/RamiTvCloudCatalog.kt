@@ -44,6 +44,7 @@ internal data class RamiAdScene(
 internal data class RamiTvAdminChannel(
     val channel: String,
     val enabled: Boolean,
+    val activationRequired: Boolean = false,
     val videoCount: Int,
     val channelType: String = "video",
     val sceneCount: Int = 0,
@@ -433,6 +434,7 @@ internal object RamiTvCloudCatalog {
                 add(RamiTvAdminChannel(
                     channel = item.optString("channel"),
                     enabled = item.optBoolean("enabled", false),
+                    activationRequired = item.optBoolean("activationRequired", false),
                     videoCount = item.optInt("videoCount", 0),
                     channelType = item.optString("channelType", "video"),
                     sceneCount = item.optInt("sceneCount", 0),
