@@ -1188,12 +1188,23 @@ test("legacy activation is shown to admins as requiring confirmation but remains
 test("only authenticated explicit enable grants the activation proof; disabling revokes it", async () => {
   const originalFetch = globalThis.fetch;
   let gist = { "1": sample["1"], "_meta": { "1": { enabled: true, published: true, adminActivated: true } } };
+  let staleSnapshot = JSON.stringify(gist);
+  let staleReadsRemaining = 0;
+  let writeOccurred = false;
   globalThis.fetch = async (input, init = {}) => {
     const address = String(input);
-    if (address.startsWith("https://gist.githubusercontent.com/"))
+    if (address.startsWith("https://gist.githubusercontent.com/")) {
+      if (writeOccurred && staleReadsRemaining > 0) {
+        staleReadsRemaining--;
+        return new Response(staleSnapshot, { status: 200, headers: { "content-type": "application/json" } });
+      }
       return new Response(JSON.stringify(gist), { status: 200, headers: { "content-type": "application/json" } });
+    }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
+      staleSnapshot = JSON.stringify(gist);
       gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
+      writeOccurred = true;
+      staleReadsRemaining = 2;
       return new Response("{}", { status: 200 });
     }
     throw new Error("Unexpected fetch: " + address);
@@ -1214,7 +1225,9 @@ test("only authenticated explicit enable grants the activation proof; disabling 
       method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
       body: JSON.stringify({ action: "setEnabled", enabled: true })
     }), env);
-    assert.equal(response.status, 200);
+    assert.equal(response.status, 200,
+      "publication must wait through two stale raw-CDN reads and succeed once the public catalogue propagates");
+    assert.equal(staleReadsRemaining, 0, "verification should retry stale reads instead of failing immediately");
     assert.equal(gist._meta["1"].adminActivationProof, "admin-toggle-v1");
     response = await handleRequest(new Request("https://worker.test/api/channels"), env);
     assert.equal((await response.json()).channels.some(item => item.channel === "1"), true);
