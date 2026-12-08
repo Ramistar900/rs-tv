@@ -131,6 +131,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -1930,27 +1931,24 @@ private fun LiveContent(
                 )
             }
             if (channelLogoBitmap != null && selectedChannel.logoUrl != null) {
+                // Broadcast-style bug: anchored to a corner inside the frame and capped
+                // to a share of the screen width, so it never sprawls into the ticker or clock.
+                val screenWidthDp = LocalConfiguration.current.screenWidthDp.toFloat()
+                val logoDp = minOf(selectedChannel.logoSizeDp.toFloat(), screenWidthDp * 0.12f).coerceAtLeast(40f)
+                val atLeft = selectedChannel.logoPosition == "top_left"
                 Image(
                     bitmap = channelLogoBitmap!!.asImageBitmap(),
                     contentDescription = "شعار القناة",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .align(
-                            when (selectedChannel.logoPosition) {
-                                "top_left" -> AbsoluteAlignment.TopLeft
-                                "above_clock" -> AbsoluteAlignment.BottomRight
-                                else -> AbsoluteAlignment.TopRight
-                            }
+                        .align(if (atLeft) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
+                        .absolutePadding(
+                            left = if (atLeft) 14.dp else 0.dp,
+                            right = if (atLeft) 0.dp else 14.dp,
+                            top = 14.dp,
+                            bottom = 0.dp
                         )
-                        .then(
-                            if (selectedChannel.logoPosition == "above_clock") {
-                                Modifier.absolutePadding(right = 16.dp, bottom = 58.dp)
-                                    .size(selectedChannel.logoSizeDp.coerceIn(40, 72).dp)
-                            } else {
-                                Modifier.padding(24.dp)
-                                    .size(selectedChannel.logoSizeDp.coerceIn(48, 180).dp)
-                            }
-                        )
+                        .size(logoDp.dp)
                         .graphicsLayer {
                             scaleX = logoMotionScale
                             scaleY = logoMotionScale
@@ -1962,7 +1960,7 @@ private fun LiveContent(
             if ("rami-cloud-tv" in selectedChannel.sourceIds || "rami-ad-scene" in selectedChannel.sourceIds) {
                 RamiCloudBroadcastOverlay(
                     channel = selectedChannel,
-                    modifier = Modifier.align(Alignment.BottomCenter)
+                    modifier = Modifier.fillMaxSize()
                 )
             }
             if (showChannelInfo && !showChannelTable) {
@@ -4366,18 +4364,15 @@ private fun RamiCloudBroadcastOverlay(
         }
     }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Row(
-            modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Box(modifier = modifier) {
             if (channel.clockEnabled) {
                 RamiBroadcastClock(
                     time = clockText,
                     background = channel.clockBackground,
                     textColor = channel.clockTextColor,
                     shape = channel.clockShape,
-                    textSizeSp = channel.clockTextSizeSp
+                    textSizeSp = channel.clockTextSizeSp,
+                    modifier = Modifier.align(AbsoluteAlignment.TopLeft).absolutePadding(left = 14.dp, top = 14.dp)
                 )
             }
             if (channel.tickerEnabled) {
@@ -4386,7 +4381,7 @@ private fun RamiCloudBroadcastOverlay(
                     background = channel.tickerBackground,
                     shape = channel.tickerShape,
                     textSizeSp = channel.tickerTextSizeSp,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 )
             }
         }
