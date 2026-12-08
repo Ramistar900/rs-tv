@@ -1216,9 +1216,6 @@ test("only authenticated explicit enable grants the activation proof; disabling 
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
       return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "GET") {
-      return new Response(JSON.stringify({ files: { "tv.json": { content: JSON.stringify(gist) } } }), { status: 200, headers: { "content-type": "application/json" } });
-    }
     if (address === "https://api.github.com/gists/061b27eb6e7edb76a637021ae66e600e" && init.method === "PATCH") {
       staleSnapshot = JSON.stringify(gist);
       gist = JSON.parse(JSON.parse(init.body).files["tv.json"].content);
