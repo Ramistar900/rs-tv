@@ -187,6 +187,29 @@ function normalizeCatalog(input) {
   }
   return out;
 }
+async function verifyViewerPublication(env, id, enabled) {
+  // The Gist raw CDN can briefly return the previous document after a successful
+  // PATCH. Verify through unique, uncached raw URLs and retry propagation rather
+  // than treating the first stale read as a failed admin action.
+  const delays = [0, 250, 500, 1000, 1500, 2000, 2500];
+  let lastVisible = null;
+  for (let attempt = 0; attempt < delays.length; attempt++) {
+    if (delays[attempt] > 0) {
+      await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+    }
+    const freshUrl = GIST_RAW + "?_rami_verify=" + Date.now() + "-" + attempt;
+    const response = await fetch(freshUrl, {
+      headers: { "accept": "application/json", "cache-control": "no-cache" },
+      cf: { cacheTtl: 0 }
+    });
+    if (!response.ok) throw new Error("تعذر التحقق من الكتالوج المنشور (" + response.status + ")");
+    const catalog = normalizeCatalog(await response.json());
+    lastVisible = summarize(catalog).channels.some(item => item.channel === id);
+    if (lastVisible === enabled) return lastVisible;
+  }
+  return lastVisible;
+}
+
 async function fetchCatalog(env) {
   // Keep one short-lived Cache API layer for viewers. The underlying Gist subrequest
   // explicitly bypasses Cloudflare's separate fetch cache, so writeCatalog can
@@ -676,12 +699,13 @@ async function adminRoute(request, env, url, parts) {
       catalog._meta[id] = { ...old, adminActivationProof: body.enabled ? "admin-toggle-v1" : null,
         adminActivated: body.enabled, published: body.enabled, enabled: body.enabled };
       await writeCatalog(env, catalog);
-      // Verify against a fresh read of the persisted catalogue, not the in-memory
-      // object that was just written. This catches storage propagation failures too.
-      const persistedCatalog = await fetchCatalog(env);
-      const viewerVisible = summarize(persistedCatalog).channels.some(item => item.channel === id);
+      // Verify the public catalogue after Gist propagation. A single raw-CDN
+      // read is not authoritative immediately after PATCH, so retry uncached reads.
+      const viewerVisible = await verifyViewerPublication(env, id, body.enabled);
       if (viewerVisible !== body.enabled) {
-        return json({ success: false, error: "حُفظ طلب التفعيل لكن الكتالوج المحفوظ لم يؤكد ظهوره في قائمة المشاهدين؛ أعد المحاولة بعد التحقق." }, 503);
+        return json({ success: false, error: body.enabled
+          ? "تم حفظ طلب التفعيل، لكن ظهور القناة للمشاهدين لم يتأكد بعد. أعد المحاولة بعد اكتمال مزامنة الكتالوج."
+          : "تم حفظ طلب الإخفاء، لكن اختفاء القناة من قائمة المشاهدين لم يتأكد بعد. أعد المحاولة بعد اكتمال المزامنة." }, 503);
       }
       return json({ success: true, channel: id, enabled: body.enabled, published: body.enabled, viewerVisible });
     }
