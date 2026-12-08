@@ -367,8 +367,18 @@ function playback(catalog, id, nowMs = Date.now()) {
     tickerShape: meta.tickerShape
   };
 }
+function stableStringify(value) {
+  if (Array.isArray(value)) return "[" + value.map(stableStringify).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map(key =>
+      JSON.stringify(key) + ":" + stableStringify(value[key])
+    ).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
 async function writeCatalog(env, catalog, extraFiles = {}) {
   if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN غير مضبوط في Worker");
+  const expected = normalizeCatalog(catalog);
   const response = await fetch(GIST_API, {
     method: "PATCH",
     headers: {
@@ -377,12 +387,17 @@ async function writeCatalog(env, catalog, extraFiles = {}) {
       "content-type": "application/json",
       "user-agent": "RAMI-TV-Worker"
     },
-    body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(catalog, null, 2) }, ...extraFiles } })
+    body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(expected, null, 2) }, ...extraFiles } })
   });
   if (!response.ok) throw new Error("تعذر حفظ الكتالوج (" + response.status + ")");
-  // Invalidate the single Cache API layer; the outgoing Gist fetch itself is
-  // uncached (cf.cacheTtl=0), so no second cache can serve stale catalogue data.
-  // Cloudflare Workers provides caches.default at runtime; cast only for editors using DOM-only typings.
+  // A successful HTTP write is not enough for the admin UI to claim success.
+  // Read the canonical Gist API immediately and verify every persisted field,
+  // including metadata, schedules, scenes and the complete video playlist.
+  const persisted = await fetchCanonicalCatalog(env);
+  if (stableStringify(persisted) !== stableStringify(expected)) {
+    throw new Error("وصل طلب الحفظ إلى GitHub لكن القيم المحفوظة لا تطابق التعديلات؛ لم نعلن نجاح العملية.");
+  }
+  // The viewer endpoint deliberately has no per-PoP Cache API cache.
   const cache = Reflect.get(globalThis, "caches")?.default;
   if (cache) await cache.delete(new Request(GIST_RAW, { method: "GET" }));
 }
