@@ -407,9 +407,8 @@ async function writeCatalog(env, catalog, extraFiles = {}) {
   if (stableStringify(persisted) !== stableStringify(expected)) {
     throw new Error("وصل طلب الحفظ إلى GitHub لكن القيم المحفوظة لا تطابق التعديلات؛ لم نعلن نجاح العملية.");
   }
-  // The viewer endpoint deliberately has no per-PoP Cache API cache.
-  const cache = Reflect.get(globalThis, "caches")?.default;
-  if (cache) await cache.delete(new Request(GIST_RAW, { method: "GET" }));
+  // Viewer reads never use the Cache API: fetchCatalog sends a unique query key
+  // with cacheTtl:0, so there is no cached copy to invalidate here.
 }
 async function readBody(request) {
   const bytes = await request.arrayBuffer();
@@ -1061,10 +1060,9 @@ async function handleRequest(request, env) {
     try {
       const catalog = await fetchCatalog(env);
       const result = summarize(catalog);
-      // Channel publication is mutable admin state. Never let the HTTP/CDN cache
-      // keep an older public list after an administrator enables or hides a channel.
-      // fetchCatalog retains its own short-lived internal cache and writeCatalog
-      // invalidates that entry after every successful catalogue mutation.
+      // Channel publication is mutable admin state. fetchCatalog reads the Gist
+      // with a unique query key and cacheTtl:0, so enable/hide changes are visible
+      // on the next request without any cache invalidation.
       return json({ success: true, ...result, channelCount: result.channels.length, serverTimeMs: Date.now() });
     } catch (error) {
       return json({ success: false, error: error.message || "Catalog unavailable" }, 502);
