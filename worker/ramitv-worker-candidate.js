@@ -192,7 +192,7 @@ async function verifyViewerPublication(env, id, enabled) {
   // consistent and must never decide whether an admin write succeeded.
   const catalog = await fetchCanonicalCatalog(env);
   const visible = summarize(catalog).channels.some(item => item.channel === id);
-  return visible === enabled ? visible : visible;
+  return visible;
 }
 
 async function fetchCanonicalCatalog(env) {
@@ -557,7 +557,7 @@ async function adminRoute(request, env, url, parts) {
     return json({ success: true, channelCount: channels.length, channels });
   }
   if (parts.length === 3 && parts[1] === "catalog" && parts[2] === "initialize" && method === "POST") {
-    const catalog = await fetchCatalog(env);
+    const catalog = await fetchCanonicalCatalog(env);
     catalog._meta ||= {};
     for (let number = 1; number <= 20; number++) {
       const id = String(number);
@@ -582,7 +582,7 @@ async function adminRoute(request, env, url, parts) {
   }
 
   const body = await readBody(request);
-  const catalog = await fetchCatalog(env);
+  const catalog = await fetchCanonicalCatalog(env);
   // POST /admin/channels { channel, name? }
   if (parts.length === 2 && parts[1] === "channels" && method === "POST") {
     const requested = body.channel === undefined || body.channel === null || body.channel === "" ? null : channelId(body.channel);
