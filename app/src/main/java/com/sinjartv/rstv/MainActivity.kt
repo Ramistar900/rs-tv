@@ -3647,7 +3647,7 @@ private fun RamiCloudAdminContent(
                                 Button(enabled = !busy && (canPublish || channel.enabled), onClick = {
                                     busy = true
                                     scope.launch {
-                                        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.setChannelEnabled(adminSessionToken, channel.channel, !channel.enabled) } }
+                                        runCatching { withContext(Dispatchers.IO) { RamiTvCloudCatalog.toggleChannelEnabled(adminSessionToken, channel.channel) } }
                                             .onSuccess {
                                                 status = it
                                                 refreshChannels()
@@ -4209,13 +4209,19 @@ private fun RamiCloudAdminContentLegacy(
                                                 scope.launch {
                                                     runCatching {
                                                         withContext(Dispatchers.IO) {
-                                                            RamiTvCloudCatalog.setChannelEnabled(
-                                                                adminSessionToken, channel.channel, !channel.enabled
+                                                            RamiTvCloudCatalog.toggleChannelEnabled(
+                                                                adminSessionToken, channel.channel
                                                             )
                                                         }
                                                     }.onSuccess { message ->
-                                                        val index = cloudAdminChannels.indexOfFirst { it.channel == channel.channel }
-                                                        if (index >= 0) cloudAdminChannels[index] = channel.copy(enabled = !channel.enabled, activationRequired = false)
+                                                        // Replace the list with the server's state instead of
+                                                        // guessing the new state from the stale UI copy.
+                                                        runCatching {
+                                                            withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminChannels(adminSessionToken) }
+                                                        }.onSuccess { fresh ->
+                                                            cloudAdminChannels.clear()
+                                                            cloudAdminChannels.addAll(fresh)
+                                                        }
                                                         cloudAdminStatus = message
                                                         onCloudCatalogChanged()
                                                     }.onFailure { error ->

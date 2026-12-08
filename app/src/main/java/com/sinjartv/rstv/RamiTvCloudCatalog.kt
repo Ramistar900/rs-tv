@@ -656,6 +656,19 @@ internal object RamiTvCloudCatalog {
         else "تم إخفاء القناة $channelId والتحقق من اختفائها دون حذف فيديوهاتها"
     }
 
+    /**
+     * Toggles publication using the state the server currently holds, never a
+     * possibly stale list kept in the UI. Sending a value derived from stale UI
+     * state can publish a channel that is meant to be hidden, or hide one that
+     * is meant to be shown.
+     */
+    fun toggleChannelEnabled(sessionToken: String, channelId: String): String {
+        val current = loadAdminChannels(sessionToken)
+            .firstOrNull { it.channel == channelId }
+            ?: throw IllegalStateException("القناة $channelId غير موجودة على الخادم؛ حدّث القائمة وأعد المحاولة.")
+        return setChannelEnabled(sessionToken, channelId, !current.enabled)
+    }
+
     fun appendVideo(
         sessionToken: String,
         channelId: String,
