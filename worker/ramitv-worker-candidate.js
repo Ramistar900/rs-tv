@@ -188,57 +188,61 @@ function normalizeCatalog(input) {
   return out;
 }
 async function verifyViewerPublication(env, id, enabled) {
-  // The Gist raw CDN can briefly return the previous document after a successful
-  // PATCH. Verify through unique, uncached raw URLs and retry propagation rather
-  // than treating the first stale read as a failed admin action.
+  // First verify the authoritative stored state, then verify the actual public
+  // viewer read path. GitHub's raw Gist CDN can lag briefly after a PATCH, so
+  // retry uncached public reads instead of reporting a false success.
+  const persisted = await fetchCanonicalCatalog(env);
+  const persistedVisible = summarize(persisted).channels.some(item => item.channel === id);
+  if (persistedVisible !== enabled) return persistedVisible;
   const delays = [0, 250, 500, 1000, 1500, 2000, 2500];
-  let lastVisible = null;
+  let viewerVisible = null;
   for (let attempt = 0; attempt < delays.length; attempt++) {
-    if (delays[attempt] > 0) {
-      await new Promise(resolve => setTimeout(resolve, delays[attempt]));
-    }
-    const freshUrl = GIST_RAW + "?_rami_verify=" + Date.now() + "-" + attempt;
-    const response = await fetch(freshUrl, {
-      headers: { "accept": "application/json", "cache-control": "no-cache" },
-      cf: { cacheTtl: 0 }
-    });
-    if (!response.ok) throw new Error("تعذر التحقق من الكتالوج المنشور (" + response.status + ")");
-    const catalog = normalizeCatalog(await response.json());
-    lastVisible = summarize(catalog).channels.some(item => item.channel === id);
-    if (lastVisible === enabled) return lastVisible;
+    if (delays[attempt] > 0) await new Promise(resolve => setTimeout(resolve, delays[attempt]));
+    const viewerCatalog = await fetchCatalog(env);
+    viewerVisible = summarize(viewerCatalog).channels.some(item => item.channel === id);
+    if (viewerVisible === enabled) return viewerVisible;
   }
-  return lastVisible;
+  return viewerVisible;
 }
 
-async function fetchCatalog(env) {
-  // Keep one short-lived Cache API layer for viewers. The underlying Gist subrequest
-  // explicitly bypasses Cloudflare's separate fetch cache, so writeCatalog can
-  // invalidate the only cache layer after every admin mutation.
-  const cacheKey = new Request(GIST_RAW, { method: "GET" });
-  // Cloudflare Workers provides caches.default at runtime; cast only for editors using DOM-only typings.
-  const cache = Reflect.get(globalThis, "caches")?.default;
-  if (cache) {
-    const cached = await cache.match(cacheKey);
-    if (cached) return normalizeCatalog(await cached.json());
-  }
-  const response = await fetch(GIST_RAW, {
+async function fetchCanonicalCatalog(env) {
+  // Admin reads must come from GitHub's canonical Gist API, not the raw CDN.
+  // The raw endpoint may lag after PATCH and Cloudflare Cache API entries are
+  // local to a PoP, which can make an admin see stale state and overwrite it.
+  if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN غير مضبوط في Worker");
+  const response = await fetch(GIST_API, {
     headers: {
-      "accept": "application/json",
-      "cache-control": "no-cache"
+      "authorization": "Bearer " + env.GITHUB_TOKEN,
+      "accept": "application/vnd.github+json",
+      "user-agent": "RAMI-TV-Worker"
     },
     cf: { cacheTtl: 0 }
   });
+  if (!response.ok) throw new Error("تعذر قراءة الكتالوج المحفوظ من GitHub (" + response.status + ")");
+  const gist = await response.json();
+  const content = gist.files?.[GIST_FILE]?.content;
+  if (typeof content !== "string" || !content.trim()) throw new Error("ملف كتالوج RAMI TV غير موجود في التخزين");
+  let parsed;
+  try { parsed = JSON.parse(content); } catch { throw new Error("نسخة الكتالوج المحفوظة غير صالحة"); }
+  return normalizeCatalog(parsed);
+}
+
+async function fetchCatalog(env) {
+  // The viewer catalogue is mutable admin state. Never use per-PoP Cache API
+  // entries here: invalidating one Worker location cannot clear every other PoP,
+  // which caused hidden channels to remain visible and newly published channels
+  // to remain missing on other devices. A unique query key plus cacheTtl:0 forces
+  // an uncached read of the shared raw Gist for every catalogue request.
+  const address = GIST_RAW + "?rami_tv_catalog=" + Date.now() + "-" + Math.random().toString(36).slice(2);
+  const response = await fetch(address, {
+    headers: {
+      "accept": "application/json",
+      "cache-control": "no-cache, no-store"
+    },
+    cf: { cacheTtl: 0, cacheEverything: false }
+  });
   if (!response.ok) throw new Error("تعذر قراءة كتالوج القنوات (" + response.status + ")");
-  const raw = await response.json();
-  if (cache) {
-    await cache.put(cacheKey, new Response(JSON.stringify(raw), {
-      headers: {
-        "content-type": "application/json; charset=utf-8",
-        "cache-control": "public, max-age=10"
-      }
-    }));
-  }
-  return normalizeCatalog(raw);
+  return normalizeCatalog(await response.json());
 }
 function channelMeta(catalog, id) {
   return catalog._meta?.[id] || { name: "RAMI TV " + id, logoUrl: null, enabled: false, published: false, adminActivated: false };
@@ -373,8 +377,18 @@ function playback(catalog, id, nowMs = Date.now()) {
     tickerShape: meta.tickerShape
   };
 }
+function stableStringify(value) {
+  if (Array.isArray(value)) return "[" + value.map(stableStringify).join(",") + "]";
+  if (value && typeof value === "object") {
+    return "{" + Object.keys(value).sort().map(key =>
+      JSON.stringify(key) + ":" + stableStringify(value[key])
+    ).join(",") + "}";
+  }
+  return JSON.stringify(value);
+}
 async function writeCatalog(env, catalog, extraFiles = {}) {
   if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN غير مضبوط في Worker");
+  const expected = normalizeCatalog(catalog);
   const response = await fetch(GIST_API, {
     method: "PATCH",
     headers: {
@@ -383,12 +397,17 @@ async function writeCatalog(env, catalog, extraFiles = {}) {
       "content-type": "application/json",
       "user-agent": "RAMI-TV-Worker"
     },
-    body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(catalog, null, 2) }, ...extraFiles } })
+    body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(expected, null, 2) }, ...extraFiles } })
   });
   if (!response.ok) throw new Error("تعذر حفظ الكتالوج (" + response.status + ")");
-  // Invalidate the single Cache API layer; the outgoing Gist fetch itself is
-  // uncached (cf.cacheTtl=0), so no second cache can serve stale catalogue data.
-  // Cloudflare Workers provides caches.default at runtime; cast only for editors using DOM-only typings.
+  // A successful HTTP write is not enough for the admin UI to claim success.
+  // Read the canonical Gist API immediately and verify every persisted field,
+  // including metadata, schedules, scenes and the complete video playlist.
+  const persisted = await fetchCanonicalCatalog(env);
+  if (stableStringify(persisted) !== stableStringify(expected)) {
+    throw new Error("وصل طلب الحفظ إلى GitHub لكن القيم المحفوظة لا تطابق التعديلات؛ لم نعلن نجاح العملية.");
+  }
+  // The viewer endpoint deliberately has no per-PoP Cache API cache.
   const cache = Reflect.get(globalThis, "caches")?.default;
   if (cache) await cache.delete(new Request(GIST_RAW, { method: "GET" }));
 }
@@ -530,7 +549,7 @@ async function adminRoute(request, env, url, parts) {
   // These catalog endpoints have no payload. Avoid parsing an empty POST body,
   // which can be stripped by clients or intermediaries.
   if (parts.length === 2 && parts[1] === "catalog" && method === "GET") {
-    const catalog = await fetchCatalog(env);
+    const catalog = await fetchCanonicalCatalog(env);
     const channels = Object.keys(catalog)
       .filter(id => /^[1-9]\d{0,5}$/.test(id))
       .sort((a, b) => Number(a) - Number(b))
@@ -550,7 +569,7 @@ async function adminRoute(request, env, url, parts) {
     return json({ success: true, channelCount: channels.length, channels });
   }
   if (parts.length === 3 && parts[1] === "catalog" && parts[2] === "initialize" && method === "POST") {
-    const catalog = await fetchCatalog(env);
+    const catalog = await fetchCanonicalCatalog(env);
     catalog._meta ||= {};
     for (let number = 1; number <= 20; number++) {
       const id = String(number);
@@ -575,7 +594,7 @@ async function adminRoute(request, env, url, parts) {
   }
 
   const body = await readBody(request);
-  const catalog = await fetchCatalog(env);
+  const catalog = await fetchCanonicalCatalog(env);
   // POST /admin/channels { channel, name? }
   if (parts.length === 2 && parts[1] === "channels" && method === "POST") {
     const requested = body.channel === undefined || body.channel === null || body.channel === "" ? null : channelId(body.channel);
