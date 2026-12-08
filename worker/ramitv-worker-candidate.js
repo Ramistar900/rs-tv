@@ -188,26 +188,33 @@ function normalizeCatalog(input) {
   return out;
 }
 async function verifyViewerPublication(env, id, enabled) {
-  // The Gist raw CDN can briefly return the previous document after a successful
-  // PATCH. Verify through unique, uncached raw URLs and retry propagation rather
-  // than treating the first stale read as a failed admin action.
-  const delays = [0, 250, 500, 1000, 1500, 2000, 2500];
-  let lastVisible = null;
-  for (let attempt = 0; attempt < delays.length; attempt++) {
-    if (delays[attempt] > 0) {
-      await new Promise(resolve => setTimeout(resolve, delays[attempt]));
-    }
-    const freshUrl = GIST_RAW + "?_rami_verify=" + Date.now() + "-" + attempt;
-    const response = await fetch(freshUrl, {
-      headers: { "accept": "application/json", "cache-control": "no-cache" },
-      cf: { cacheTtl: 0 }
-    });
-    if (!response.ok) throw new Error("تعذر التحقق من الكتالوج المنشور (" + response.status + ")");
-    const catalog = normalizeCatalog(await response.json());
-    lastVisible = summarize(catalog).channels.some(item => item.channel === id);
-    if (lastVisible === enabled) return lastVisible;
-  }
-  return lastVisible;
+  // Verify the persisted source of truth. The raw Gist CDN is eventually
+  // consistent and must never decide whether an admin write succeeded.
+  const catalog = await fetchCanonicalCatalog(env);
+  const visible = summarize(catalog).channels.some(item => item.channel === id);
+  return visible === enabled ? visible : visible;
+}
+
+async function fetchCanonicalCatalog(env) {
+  // Admin reads must come from GitHub's canonical Gist API, not the raw CDN.
+  // The raw endpoint may lag after PATCH and Cloudflare Cache API entries are
+  // local to a PoP, which can make an admin see stale state and overwrite it.
+  if (!env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN غير مضبوط في Worker");
+  const response = await fetch(GIST_API, {
+    headers: {
+      "authorization": "Bearer " + env.GITHUB_TOKEN,
+      "accept": "application/vnd.github+json",
+      "user-agent": "RAMI-TV-Worker"
+    },
+    cf: { cacheTtl: 0 }
+  });
+  if (!response.ok) throw new Error("تعذر قراءة الكتالوج المحفوظ من GitHub (" + response.status + ")");
+  const gist = await response.json();
+  const content = gist.files?.[GIST_FILE]?.content;
+  if (typeof content !== "string" || !content.trim()) throw new Error("ملف كتالوج RAMI TV غير موجود في التخزين");
+  let parsed;
+  try { parsed = JSON.parse(content); } catch { throw new Error("نسخة الكتالوج المحفوظة غير صالحة"); }
+  return normalizeCatalog(parsed);
 }
 
 async function fetchCatalog(env) {
@@ -530,7 +537,7 @@ async function adminRoute(request, env, url, parts) {
   // These catalog endpoints have no payload. Avoid parsing an empty POST body,
   // which can be stripped by clients or intermediaries.
   if (parts.length === 2 && parts[1] === "catalog" && method === "GET") {
-    const catalog = await fetchCatalog(env);
+    const catalog = await fetchCanonicalCatalog(env);
     const channels = Object.keys(catalog)
       .filter(id => /^[1-9]\d{0,5}$/.test(id))
       .sort((a, b) => Number(a) - Number(b))
