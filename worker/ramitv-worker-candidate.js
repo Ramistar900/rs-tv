@@ -218,34 +218,21 @@ async function fetchCanonicalCatalog(env) {
 }
 
 async function fetchCatalog(env) {
-  // Keep one short-lived Cache API layer for viewers. The underlying Gist subrequest
-  // explicitly bypasses Cloudflare's separate fetch cache, so writeCatalog can
-  // invalidate the only cache layer after every admin mutation.
-  const cacheKey = new Request(GIST_RAW, { method: "GET" });
-  // Cloudflare Workers provides caches.default at runtime; cast only for editors using DOM-only typings.
-  const cache = Reflect.get(globalThis, "caches")?.default;
-  if (cache) {
-    const cached = await cache.match(cacheKey);
-    if (cached) return normalizeCatalog(await cached.json());
-  }
-  const response = await fetch(GIST_RAW, {
+  // The viewer catalogue is mutable admin state. Never use per-PoP Cache API
+  // entries here: invalidating one Worker location cannot clear every other PoP,
+  // which caused hidden channels to remain visible and newly published channels
+  // to remain missing on other devices. A unique query key plus cacheTtl:0 forces
+  // an uncached read of the shared raw Gist for every catalogue request.
+  const address = GIST_RAW + "?rami_tv_catalog=" + Date.now() + "-" + Math.random().toString(36).slice(2);
+  const response = await fetch(address, {
     headers: {
       "accept": "application/json",
-      "cache-control": "no-cache"
+      "cache-control": "no-cache, no-store"
     },
-    cf: { cacheTtl: 0 }
+    cf: { cacheTtl: 0, cacheEverything: false }
   });
   if (!response.ok) throw new Error("تعذر قراءة كتالوج القنوات (" + response.status + ")");
-  const raw = await response.json();
-  if (cache) {
-    await cache.put(cacheKey, new Response(JSON.stringify(raw), {
-      headers: {
-        "content-type": "application/json; charset=utf-8",
-        "cache-control": "public, max-age=10"
-      }
-    }));
-  }
-  return normalizeCatalog(raw);
+  return normalizeCatalog(await response.json());
 }
 function channelMeta(catalog, id) {
   return catalog._meta?.[id] || { name: "RAMI TV " + id, logoUrl: null, enabled: false, published: false, adminActivated: false };
