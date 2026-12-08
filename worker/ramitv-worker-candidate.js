@@ -205,9 +205,9 @@ async function verifyViewerPublication(env, id, enabled) {
     if (!response.ok) throw new Error("تعذر التحقق من الكتالوج المنشور (" + response.status + ")");
     const catalog = normalizeCatalog(await response.json());
     lastVisible = summarize(catalog).channels.some(item => item.channel === id);
-    if (lastVisible === enabled) return true;
+    if (lastVisible === enabled) return lastVisible;
   }
-  return false;
+  return lastVisible;
 }
 
 async function fetchCatalog(env) {
@@ -702,7 +702,7 @@ async function adminRoute(request, env, url, parts) {
       // Verify the public catalogue after Gist propagation. A single raw-CDN
       // read is not authoritative immediately after PATCH, so retry uncached reads.
       const viewerVisible = await verifyViewerPublication(env, id, body.enabled);
-      if (!viewerVisible) {
+      if (viewerVisible !== body.enabled) {
         return json({ success: false, error: body.enabled
           ? "تم حفظ طلب التفعيل، لكن ظهور القناة للمشاهدين لم يتأكد بعد. أعد المحاولة بعد اكتمال مزامنة الكتالوج."
           : "تم حفظ طلب الإخفاء، لكن اختفاء القناة من قائمة المشاهدين لم يتأكد بعد. أعد المحاولة بعد اكتمال المزامنة." }, 503);
