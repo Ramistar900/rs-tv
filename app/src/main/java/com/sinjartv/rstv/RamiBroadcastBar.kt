@@ -7,9 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,19 +25,22 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val ClockDark = Color(0xFF070B14)
+private val GoldAccent = Color(0xFFE2BE6A)
+private val ClockPanel = Color(0xFF060C18)
+private val LiveNavy = Color(0xFF0B1A33)
 
 private fun broadcastBarColor(name: String): Color = when (name) {
-    "red" -> Color(0xFF9E1B24)
-    "blue" -> Color(0xFF123F78)
-    "green" -> Color(0xFF17633E)
-    "gold" -> Color(0xFF8A6818)
-    "purple" -> Color(0xFF553078)
-    else -> Color(0xDD101010)
+    "red" -> Color(0xFF7A1420)
+    "blue" -> Color(0xFF0E2A52)
+    "green" -> Color(0xFF14432C)
+    "gold" -> Color(0xFF5C4612)
+    "purple" -> Color(0xFF3E2360)
+    else -> Color(0xFF07090F)
 }
 
 /**
- * Broadcast-style bottom strip: clock block and the scrolling ticker text.
+ * Bottom broadcast strip: clock panel, scrolling ticker and a gold "مباشر" tag.
+ * Each part is shown or hidden independently.
  */
 @Composable
 fun RamiBroadcastBar(
@@ -48,47 +51,57 @@ fun RamiBroadcastBar(
     tickerText: String,
     tickerBackground: String,
     tickerTextSizeSp: Int,
+    liveTagEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     val bar = broadcastBarColor(tickerBackground)
-    val timeColor = if (clockTextColor == "gold") Color(0xFFFFD66B) else Color.White
-    // Bar content is laid out left-to-right regardless of the app's RTL setting.
+    val timeColor = if (clockTextColor == "gold") GoldAccent else Color.White
+    val showStrip = clockEnabled || tickerEnabled
+    // Laid out left-to-right regardless of the app's RTL setting.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Column(modifier = modifier.fillMaxWidth()) {
-            if (clockEnabled || tickerEnabled) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(40.dp).background(bar),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (clockEnabled) {
-                        Box(
-                            modifier = Modifier.fillMaxHeight().width(118.dp).background(ClockDark)
-                                .padding(horizontal = 8.dp, vertical = 3.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.align(Alignment.BottomStart),
-                                verticalAlignment = Alignment.Bottom,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+        Box(modifier = modifier.fillMaxWidth()) {
+            if (showStrip) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(GoldAccent))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().height(46.dp).background(bar),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (clockEnabled) {
+                            Column(
+                                modifier = Modifier.fillMaxHeight().width(124.dp)
+                                    .background(ClockPanel, RoundedCornerShape(topEnd = 10.dp))
+                                    .padding(horizontal = 10.dp),
+                                verticalArrangement = Arrangement.Center
                             ) {
-                                Text(time, color = timeColor, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                                Text("سوريا", color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp)
+                                Text(time, color = timeColor, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                Text("سوريا", color = Color.White.copy(alpha = 0.8f), fontSize = 10.sp)
                             }
                         }
-                    }
-                    if (tickerEnabled) {
-                        Text(
-                            tickerText.ifBlank { "معاينة الشريط الإخباري" },
-                            color = Color.White,
-                            fontSize = tickerTextSizeSp.coerceIn(12, 22).sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f).padding(horizontal = 10.dp).basicMarquee(
-                                iterations = Int.MAX_VALUE,
-                                initialDelayMillis = 10_000,
-                                velocity = 34.dp
+                        if (tickerEnabled) {
+                            Text(
+                                tickerText.ifBlank { "معاينة الشريط الإخباري" },
+                                color = Color.White,
+                                fontSize = tickerTextSizeSp.coerceIn(12, 22).sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                modifier = Modifier.weight(1f).padding(horizontal = 14.dp).basicMarquee(
+                                    iterations = Int.MAX_VALUE,
+                                    initialDelayMillis = 10_000,
+                                    velocity = 34.dp
+                                )
                             )
-                        )
+                        }
                     }
+                }
+            }
+            if (liveTagEnabled) {
+                Box(
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = (-22).dp)
+                        .background(GoldAccent, RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                        .padding(horizontal = 14.dp, vertical = 3.dp)
+                ) {
+                    Text("مباشر", color = LiveNavy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }

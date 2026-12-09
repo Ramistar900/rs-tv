@@ -2963,7 +2963,7 @@ private fun RamiCloudAdminContent(
     var tickerShape by remember { mutableStateOf("rounded") }
     var tickerText by remember { mutableStateOf("") }
     var tickerSize by remember { mutableIntStateOf(14) }
-    var tickerEnabled by remember { mutableStateOf(true) }
+    var tickerEnabled by remember { mutableStateOf(true) }    var liveTagEnabled by remember { mutableStateOf(true) }
     var clockEnabled by remember { mutableStateOf(true) }
     var clockBackground by remember { mutableStateOf("black") }
     var clockTextColor by remember { mutableStateOf("white") }
@@ -3003,6 +3003,7 @@ private fun RamiCloudAdminContent(
         tickerText = channel.tickerText
         tickerSize = channel.tickerTextSizeSp
         tickerEnabled = channel.tickerEnabled
+        liveTagEnabled = channel.liveTagEnabled
         clockEnabled = channel.clockEnabled
         clockBackground = channel.clockBackground
         clockTextColor = channel.clockTextColor
@@ -3298,6 +3299,10 @@ private fun RamiCloudAdminContent(
                                         }
                                     }) { Icon(Icons.Outlined.Delete, null); Text("إزالة") }
                                 }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(if (liveTagEnabled) "شارة مباشر ظاهرة" else "شارة مباشر مخفية", color = if (liveTagEnabled) Color(0xFF80CFA0) else MutedText, modifier = Modifier.weight(1f))
+                                    Button(onClick = { liveTagEnabled = !liveTagEnabled }, colors = ButtonDefaults.buttonColors(containerColor = if (liveTagEnabled) AccentRed else PanelRaised)) { Text(if (liveTagEnabled) "إخفاء" else "إظهار") }
+                                }
                                 Text("٢. معاينة الشعار والحركة", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 val previewPhase = rememberLogoMotionPhase(normalizeLogoMotion(logoAnimation))
                                 Box(
@@ -3428,7 +3433,7 @@ private fun RamiCloudAdminContent(
                                     busy = true
                                     scope.launch {
                                         runCatching { withContext(Dispatchers.IO) {
-                                            RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, channel.schedule, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled)
+                                            RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, channel.schedule, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled, liveTagEnabled)
                                         } }.onSuccess {
                                             status = "تم حفظ الشريط ولونه وشكله وحجم خطه."
                                             refreshChannels()
@@ -3483,6 +3488,7 @@ private fun RamiCloudAdminContent(
                                     logoPosition = logoPosition,
                                     logoAnimation = logoAnimation,
                                     tickerEnabled = tickerEnabled,
+                                    liveTagEnabled = liveTagEnabled,
                                     tickerText = tickerText,
                                     tickerBackground = tickerBackground,
                                     tickerShape = tickerShape,
@@ -3545,7 +3551,7 @@ private fun RamiCloudAdminContent(
                                         scope.launch {
                                             runCatching { withContext(Dispatchers.IO) {
                                                 val next = channel.schedule.filterNot { it.startTime == scheduleTime } + RamiTvProgrammeSlot(videoIndex, scheduleTime, days.ifEmpty { (0..6).toList() })
-                                                RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, next, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled)
+                                                RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, next, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled, liveTagEnabled)
                                             } }.onSuccess { status = "تم حفظ الجدولة فقط."; refreshChannels(); onCloudCatalogChanged() }
                                                 .onFailure { status = it.message ?: "تعذر حفظ الجدولة" }
                                             busy = false
@@ -3560,7 +3566,7 @@ private fun RamiCloudAdminContent(
                                             scope.launch {
                                                 runCatching { withContext(Dispatchers.IO) {
                                                     val next = channel.schedule.filterNot { it.startTime == slot.startTime && it.videoIndex == slot.videoIndex && it.weekdays == slot.weekdays }
-                                                    RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, next, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled)
+                                                    RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, next, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled, liveTagEnabled)
                                                 } }.onSuccess { status = "تم حذف خانة الجدولة."; refreshChannels(); onCloudCatalogChanged() }
                                                     .onFailure { status = it.message ?: "تعذر حذف خانة الجدولة" }
                                                 busy = false
@@ -4107,7 +4113,7 @@ private fun RamiCloudAdminContentLegacy(
                             var tickerShape by remember(channel.channel, channel.tickerShape) { mutableStateOf(channel.tickerShape) }
                             var tickerText by remember(channel.channel, channel.tickerText) { mutableStateOf(channel.tickerText) }
                             var tickerTextSize by remember(channel.channel, channel.tickerTextSizeSp) { mutableIntStateOf(channel.tickerTextSizeSp) }
-                            var tickerEnabled by remember(channel.channel, channel.tickerEnabled) { mutableStateOf(channel.tickerEnabled) }
+                            var tickerEnabled by remember(channel.channel, channel.tickerEnabled) { mutableStateOf(channel.tickerEnabled) }                            var liveTagEnabled by remember(channel.channel, channel.liveTagEnabled) { mutableStateOf(channel.liveTagEnabled) }
                             Card(
                                 modifier = Modifier.fillMaxWidth().border(1.dp, AccentRed.copy(alpha = 0.18f), RoundedCornerShape(16.dp)),
                                 colors = CardDefaults.cardColors(containerColor = PanelRaised),
@@ -4195,6 +4201,7 @@ private fun RamiCloudAdminContentLegacy(
                                         Text("حجم النص: ${tickerTextSize}sp", color = MutedText, fontSize = 10.sp, modifier = Modifier.weight(1f))
                                         TextButton(onClick = { tickerTextSize = (tickerTextSize - 1).coerceAtLeast(10) }) { Text("تصغير", color = Silver) }
                                         TextButton(onClick = { tickerTextSize = (tickerTextSize + 1).coerceAtMost(28) }) { Text("تكبير", color = Silver) }
+                                        TextButton(onClick = { liveTagEnabled = !liveTagEnabled }) { Text(if (liveTagEnabled) "إخفاء مباشر" else "إظهار مباشر", color = if (liveTagEnabled) AccentRed else Silver, fontSize = 10.sp) }
                                         TextButton(onClick = { tickerEnabled = !tickerEnabled }) {
                                             Text(if (tickerEnabled) "إيقاف الشريط" else "تشغيل الشريط", color = if (tickerEnabled) AccentRed else Silver)
                                         }
@@ -4255,7 +4262,7 @@ private fun RamiCloudAdminContentLegacy(
                                                         RamiTvCloudCatalog.saveBroadcastSettings(
                                                             adminSessionToken, channel.channel, nextSchedule,
                                                             logoMotion, tickerColor, tickerShape,
-                                                            tickerText, tickerTextSize, tickerEnabled
+                                                            tickerText, tickerTextSize, tickerEnabled, liveTagEnabled
                                                         )
                                                     }
                                                 }.onSuccess { message ->
@@ -4267,7 +4274,8 @@ private fun RamiCloudAdminContentLegacy(
                                                         tickerShape = tickerShape,
                                                         tickerText = tickerText,
                                                         tickerTextSizeSp = tickerTextSize,
-                                                        tickerEnabled = tickerEnabled
+                                                        tickerEnabled = tickerEnabled,
+                                                        liveTagEnabled = liveTagEnabled
                                                     )
                                                     cloudAdminStatus = message
                                                 }.onFailure { error ->
@@ -4315,6 +4323,7 @@ private fun RamiCloudBroadcastOverlay(
             clockEnabled = channel.clockEnabled,
             clockTextColor = channel.clockTextColor,
             tickerEnabled = channel.tickerEnabled,
+            liveTagEnabled = channel.liveTagEnabled,
             tickerText = channel.tickerText,
             tickerBackground = channel.tickerBackground,
             tickerTextSizeSp = channel.tickerTextSizeSp,
@@ -4409,6 +4418,7 @@ private fun RamiAdminBroadcastStagePreview(
     logoPosition: String,
     logoAnimation: String,
     tickerEnabled: Boolean,
+    liveTagEnabled: Boolean,
     tickerText: String,
     tickerBackground: String,
     tickerShape: String,
@@ -4468,6 +4478,7 @@ private fun RamiAdminBroadcastStagePreview(
             clockEnabled = clockEnabled,
             clockTextColor = clockTextColor,
             tickerEnabled = tickerEnabled,
+            liveTagEnabled = liveTagEnabled,
             tickerText = tickerText,
             tickerBackground = tickerBackground,
             tickerTextSizeSp = tickerTextSizeSp,
