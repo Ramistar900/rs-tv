@@ -4301,7 +4301,6 @@ private fun RamiCloudBroadcastOverlay(
     }
     Box(modifier = modifier) {
         RamiBroadcastBar(
-            channelName = channel.name,
             time = clockText,
             clockEnabled = channel.clockEnabled,
             clockTextColor = channel.clockTextColor,
@@ -4455,7 +4454,6 @@ private fun RamiAdminBroadcastStagePreview(
                 .padding(12.dp).size(26.dp))
         }
         RamiBroadcastBar(
-            channelName = channelName,
             time = time,
             clockEnabled = clockEnabled,
             clockTextColor = clockTextColor,

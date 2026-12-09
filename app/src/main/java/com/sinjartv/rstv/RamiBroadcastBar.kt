@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -39,13 +38,11 @@ private fun broadcastBarColor(name: String): Color = when (name) {
 }
 
 /**
- * Broadcast-style lower third, matching the news-channel layout:
- * a headline band with a red rule, then a bottom strip holding the clock
- * (with a LIVE badge), a red "عاجل" label and the scrolling ticker text.
+ * Broadcast-style bottom strip: clock block with a LIVE badge, a red "عاجل"
+ * label and the scrolling ticker text.
  */
 @Composable
 fun RamiBroadcastBar(
-    channelName: String,
     time: String,
     clockEnabled: Boolean,
     clockTextColor: String,
@@ -60,22 +57,6 @@ fun RamiBroadcastBar(
     // Bar content is laid out left-to-right regardless of the app's RTL setting.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Column(modifier = modifier.fillMaxWidth()) {
-            if (tickerEnabled) {
-                Box(
-                    modifier = Modifier.fillMaxWidth()
-                        .background(Brush.horizontalGradient(listOf(bar, bar.copy(alpha = 0.7f))))
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        channelName.ifBlank { "بث مباشر" },
-                        color = Color.White,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
-                }
-                Box(Modifier.fillMaxWidth().height(3.dp).background(BroadcastRed))
-            }
             if (clockEnabled || tickerEnabled) {
                 Row(
                     modifier = Modifier.fillMaxWidth().height(40.dp).background(bar),
