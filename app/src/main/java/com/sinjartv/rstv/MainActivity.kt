@@ -5,6 +5,7 @@ import com.sinjartv.rstv.royalsounds.RoyalUiSounds
 
 import android.app.Activity
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.content.ContextWrapper
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -131,6 +132,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -452,12 +454,16 @@ private fun RSTVHome() {
         val window = activity?.window
         val controller = window?.let { WindowInsetsControllerCompat(it, it.decorView) }
         if (isFullscreenPlayer) {
+            activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller?.hide(WindowInsetsCompat.Type.systemBars())
         } else {
             controller?.show(WindowInsetsCompat.Type.systemBars())
         }
-        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+            activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
     }
 
     DisposableEffect(exoPlayer) {
@@ -1807,27 +1813,7 @@ private fun LiveContent(
             }
         }
     }
-    var logoMotionPhase by remember(selectedChannel?.streamUrl) { mutableStateOf(false) }
-    LaunchedEffect(selectedChannel?.streamUrl, selectedChannel?.logoAnimation) {
-        if (selectedChannel?.logoAnimation?.let { it in setOf("pulse", "float", "slide") } == true) {
-            while (true) {
-                logoMotionPhase = !logoMotionPhase
-                delay(1100L)
-            }
-        } else {
-            logoMotionPhase = false
-        }
-    }
-    val logoMotionScale by animateFloatAsState(
-        targetValue = if (selectedChannel?.logoAnimation == "pulse" && logoMotionPhase) 1.07f else 1f,
-        animationSpec = tween(durationMillis = 650),
-        label = "ramiChannelLogoPulse"
-    )
-    val logoMotionShift by animateFloatAsState(
-        targetValue = if (logoMotionPhase) 7f else -7f,
-        animationSpec = tween(durationMillis = 900),
-        label = "ramiChannelLogoMotion"
-    )
+    val logoMotionPhase = rememberLogoMotionPhase(normalizeLogoMotion(selectedChannel?.logoAnimation))
     var channelLogoBitmap by remember(selectedChannel?.logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
     LaunchedEffect(selectedChannel?.logoUrl) {
         val address = selectedChannel?.logoUrl
@@ -1906,6 +1892,8 @@ private fun LiveContent(
 
     if (isFullscreenPlayer && selectedChannel != null) {
         Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
+            // Everything visual is anchored to the video rectangle (16:9), not the full screen.
+            Box(modifier = Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(16f / 9f)) {
             if ("rami-ad-scene" in selectedChannel.sourceIds) {
                 val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
                 RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
@@ -1930,39 +1918,31 @@ private fun LiveContent(
                 )
             }
             if (channelLogoBitmap != null && selectedChannel.logoUrl != null) {
+                // Broadcast-style bug: anchored to a corner inside the frame and capped
+                // to a share of the screen width, so it never sprawls into the ticker or clock.
+                val screenWidthDp = LocalConfiguration.current.screenWidthDp.toFloat()
+                val logoDp = minOf(selectedChannel.logoSizeDp.toFloat(), screenWidthDp * 0.12f).coerceAtLeast(40f)
+                val atLeft = selectedChannel.logoPosition == "top_left"
                 Image(
                     bitmap = channelLogoBitmap!!.asImageBitmap(),
                     contentDescription = "شعار القناة",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .align(
-                            when (selectedChannel.logoPosition) {
-                                "top_left" -> AbsoluteAlignment.TopLeft
-                                "above_clock" -> AbsoluteAlignment.BottomRight
-                                else -> AbsoluteAlignment.TopRight
-                            }
+                        .align(if (atLeft) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
+                        .absolutePadding(
+                            left = if (atLeft) 14.dp else 0.dp,
+                            right = if (atLeft) 0.dp else 14.dp,
+                            top = 14.dp,
+                            bottom = 0.dp
                         )
-                        .then(
-                            if (selectedChannel.logoPosition == "above_clock") {
-                                Modifier.absolutePadding(right = 16.dp, bottom = 58.dp)
-                                    .size(selectedChannel.logoSizeDp.coerceIn(40, 72).dp)
-                            } else {
-                                Modifier.padding(24.dp)
-                                    .size(selectedChannel.logoSizeDp.coerceIn(48, 180).dp)
-                            }
-                        )
-                        .graphicsLayer {
-                            scaleX = logoMotionScale
-                            scaleY = logoMotionScale
-                            translationY = if (selectedChannel.logoAnimation == "float") logoMotionShift else 0f
-                            translationX = if (selectedChannel.logoAnimation == "slide") logoMotionShift else 0f
-                        }
+                        .size(logoDp.dp)
+                        .channelLogoMotion(normalizeLogoMotion(selectedChannel.logoAnimation), logoMotionPhase)
                 )
             }
             if ("rami-cloud-tv" in selectedChannel.sourceIds || "rami-ad-scene" in selectedChannel.sourceIds) {
                 RamiCloudBroadcastOverlay(
                     channel = selectedChannel,
-                    modifier = Modifier.align(Alignment.BottomCenter)
+                    modifier = Modifier.fillMaxSize()
                 )
             }
             if (showChannelInfo && !showChannelTable) {
@@ -1973,6 +1953,7 @@ private fun LiveContent(
                 )
             }
             PlayerWatermark(Modifier.align(Alignment.BottomEnd).padding(18.dp))
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -2000,9 +1981,11 @@ private fun LiveContent(
                             else -> false
                         }
                     }
-                    .clickable {
-                        RoyalUiSounds.play(context, RoyalUiSound.NAV_OPEN_MENU)
-                        showChannelTable = true
+                    .pointerInput(Unit) {
+                        detectTapGestures(onDoubleTap = {
+                            RoyalUiSounds.play(context, RoyalUiSound.NAV_OPEN_MENU)
+                            showChannelTable = true
+                        })
                     }
             )
         }
@@ -2981,12 +2964,12 @@ private fun RamiCloudAdminContent(
     var tickerText by remember { mutableStateOf("") }
     var tickerSize by remember { mutableIntStateOf(14) }
     var tickerEnabled by remember { mutableStateOf(true) }
+    var liveTagEnabled by remember { mutableStateOf(true) }
     var clockEnabled by remember { mutableStateOf(true) }
     var clockBackground by remember { mutableStateOf("black") }
     var clockTextColor by remember { mutableStateOf("white") }
     var clockShape by remember { mutableStateOf("rounded") }
     var clockTextSize by remember { mutableIntStateOf(13) }
-    var logoPreviewPhase by remember { mutableIntStateOf(0) }
     var mediaUrl by remember { mutableStateOf("") }
     var mediaDuration by remember { mutableStateOf("21600") }
     var scheduleTime by remember { mutableStateOf("10:00") }
@@ -3021,6 +3004,7 @@ private fun RamiCloudAdminContent(
         tickerText = channel.tickerText
         tickerSize = channel.tickerTextSizeSp
         tickerEnabled = channel.tickerEnabled
+        liveTagEnabled = channel.liveTagEnabled
         clockEnabled = channel.clockEnabled
         clockBackground = channel.clockBackground
         clockTextColor = channel.clockTextColor
@@ -3316,29 +3300,12 @@ private fun RamiCloudAdminContent(
                                         }
                                     }) { Icon(Icons.Outlined.Delete, null); Text("إزالة") }
                                 }
-                                Text("٢. معاينة الشعار والحركة", color = SoftWhite, fontWeight = FontWeight.Bold)
-                                LaunchedEffect(logoAnimation, section) {
-                                    if (section == "identity" && logoAnimation != "none") {
-                                        while (true) {
-                                            delay(850L)
-                                            logoPreviewPhase = 1 - logoPreviewPhase
-                                        }
-                                    } else {
-                                        logoPreviewPhase = 0
-                                    }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(if (liveTagEnabled) "شارة مباشر ظاهرة" else "شارة مباشر مخفية", color = if (liveTagEnabled) Color(0xFF80CFA0) else MutedText, modifier = Modifier.weight(1f))
+                                    Button(onClick = { liveTagEnabled = !liveTagEnabled }, colors = ButtonDefaults.buttonColors(containerColor = if (liveTagEnabled) AccentRed else PanelRaised)) { Text(if (liveTagEnabled) "إخفاء" else "إظهار") }
                                 }
-                                val previewY by animateFloatAsState(
-                                    targetValue = if (logoAnimation == "float") if (logoPreviewPhase == 0) -8f else 8f else 0f,
-                                    animationSpec = tween(700), label = "logoPreviewY"
-                                )
-                                val previewX by animateFloatAsState(
-                                    targetValue = if (logoAnimation == "slide") if (logoPreviewPhase == 0) -12f else 12f else 0f,
-                                    animationSpec = tween(700), label = "logoPreviewX"
-                                )
-                                val previewScale by animateFloatAsState(
-                                    targetValue = if (logoAnimation == "pulse" && logoPreviewPhase == 0) 1.12f else 1f,
-                                    animationSpec = tween(650), label = "logoPreviewScale"
-                                )
+                                Text("٢. معاينة الشعار والحركة", color = SoftWhite, fontWeight = FontWeight.Bold)
+                                val previewPhase = rememberLogoMotionPhase(normalizeLogoMotion(logoAnimation))
                                 Box(
                                     Modifier.fillMaxWidth().height(132.dp)
                                         .background(ScreenBlack, RoundedCornerShape(12.dp)),
@@ -3359,21 +3326,11 @@ private fun RamiCloudAdminContent(
                                                 }
                                             },
                                             modifier = Modifier.size((logoSize * 0.52f).dp.coerceIn(48.dp, 96.dp))
-                                                .graphicsLayer {
-                                                    translationX = previewX
-                                                    translationY = previewY
-                                                    scaleX = previewScale
-                                                    scaleY = previewScale
-                                                }
+                                                .channelLogoMotion(normalizeLogoMotion(logoAnimation), previewPhase)
                                         )
                                     } else {
                                         Column(
-                                            Modifier.graphicsLayer {
-                                                translationX = previewX
-                                                translationY = previewY
-                                                scaleX = previewScale
-                                                scaleY = previewScale
-                                            },
+                                            Modifier.channelLogoMotion(normalizeLogoMotion(logoAnimation), previewPhase),
                                             horizontalAlignment = Alignment.CenterHorizontally
                                         ) {
                                             Icon(Icons.Outlined.Tv, null, tint = AccentRed, modifier = Modifier.size(42.dp))
@@ -3382,16 +3339,11 @@ private fun RamiCloudAdminContent(
                                     }
                                 }
                                 Text(
-                                    "الحركة المختارة: " + when (logoAnimation) {
-                                        "float" -> "عائم"
-                                        "pulse" -> "نبض"
-                                        "slide" -> "انزلاق"
-                                        else -> "بدون حركة"
-                                    },
+                                    "الحركة المختارة: " + (RAMI_LOGO_MOTION_LABELS[normalizeLogoMotion(logoAnimation)] ?: "بدون"),
                                     color = MutedText, fontSize = 11.sp
                                 )
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    listOf("none" to "بدون", "float" to "عائم", "pulse" to "نبض", "slide" to "انزلاق").forEach { (value, label) ->
+                                    RAMI_LOGO_MOTION_LABELS.forEach { (value, label) ->
                                         TextButton(onClick = { logoAnimation = value }) {
                                             Text(if (logoAnimation == value) "● $label" else label, color = if (logoAnimation == value) AccentRed else Silver)
                                         }
@@ -3482,7 +3434,7 @@ private fun RamiCloudAdminContent(
                                     busy = true
                                     scope.launch {
                                         runCatching { withContext(Dispatchers.IO) {
-                                            RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, channel.schedule, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled)
+                                            RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, channel.schedule, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled, liveTagEnabled)
                                         } }.onSuccess {
                                             status = "تم حفظ الشريط ولونه وشكله وحجم خطه."
                                             refreshChannels()
@@ -3537,6 +3489,7 @@ private fun RamiCloudAdminContent(
                                     logoPosition = logoPosition,
                                     logoAnimation = logoAnimation,
                                     tickerEnabled = tickerEnabled,
+                                    liveTagEnabled = liveTagEnabled,
                                     tickerText = tickerText,
                                     tickerBackground = tickerBackground,
                                     tickerShape = tickerShape,
@@ -3599,7 +3552,7 @@ private fun RamiCloudAdminContent(
                                         scope.launch {
                                             runCatching { withContext(Dispatchers.IO) {
                                                 val next = channel.schedule.filterNot { it.startTime == scheduleTime } + RamiTvProgrammeSlot(videoIndex, scheduleTime, days.ifEmpty { (0..6).toList() })
-                                                RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, next, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled)
+                                                RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, next, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled, liveTagEnabled)
                                             } }.onSuccess { status = "تم حفظ الجدولة فقط."; refreshChannels(); onCloudCatalogChanged() }
                                                 .onFailure { status = it.message ?: "تعذر حفظ الجدولة" }
                                             busy = false
@@ -3614,7 +3567,7 @@ private fun RamiCloudAdminContent(
                                             scope.launch {
                                                 runCatching { withContext(Dispatchers.IO) {
                                                     val next = channel.schedule.filterNot { it.startTime == slot.startTime && it.videoIndex == slot.videoIndex && it.weekdays == slot.weekdays }
-                                                    RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, next, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled)
+                                                    RamiTvCloudCatalog.saveBroadcastSettings(adminSessionToken, channel.channel, next, logoAnimation, tickerBackground, tickerShape, tickerText, tickerSize, tickerEnabled, liveTagEnabled)
                                                 } }.onSuccess { status = "تم حذف خانة الجدولة."; refreshChannels(); onCloudCatalogChanged() }
                                                     .onFailure { status = it.message ?: "تعذر حذف خانة الجدولة" }
                                                 busy = false
@@ -4162,6 +4115,7 @@ private fun RamiCloudAdminContentLegacy(
                             var tickerText by remember(channel.channel, channel.tickerText) { mutableStateOf(channel.tickerText) }
                             var tickerTextSize by remember(channel.channel, channel.tickerTextSizeSp) { mutableIntStateOf(channel.tickerTextSizeSp) }
                             var tickerEnabled by remember(channel.channel, channel.tickerEnabled) { mutableStateOf(channel.tickerEnabled) }
+                            var liveTagEnabled by remember(channel.channel, channel.liveTagEnabled) { mutableStateOf(channel.liveTagEnabled) }
                             Card(
                                 modifier = Modifier.fillMaxWidth().border(1.dp, AccentRed.copy(alpha = 0.18f), RoundedCornerShape(16.dp)),
                                 colors = CardDefaults.cardColors(containerColor = PanelRaised),
@@ -4249,6 +4203,7 @@ private fun RamiCloudAdminContentLegacy(
                                         Text("حجم النص: ${tickerTextSize}sp", color = MutedText, fontSize = 10.sp, modifier = Modifier.weight(1f))
                                         TextButton(onClick = { tickerTextSize = (tickerTextSize - 1).coerceAtLeast(10) }) { Text("تصغير", color = Silver) }
                                         TextButton(onClick = { tickerTextSize = (tickerTextSize + 1).coerceAtMost(28) }) { Text("تكبير", color = Silver) }
+                                        TextButton(onClick = { liveTagEnabled = !liveTagEnabled }) { Text(if (liveTagEnabled) "إخفاء مباشر" else "إظهار مباشر", color = if (liveTagEnabled) AccentRed else Silver, fontSize = 10.sp) }
                                         TextButton(onClick = { tickerEnabled = !tickerEnabled }) {
                                             Text(if (tickerEnabled) "إيقاف الشريط" else "تشغيل الشريط", color = if (tickerEnabled) AccentRed else Silver)
                                         }
@@ -4279,9 +4234,7 @@ private fun RamiCloudAdminContentLegacy(
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                                         TextButton(onClick = {
-                                            logoMotion = when (logoMotion) {
-                                                "none" -> "float"; "float" -> "pulse"; "pulse" -> "slide"; else -> "none"
-                                            }
+                                            logoMotion = RAMI_LOGO_MOTIONS[(RAMI_LOGO_MOTIONS.indexOf(logoMotion) + 1) % RAMI_LOGO_MOTIONS.size]
                                         }) { Text("حركة الشعار: ${logoMotion}", color = Silver, fontSize = 10.sp) }
                                         TextButton(onClick = {
                                             tickerColor = when (tickerColor) {
@@ -4311,7 +4264,7 @@ private fun RamiCloudAdminContentLegacy(
                                                         RamiTvCloudCatalog.saveBroadcastSettings(
                                                             adminSessionToken, channel.channel, nextSchedule,
                                                             logoMotion, tickerColor, tickerShape,
-                                                            tickerText, tickerTextSize, tickerEnabled
+                                                            tickerText, tickerTextSize, tickerEnabled, liveTagEnabled
                                                         )
                                                     }
                                                 }.onSuccess { message ->
@@ -4323,7 +4276,8 @@ private fun RamiCloudAdminContentLegacy(
                                                         tickerShape = tickerShape,
                                                         tickerText = tickerText,
                                                         tickerTextSizeSp = tickerTextSize,
-                                                        tickerEnabled = tickerEnabled
+                                                        tickerEnabled = tickerEnabled,
+                                                        liveTagEnabled = liveTagEnabled
                                                     )
                                                     cloudAdminStatus = message
                                                 }.onFailure { error ->
@@ -4365,31 +4319,18 @@ private fun RamiCloudBroadcastOverlay(
             delay(1000L)
         }
     }
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Row(
-            modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (channel.clockEnabled) {
-                RamiBroadcastClock(
-                    time = clockText,
-                    background = channel.clockBackground,
-                    textColor = channel.clockTextColor,
-                    shape = channel.clockShape,
-                    textSizeSp = channel.clockTextSizeSp
-                )
-            }
-            if (channel.tickerEnabled) {
-                RamiBroadcastTicker(
-                    text = channel.tickerText.ifBlank { "بث مباشر • ${channel.name}" },
-                    background = channel.tickerBackground,
-                    shape = channel.tickerShape,
-                    textSizeSp = channel.tickerTextSizeSp,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
+    Box(modifier = modifier) {
+        RamiBroadcastBar(
+            time = clockText,
+            clockEnabled = channel.clockEnabled,
+            clockTextColor = channel.clockTextColor,
+            tickerEnabled = channel.tickerEnabled,
+            liveTagEnabled = channel.liveTagEnabled,
+            tickerText = channel.tickerText,
+            tickerBackground = channel.tickerBackground,
+            tickerTextSizeSp = channel.tickerTextSizeSp,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 
@@ -4479,6 +4420,7 @@ private fun RamiAdminBroadcastStagePreview(
     logoPosition: String,
     logoAnimation: String,
     tickerEnabled: Boolean,
+    liveTagEnabled: Boolean,
     tickerText: String,
     tickerBackground: String,
     tickerShape: String,
@@ -4490,7 +4432,7 @@ private fun RamiAdminBroadcastStagePreview(
     clockTextSizeSp: Int
 ) {
     val context = LocalContext.current
-    var phase by remember(logoAnimation) { mutableIntStateOf(0) }
+    val logoPhase = rememberLogoMotionPhase(normalizeLogoMotion(logoAnimation))
     var time by remember { mutableStateOf("12:45") }
     LaunchedEffect(Unit) {
         val formatter = SimpleDateFormat("HH:mm", Locale.US).apply {
@@ -4501,25 +4443,6 @@ private fun RamiAdminBroadcastStagePreview(
             delay(1000L)
         }
     }
-    LaunchedEffect(logoAnimation) {
-        if (logoAnimation == "none") phase = 0
-        else while (true) {
-            phase = 1 - phase
-            delay(850L)
-        }
-    }
-    val moveX by animateFloatAsState(
-        targetValue = if (logoAnimation == "slide" && phase == 1) 10f else 0f,
-        animationSpec = tween(700), label = "adminPreviewLogoX"
-    )
-    val moveY by animateFloatAsState(
-        targetValue = if (logoAnimation == "float") if (phase == 1) 8f else -8f else 0f,
-        animationSpec = tween(700), label = "adminPreviewLogoY"
-    )
-    val scale by animateFloatAsState(
-        targetValue = if (logoAnimation == "pulse" && phase == 1) 1.12f else 1f,
-        animationSpec = tween(650), label = "adminPreviewLogoScale"
-    )
     Box(
         Modifier.fillMaxWidth().height(170.dp).background(Color(0xFF08090C), RoundedCornerShape(12.dp))
     ) {
@@ -4545,29 +4468,24 @@ private fun RamiAdminBroadcastStagePreview(
                         Modifier.padding(end = 9.dp, bottom = 54.dp)
                     else Modifier.padding(9.dp))
                     .size(logoSizeDp.coerceIn(40, 180).dp)
-                    .graphicsLayer {
-                        translationX = moveX
-                        translationY = moveY
-                        scaleX = scale
-                        scaleY = scale
-                    }
+                    .channelLogoMotion(normalizeLogoMotion(logoAnimation), logoPhase)
             )
         } else {
             Icon(Icons.Outlined.Tv, null, tint = AccentRed, modifier = Modifier
                 .align(if (logoPosition == "top_left") Alignment.TopStart else if (logoPosition == "above_clock") Alignment.BottomEnd else Alignment.TopEnd)
                 .padding(12.dp).size(26.dp))
         }
-        Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 7.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (clockEnabled) RamiBroadcastClock(time, clockBackground, clockTextColor, clockShape, clockTextSizeSp)
-            if (tickerEnabled) RamiBroadcastTicker(
-                tickerText.ifBlank { "بث مباشر • ${channelName.ifBlank { "RAMI TV" }}" },
-                tickerBackground, tickerShape, tickerTextSizeSp, Modifier.weight(1f)
-            )
-        }
+        RamiBroadcastBar(
+            time = time,
+            clockEnabled = clockEnabled,
+            clockTextColor = clockTextColor,
+            tickerEnabled = tickerEnabled,
+            liveTagEnabled = liveTagEnabled,
+            tickerText = tickerText,
+            tickerBackground = tickerBackground,
+            tickerTextSizeSp = tickerTextSizeSp,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 

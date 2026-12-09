@@ -58,6 +58,7 @@ internal data class RamiTvAdminChannel(
     val tickerText: String = "",
     val tickerTextSizeSp: Int = 14,
     val tickerEnabled: Boolean = true,
+    val liveTagEnabled: Boolean = true,
     val clockEnabled: Boolean = true,
     val clockBackground: String = "black",
     val clockTextColor: String = "white",
@@ -145,6 +146,7 @@ internal object RamiTvCloudCatalog {
                 tickerText = item.optString("tickerText", ""),
                 tickerTextSizeSp = item.optInt("tickerTextSizeSp", 14).coerceIn(10, 28),
                 tickerEnabled = item.optBoolean("tickerEnabled", true),
+                liveTagEnabled = item.optBoolean("liveTagEnabled", true),
                 clockEnabled = item.optBoolean("clockEnabled", true),
                 clockBackground = item.optString("clockBackground", "black"),
                 clockTextColor = item.optString("clockTextColor", "white"),
@@ -448,6 +450,7 @@ internal object RamiTvCloudCatalog {
                     tickerText = item.optString("tickerText", ""),
                     tickerTextSizeSp = item.optInt("tickerTextSizeSp", 14).coerceIn(10, 28),
                     tickerEnabled = item.optBoolean("tickerEnabled", true),
+                    liveTagEnabled = item.optBoolean("liveTagEnabled", true),
                     clockEnabled = item.optBoolean("clockEnabled", true),
                     clockBackground = item.optString("clockBackground", "black"),
                     clockTextColor = item.optString("clockTextColor", "white"),
@@ -595,11 +598,12 @@ internal object RamiTvCloudCatalog {
         tickerShape: String,
         tickerText: String,
         tickerTextSizeSp: Int,
-        tickerEnabled: Boolean
+        tickerEnabled: Boolean,
+        liveTagEnabled: Boolean = true
     ): String {
         require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
-        require(logoAnimation in setOf("none", "float", "pulse", "slide"))
+        require(logoAnimation in RAMI_LOGO_MOTIONS)
         require(tickerBackground in setOf("black", "red", "blue", "green", "gold", "purple"))
         require(tickerShape in setOf("square", "rounded", "pill"))
         require(tickerText.length <= 1000)
@@ -622,6 +626,7 @@ internal object RamiTvCloudCatalog {
             put("tickerText", tickerText)
             put("tickerTextSizeSp", tickerTextSizeSp)
             put("tickerEnabled", tickerEnabled)
+            put("liveTagEnabled", liveTagEnabled)
         }
         val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", sessionToken, "PATCH", payload)
         require(result.optBoolean("success")) { result.optString("error", "تعذر حفظ إعدادات البث") }
