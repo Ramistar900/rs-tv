@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -25,22 +26,25 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val GoldAccent = Color(0xFFE2BE6A)
-private val ClockPanel = Color(0xFF060C18)
-private val LiveNavy = Color(0xFF0B1A33)
+private val GoldLight = Color(0xFFF3D98C)
+private val GoldDeep = Color(0xFFC79A45)
+private val ClockPanelTop = Color(0xFF13284A)
+private val ClockPanelBottom = Color(0xFF060D1C)
+private val NavyText = Color(0xFF0A1830)
 
-private fun broadcastBarColor(name: String): Color = when (name) {
-    "red" -> Color(0xFF7A1420)
-    "blue" -> Color(0xFF0E2A52)
-    "green" -> Color(0xFF14432C)
-    "gold" -> Color(0xFF5C4612)
-    "purple" -> Color(0xFF3E2360)
-    else -> Color(0xFF07090F)
+private fun broadcastBarColors(name: String): Pair<Color, Color> = when (name) {
+    "red" -> Color(0xFF8E1B2A) to Color(0xFF4A0C15)
+    "blue" -> Color(0xFF1B3D6E) to Color(0xFF0A1A33)
+    "green" -> Color(0xFF1B6040) to Color(0xFF0B3322)
+    "gold" -> Color(0xFF7A5A18) to Color(0xFF3D2C0A)
+    "purple" -> Color(0xFF4E2D7E) to Color(0xFF261440)
+    else -> Color(0xFF14171F) to Color(0xFF06070B)
 }
 
 /**
- * Bottom broadcast strip: clock panel, scrolling ticker and a gold "مباشر" tag.
- * Each part is shown or hidden independently.
+ * Bottom news strip in the reference style: navy gradient bar with gold rules,
+ * a clock panel (time over city), scrolling ticker text and a gold "مباشر" tag.
+ * Clock, ticker and tag are each shown or hidden independently.
  */
 @Composable
 fun RamiBroadcastBar(
@@ -54,29 +58,32 @@ fun RamiBroadcastBar(
     liveTagEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val bar = broadcastBarColor(tickerBackground)
-    val timeColor = if (clockTextColor == "gold") GoldAccent else Color.White
+    val (barTop, barBottom) = broadcastBarColors(tickerBackground)
+    val barBrush = Brush.verticalGradient(listOf(barTop, barBottom))
+    val goldRule = Brush.horizontalGradient(listOf(GoldDeep, GoldLight, GoldDeep))
+    val timeColor = if (clockTextColor == "gold") GoldLight else Color.White
     val showStrip = clockEnabled || tickerEnabled
     // Laid out left-to-right regardless of the app's RTL setting.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(modifier = modifier.fillMaxWidth()) {
             if (showStrip) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Box(Modifier.fillMaxWidth().height(2.dp).background(GoldAccent))
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(goldRule))
                     Row(
-                        modifier = Modifier.fillMaxWidth().height(46.dp).background(bar),
+                        modifier = Modifier.fillMaxWidth().height(50.dp).background(barBrush),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (clockEnabled) {
                             Column(
-                                modifier = Modifier.fillMaxHeight().width(124.dp)
-                                    .background(ClockPanel, RoundedCornerShape(topEnd = 10.dp))
-                                    .padding(horizontal = 10.dp),
+                                modifier = Modifier.fillMaxHeight().width(132.dp)
+                                    .background(Brush.verticalGradient(listOf(ClockPanelTop, ClockPanelBottom)))
+                                    .padding(start = 12.dp, end = 8.dp),
                                 verticalArrangement = Arrangement.Center
                             ) {
-                                Text(time, color = timeColor, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                Text("سوريا", color = Color.White.copy(alpha = 0.8f), fontSize = 10.sp)
+                                Text(time, color = timeColor, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                Text("سوريا", color = GoldLight.copy(alpha = 0.9f), fontSize = 10.sp)
                             }
+                            Box(Modifier.fillMaxHeight().width(2.dp).background(goldRule))
                         }
                         if (tickerEnabled) {
                             Text(
@@ -85,7 +92,7 @@ fun RamiBroadcastBar(
                                 fontSize = tickerTextSizeSp.coerceIn(12, 22).sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
-                                modifier = Modifier.weight(1f).padding(horizontal = 14.dp).basicMarquee(
+                                modifier = Modifier.weight(1f).padding(horizontal = 16.dp).basicMarquee(
                                     iterations = Int.MAX_VALUE,
                                     initialDelayMillis = 10_000,
                                     velocity = 34.dp
@@ -97,11 +104,11 @@ fun RamiBroadcastBar(
             }
             if (liveTagEnabled) {
                 Box(
-                    modifier = Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = (-22).dp)
-                        .background(GoldAccent, RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                        .padding(horizontal = 14.dp, vertical = 3.dp)
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = (-24).dp)
+                        .background(goldRule, RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
                 ) {
-                    Text("مباشر", color = LiveNavy, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("مباشر", color = NavyText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
