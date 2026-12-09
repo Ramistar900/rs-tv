@@ -5,6 +5,7 @@ import com.sinjartv.rstv.royalsounds.RoyalUiSounds
 
 import android.app.Activity
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.content.ContextWrapper
 import android.graphics.BitmapFactory
 import android.util.Base64
@@ -453,12 +454,16 @@ private fun RSTVHome() {
         val window = activity?.window
         val controller = window?.let { WindowInsetsControllerCompat(it, it.decorView) }
         if (isFullscreenPlayer) {
+            activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller?.hide(WindowInsetsCompat.Type.systemBars())
         } else {
             controller?.show(WindowInsetsCompat.Type.systemBars())
         }
-        onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+            activity?.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
     }
 
     DisposableEffect(exoPlayer) {
@@ -1976,9 +1981,11 @@ private fun LiveContent(
                             else -> false
                         }
                     }
-                    .clickable {
-                        RoyalUiSounds.play(context, RoyalUiSound.NAV_OPEN_MENU)
-                        showChannelTable = true
+                    .pointerInput(Unit) {
+                        detectTapGestures(onDoubleTap = {
+                            RoyalUiSounds.play(context, RoyalUiSound.NAV_OPEN_MENU)
+                            showChannelTable = true
+                        })
                     }
             )
         }
