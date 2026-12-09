@@ -4299,28 +4299,18 @@ private fun RamiCloudBroadcastOverlay(
             delay(1000L)
         }
     }
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        Box(modifier = modifier) {
-            if (channel.clockEnabled) {
-                RamiBroadcastClock(
-                    time = clockText,
-                    background = channel.clockBackground,
-                    textColor = channel.clockTextColor,
-                    shape = channel.clockShape,
-                    textSizeSp = channel.clockTextSizeSp,
-                    modifier = Modifier.align(AbsoluteAlignment.TopLeft).absolutePadding(left = 14.dp, top = 14.dp)
-                )
-            }
-            if (channel.tickerEnabled) {
-                RamiBroadcastTicker(
-                    text = channel.tickerText.ifBlank { "بث مباشر • ${channel.name}" },
-                    background = channel.tickerBackground,
-                    shape = channel.tickerShape,
-                    textSizeSp = channel.tickerTextSizeSp,
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                )
-            }
-        }
+    Box(modifier = modifier) {
+        RamiBroadcastBar(
+            channelName = channel.name,
+            time = clockText,
+            clockEnabled = channel.clockEnabled,
+            clockTextColor = channel.clockTextColor,
+            tickerEnabled = channel.tickerEnabled,
+            tickerText = channel.tickerText,
+            tickerBackground = channel.tickerBackground,
+            tickerTextSizeSp = channel.tickerTextSizeSp,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 
@@ -4464,17 +4454,17 @@ private fun RamiAdminBroadcastStagePreview(
                 .align(if (logoPosition == "top_left") Alignment.TopStart else if (logoPosition == "above_clock") Alignment.BottomEnd else Alignment.TopEnd)
                 .padding(12.dp).size(26.dp))
         }
-        Row(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 7.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (clockEnabled) RamiBroadcastClock(time, clockBackground, clockTextColor, clockShape, clockTextSizeSp)
-            if (tickerEnabled) RamiBroadcastTicker(
-                tickerText.ifBlank { "بث مباشر • ${channelName.ifBlank { "RAMI TV" }}" },
-                tickerBackground, tickerShape, tickerTextSizeSp, Modifier.weight(1f)
-            )
-        }
+        RamiBroadcastBar(
+            channelName = channelName,
+            time = time,
+            clockEnabled = clockEnabled,
+            clockTextColor = clockTextColor,
+            tickerEnabled = tickerEnabled,
+            tickerText = tickerText,
+            tickerBackground = tickerBackground,
+            tickerTextSizeSp = tickerTextSizeSp,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 
