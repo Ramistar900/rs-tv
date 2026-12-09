@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val BroadcastRed = Color(0xFFE11D2E)
 private val ClockDark = Color(0xFF070B14)
 
 private fun broadcastBarColor(name: String): Color = when (name) {
@@ -38,8 +37,7 @@ private fun broadcastBarColor(name: String): Color = when (name) {
 }
 
 /**
- * Broadcast-style bottom strip: clock block with a LIVE badge, a red "عاجل"
- * label and the scrolling ticker text.
+ * Broadcast-style bottom strip: clock block and the scrolling ticker text.
  */
 @Composable
 fun RamiBroadcastBar(
@@ -67,13 +65,6 @@ fun RamiBroadcastBar(
                             modifier = Modifier.fillMaxHeight().width(118.dp).background(ClockDark)
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
-                            Box(
-                                modifier = Modifier.align(Alignment.TopStart)
-                                    .background(BroadcastRed, RoundedCornerShape(2.dp))
-                                    .padding(horizontal = 4.dp, vertical = 0.dp)
-                            ) {
-                                Text("LIVE", color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
-                            }
                             Row(
                                 modifier = Modifier.align(Alignment.BottomStart),
                                 verticalAlignment = Alignment.Bottom,
@@ -85,12 +76,6 @@ fun RamiBroadcastBar(
                         }
                     }
                     if (tickerEnabled) {
-                        Box(
-                            modifier = Modifier.fillMaxHeight().background(BroadcastRed).padding(horizontal = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("عاجل", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        }
                         Text(
                             tickerText.ifBlank { "معاينة الشريط الإخباري" },
                             color = Color.White,
