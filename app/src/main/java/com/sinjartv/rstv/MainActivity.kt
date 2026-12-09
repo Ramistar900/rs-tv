@@ -2963,7 +2963,8 @@ private fun RamiCloudAdminContent(
     var tickerShape by remember { mutableStateOf("rounded") }
     var tickerText by remember { mutableStateOf("") }
     var tickerSize by remember { mutableIntStateOf(14) }
-    var tickerEnabled by remember { mutableStateOf(true) }    var liveTagEnabled by remember { mutableStateOf(true) }
+    var tickerEnabled by remember { mutableStateOf(true) }
+    var liveTagEnabled by remember { mutableStateOf(true) }
     var clockEnabled by remember { mutableStateOf(true) }
     var clockBackground by remember { mutableStateOf("black") }
     var clockTextColor by remember { mutableStateOf("white") }
@@ -4113,7 +4114,8 @@ private fun RamiCloudAdminContentLegacy(
                             var tickerShape by remember(channel.channel, channel.tickerShape) { mutableStateOf(channel.tickerShape) }
                             var tickerText by remember(channel.channel, channel.tickerText) { mutableStateOf(channel.tickerText) }
                             var tickerTextSize by remember(channel.channel, channel.tickerTextSizeSp) { mutableIntStateOf(channel.tickerTextSizeSp) }
-                            var tickerEnabled by remember(channel.channel, channel.tickerEnabled) { mutableStateOf(channel.tickerEnabled) }                            var liveTagEnabled by remember(channel.channel, channel.liveTagEnabled) { mutableStateOf(channel.liveTagEnabled) }
+                            var tickerEnabled by remember(channel.channel, channel.tickerEnabled) { mutableStateOf(channel.tickerEnabled) }
+                            var liveTagEnabled by remember(channel.channel, channel.liveTagEnabled) { mutableStateOf(channel.liveTagEnabled) }
                             Card(
                                 modifier = Modifier.fillMaxWidth().border(1.dp, AccentRed.copy(alpha = 0.18f), RoundedCornerShape(16.dp)),
                                 colors = CardDefaults.cardColors(containerColor = PanelRaised),
