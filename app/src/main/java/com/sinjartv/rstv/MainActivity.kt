@@ -1808,27 +1808,7 @@ private fun LiveContent(
             }
         }
     }
-    var logoMotionPhase by remember(selectedChannel?.streamUrl) { mutableStateOf(false) }
-    LaunchedEffect(selectedChannel?.streamUrl, selectedChannel?.logoAnimation) {
-        if (selectedChannel?.logoAnimation?.let { it in setOf("pulse", "float", "slide") } == true) {
-            while (true) {
-                logoMotionPhase = !logoMotionPhase
-                delay(1100L)
-            }
-        } else {
-            logoMotionPhase = false
-        }
-    }
-    val logoMotionScale by animateFloatAsState(
-        targetValue = if (selectedChannel?.logoAnimation == "pulse" && logoMotionPhase) 1.07f else 1f,
-        animationSpec = tween(durationMillis = 650),
-        label = "ramiChannelLogoPulse"
-    )
-    val logoMotionShift by animateFloatAsState(
-        targetValue = if (logoMotionPhase) 7f else -7f,
-        animationSpec = tween(durationMillis = 900),
-        label = "ramiChannelLogoMotion"
-    )
+    val logoMotionPhase = rememberLogoMotionPhase(normalizeLogoMotion(selectedChannel?.logoAnimation))
     var channelLogoBitmap by remember(selectedChannel?.logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
     LaunchedEffect(selectedChannel?.logoUrl) {
         val address = selectedChannel?.logoUrl
@@ -1949,12 +1929,7 @@ private fun LiveContent(
                             bottom = 0.dp
                         )
                         .size(logoDp.dp)
-                        .graphicsLayer {
-                            scaleX = logoMotionScale
-                            scaleY = logoMotionScale
-                            translationY = if (selectedChannel.logoAnimation == "float") logoMotionShift else 0f
-                            translationX = if (selectedChannel.logoAnimation == "slide") logoMotionShift else 0f
-                        }
+                        .channelLogoMotion(normalizeLogoMotion(selectedChannel.logoAnimation), logoMotionPhase)
                 )
             }
             if ("rami-cloud-tv" in selectedChannel.sourceIds || "rami-ad-scene" in selectedChannel.sourceIds) {
@@ -2984,7 +2959,6 @@ private fun RamiCloudAdminContent(
     var clockTextColor by remember { mutableStateOf("white") }
     var clockShape by remember { mutableStateOf("rounded") }
     var clockTextSize by remember { mutableIntStateOf(13) }
-    var logoPreviewPhase by remember { mutableIntStateOf(0) }
     var mediaUrl by remember { mutableStateOf("") }
     var mediaDuration by remember { mutableStateOf("21600") }
     var scheduleTime by remember { mutableStateOf("10:00") }
@@ -3315,28 +3289,7 @@ private fun RamiCloudAdminContent(
                                     }) { Icon(Icons.Outlined.Delete, null); Text("إزالة") }
                                 }
                                 Text("٢. معاينة الشعار والحركة", color = SoftWhite, fontWeight = FontWeight.Bold)
-                                LaunchedEffect(logoAnimation, section) {
-                                    if (section == "identity" && logoAnimation != "none") {
-                                        while (true) {
-                                            delay(850L)
-                                            logoPreviewPhase = 1 - logoPreviewPhase
-                                        }
-                                    } else {
-                                        logoPreviewPhase = 0
-                                    }
-                                }
-                                val previewY by animateFloatAsState(
-                                    targetValue = if (logoAnimation == "float") if (logoPreviewPhase == 0) -8f else 8f else 0f,
-                                    animationSpec = tween(700), label = "logoPreviewY"
-                                )
-                                val previewX by animateFloatAsState(
-                                    targetValue = if (logoAnimation == "slide") if (logoPreviewPhase == 0) -12f else 12f else 0f,
-                                    animationSpec = tween(700), label = "logoPreviewX"
-                                )
-                                val previewScale by animateFloatAsState(
-                                    targetValue = if (logoAnimation == "pulse" && logoPreviewPhase == 0) 1.12f else 1f,
-                                    animationSpec = tween(650), label = "logoPreviewScale"
-                                )
+                                val previewPhase = rememberLogoMotionPhase(normalizeLogoMotion(logoAnimation))
                                 Box(
                                     Modifier.fillMaxWidth().height(132.dp)
                                         .background(ScreenBlack, RoundedCornerShape(12.dp)),
@@ -3357,21 +3310,11 @@ private fun RamiCloudAdminContent(
                                                 }
                                             },
                                             modifier = Modifier.size((logoSize * 0.52f).dp.coerceIn(48.dp, 96.dp))
-                                                .graphicsLayer {
-                                                    translationX = previewX
-                                                    translationY = previewY
-                                                    scaleX = previewScale
-                                                    scaleY = previewScale
-                                                }
+                                                .channelLogoMotion(normalizeLogoMotion(logoAnimation), previewPhase)
                                         )
                                     } else {
                                         Column(
-                                            Modifier.graphicsLayer {
-                                                translationX = previewX
-                                                translationY = previewY
-                                                scaleX = previewScale
-                                                scaleY = previewScale
-                                            },
+                                            Modifier.channelLogoMotion(normalizeLogoMotion(logoAnimation), previewPhase),
                                             horizontalAlignment = Alignment.CenterHorizontally
                                         ) {
                                             Icon(Icons.Outlined.Tv, null, tint = AccentRed, modifier = Modifier.size(42.dp))
@@ -3380,16 +3323,11 @@ private fun RamiCloudAdminContent(
                                     }
                                 }
                                 Text(
-                                    "الحركة المختارة: " + when (logoAnimation) {
-                                        "float" -> "عائم"
-                                        "pulse" -> "نبض"
-                                        "slide" -> "انزلاق"
-                                        else -> "بدون حركة"
-                                    },
+                                    "الحركة المختارة: " + (RAMI_LOGO_MOTION_LABELS[normalizeLogoMotion(logoAnimation)] ?: "بدون"),
                                     color = MutedText, fontSize = 11.sp
                                 )
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                    listOf("none" to "بدون", "float" to "عائم", "pulse" to "نبض", "slide" to "انزلاق").forEach { (value, label) ->
+                                    RAMI_LOGO_MOTION_LABELS.forEach { (value, label) ->
                                         TextButton(onClick = { logoAnimation = value }) {
                                             Text(if (logoAnimation == value) "● $label" else label, color = if (logoAnimation == value) AccentRed else Silver)
                                         }
@@ -4277,9 +4215,7 @@ private fun RamiCloudAdminContentLegacy(
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                                         TextButton(onClick = {
-                                            logoMotion = when (logoMotion) {
-                                                "none" -> "float"; "float" -> "pulse"; "pulse" -> "slide"; else -> "none"
-                                            }
+                                            logoMotion = RAMI_LOGO_MOTIONS[(RAMI_LOGO_MOTIONS.indexOf(logoMotion) + 1) % RAMI_LOGO_MOTIONS.size]
                                         }) { Text("حركة الشعار: ${logoMotion}", color = Silver, fontSize = 10.sp) }
                                         TextButton(onClick = {
                                             tickerColor = when (tickerColor) {
@@ -4485,7 +4421,7 @@ private fun RamiAdminBroadcastStagePreview(
     clockTextSizeSp: Int
 ) {
     val context = LocalContext.current
-    var phase by remember(logoAnimation) { mutableIntStateOf(0) }
+    val logoPhase = rememberLogoMotionPhase(normalizeLogoMotion(logoAnimation))
     var time by remember { mutableStateOf("12:45") }
     LaunchedEffect(Unit) {
         val formatter = SimpleDateFormat("HH:mm", Locale.US).apply {
@@ -4496,25 +4432,6 @@ private fun RamiAdminBroadcastStagePreview(
             delay(1000L)
         }
     }
-    LaunchedEffect(logoAnimation) {
-        if (logoAnimation == "none") phase = 0
-        else while (true) {
-            phase = 1 - phase
-            delay(850L)
-        }
-    }
-    val moveX by animateFloatAsState(
-        targetValue = if (logoAnimation == "slide" && phase == 1) 10f else 0f,
-        animationSpec = tween(700), label = "adminPreviewLogoX"
-    )
-    val moveY by animateFloatAsState(
-        targetValue = if (logoAnimation == "float") if (phase == 1) 8f else -8f else 0f,
-        animationSpec = tween(700), label = "adminPreviewLogoY"
-    )
-    val scale by animateFloatAsState(
-        targetValue = if (logoAnimation == "pulse" && phase == 1) 1.12f else 1f,
-        animationSpec = tween(650), label = "adminPreviewLogoScale"
-    )
     Box(
         Modifier.fillMaxWidth().height(170.dp).background(Color(0xFF08090C), RoundedCornerShape(12.dp))
     ) {
@@ -4540,12 +4457,7 @@ private fun RamiAdminBroadcastStagePreview(
                         Modifier.padding(end = 9.dp, bottom = 54.dp)
                     else Modifier.padding(9.dp))
                     .size(logoSizeDp.coerceIn(40, 180).dp)
-                    .graphicsLayer {
-                        translationX = moveX
-                        translationY = moveY
-                        scaleX = scale
-                        scaleY = scale
-                    }
+                    .channelLogoMotion(normalizeLogoMotion(logoAnimation), logoPhase)
             )
         } else {
             Icon(Icons.Outlined.Tv, null, tint = AccentRed, modifier = Modifier
