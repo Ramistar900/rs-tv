@@ -1887,6 +1887,8 @@ private fun LiveContent(
 
     if (isFullscreenPlayer && selectedChannel != null) {
         Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
+            // Everything visual is anchored to the video rectangle (16:9), not the full screen.
+            Box(modifier = Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(16f / 9f)) {
             if ("rami-ad-scene" in selectedChannel.sourceIds) {
                 val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
                 RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
@@ -1946,6 +1948,7 @@ private fun LiveContent(
                 )
             }
             PlayerWatermark(Modifier.align(Alignment.BottomEnd).padding(18.dp))
+            }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
