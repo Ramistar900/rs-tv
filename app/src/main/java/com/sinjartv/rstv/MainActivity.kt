@@ -2944,6 +2944,11 @@ private fun readBoundedDocument(context: Context, uri: Uri): String {
 
 
 @Composable
+private val AdminCardColor = Color(0xFF161B26)
+private val AdminAccent = Color(0xFF22C5E6)
+private val AdminOn = Color(0xFF2BC48A)
+
+@Composable
 private fun RamiCloudAdminContent(
     adminSessionToken: String,
     onClose: () -> Unit,
@@ -3087,7 +3092,7 @@ private fun RamiCloudAdminContent(
 
     Column(Modifier.fillMaxSize().background(ScreenBlack).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Card(Modifier.fillMaxWidth().border(1.dp, AccentRed.copy(alpha = .4f), RoundedCornerShape(18.dp)),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+            colors = CardDefaults.cardColors(containerColor = AdminCardColor)) {
             Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Tv, null, tint = AccentRed, modifier = Modifier.size(30.dp))
                 Spacer(Modifier.width(10.dp))
@@ -3130,15 +3135,27 @@ private fun RamiCloudAdminContent(
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(channels, key = { it.channel }) { item ->
-                    Card(Modifier.fillMaxWidth().clickable { openChannel(item) }, colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                    Card(Modifier.fillMaxWidth().clickable { openChannel(item) }, colors = CardDefaults.cardColors(containerColor = AdminCardColor)) {
                         Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(if (item.channelType == "ad_scene") Icons.Outlined.Image else Icons.Outlined.Tv, null, tint = AccentRed, modifier = Modifier.size(28.dp))
+                            Box(
+                                Modifier.size(34.dp).background(AdminAccent.copy(alpha = 0.16f), RoundedCornerShape(10.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("${item.channel}", color = AdminAccent, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                            }
                             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                                 Text(item.name.ifBlank { "RAMI TV ${item.channel}" }, color = SoftWhite, fontWeight = FontWeight.Bold)
                                 Text("قناة ${item.channel} • ${if (item.channelType == "ad_scene") "${item.sceneCount} مشهد" else "${item.videoCount} فيديو"}", color = MutedText, fontSize = 10.sp)
                             }
-                            Text(if (item.enabled) "منشورة" else "مخفية", color = if (item.enabled) Color(0xFF80CFA0) else MutedText, fontSize = 10.sp)
-                            Icon(Icons.Outlined.ChevronRight, null, tint = AccentRed)
+                            Text(
+                                if (item.enabled) "منشورة" else "مخفية",
+                                color = if (item.enabled) AdminOn else MutedText,
+                                fontSize = 10.sp,
+                                modifier = Modifier
+                                    .background((if (item.enabled) AdminOn else MutedText).copy(alpha = 0.14f), RoundedCornerShape(50))
+                                    .padding(horizontal = 8.dp, vertical = 3.dp)
+                            )
+                            Icon(Icons.Outlined.ChevronRight, null, tint = AdminAccent)
                         }
                     }
                 }
@@ -3175,7 +3192,7 @@ private fun RamiCloudAdminContent(
                                         onClick = { section = key },
                                         modifier = Modifier.weight(1f).heightIn(min = 44.dp),
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = if (section == key) AccentRed else Color(0xFF191C24),
+                                            containerColor = if (section == key) AdminAccent else AdminCardColor,
                                             contentColor = if (section == key) ScreenBlack else SoftWhite
                                         )
                                     ) {
@@ -3189,14 +3206,14 @@ private fun RamiCloudAdminContent(
                 }
                 item {
                     when (section) {
-                        "overview" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                        "overview" -> Card(colors = CardDefaults.cardColors(containerColor = AdminCardColor)) {
                             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                 Text("ملخص القناة", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 Text("عدد الفيديوهات: ${channel.videoCount} • عدد المشاهد: ${channel.sceneCount}", color = MutedText)
                                 Text("كل عملية حفظ أدناه تخص هذه القناة فقط. القناة لا تظهر قبل النشر اليدوي.", color = Silver, fontSize = 11.sp)
                             }
                         }
-                        "videos" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                        "videos" -> Card(colors = CardDefaults.cardColors(containerColor = AdminCardColor)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("الفيديوهات والبث", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 OutlinedTextField(mediaUrl, { mediaUrl = it.take(2048) }, label = { Text("رابط HTTPS للفيديو") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -3286,7 +3303,7 @@ private fun RamiCloudAdminContent(
                                 }
                             }
                         }
-                        "identity" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                        "identity" -> Card(colors = CardDefaults.cardColors(containerColor = AdminCardColor)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("١. اسم القناة والشعار", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 OutlinedTextField(channelName, { channelName = it.take(80) }, label = { Text("اسم القناة") }, modifier = Modifier.fillMaxWidth())
@@ -3399,7 +3416,7 @@ private fun RamiCloudAdminContent(
                                 }
                             }
                         }
-                        "ticker" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                        "ticker" -> Card(colors = CardDefaults.cardColors(containerColor = AdminCardColor)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                                 Text("١. حالة الشريط الإخباري", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3451,7 +3468,7 @@ private fun RamiCloudAdminContent(
                                 }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Outlined.Save, null); Spacer(Modifier.width(6.dp)); Text("حفظ إعدادات الشريط") }
                             }
                         }
-                        "clock" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                        "clock" -> Card(colors = CardDefaults.cardColors(containerColor = AdminCardColor)) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("ساعة دمشق على شاشة البث", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -3528,7 +3545,7 @@ private fun RamiCloudAdminContent(
                                 }
                             }
                         }
-                        "schedule" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                        "schedule" -> Card(colors = CardDefaults.cardColors(containerColor = AdminCardColor)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("جدول البرامج بتوقيت دمشق", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 OutlinedTextField(scheduleTime, { scheduleTime = it.take(5) }, label = { Text("وقت البداية HH:mm") }, modifier = Modifier.fillMaxWidth())
@@ -3584,7 +3601,7 @@ private fun RamiCloudAdminContent(
                                 }
                             }
                         }
-                        "scenes" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                        "scenes" -> Card(colors = CardDefaults.cardColors(containerColor = AdminCardColor)) {
                             Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("المشاهد الإعلانية", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 if (channel.channelType == "ad_scene") {
@@ -3595,7 +3612,7 @@ private fun RamiCloudAdminContent(
                                 } else Text("هذه قناة فيديو. أنشئ قناة إعلانية مستقلة لإدارة مشاهد الصور والفيديو والنصوص والجداول.", color = MutedText, fontSize = 11.sp)
                             }
                         }
-                        "publish" -> Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))) {
+                        "publish" -> Card(colors = CardDefaults.cardColors(containerColor = AdminCardColor)) {
                             Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Text("حالة القناة والنشر", color = SoftWhite, fontWeight = FontWeight.Bold)
                                 Text(if (channel.enabled) "القناة منشورة وتظهر للمشاهدين." else "القناة مخفية ولا تظهر للمشاهدين.", color = if (channel.enabled) Color(0xFF80CFA0) else MutedText)
@@ -3743,7 +3760,7 @@ private fun RamiCloudAdminContentLegacy(
         Card(
             modifier = Modifier.fillMaxWidth().border(1.dp, AccentRed.copy(alpha = 0.38f), RoundedCornerShape(18.dp)),
             shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF191C24))
+            colors = CardDefaults.cardColors(containerColor = AdminCardColor)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 13.dp),
