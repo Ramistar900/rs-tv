@@ -9,30 +9,28 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.sin
 
 /** Every logo motion the admin can choose. Must match the Worker's allow-list. */
-val RAMI_LOGO_MOTIONS = listOf(
-    "none", "float", "pulse", "slide", "sway", "zoom",
-    "fade", "blink", "bounce", "flip", "shake"
-)
+val RAMI_LOGO_MOTIONS = listOf("none", "shine", "glint", "flip", "spin", "drop", "breathe")
 
 val RAMI_LOGO_MOTION_LABELS = linkedMapOf(
     "none" to "بدون",
-    "float" to "عائم",
-    "pulse" to "نبض",
-    "slide" to "انزلاق",
-    "sway" to "تأرجح",
-    "zoom" to "تكبير",
-    "fade" to "شفافية",
-    "blink" to "وميض",
-    "bounce" to "قفز",
-    "flip" to "دوران",
-    "shake" to "اهتزاز"
+    "shine" to "بريق ذهبي يمر داخل الشعار",
+    "glint" to "لمعة بيضاء سريعة",
+    "flip" to "قلب ثلاثي الأبعاد",
+    "spin" to "دوران ثم توقف",
+    "drop" to "هبوط ثم استقرار",
+    "breathe" to "تنفس ناعم"
 )
 
 fun normalizeLogoMotion(value: String?): String =
@@ -45,30 +43,53 @@ fun rememberLogoMotionPhase(mode: String): Float {
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart),
+        animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing), RepeatMode.Restart),
         label = "ramiLogoMotionPhase"
     )
     return if (mode == "none") 0f else phase
 }
 
-/** Applies the chosen motion to a logo. `phase` is 0..1 from rememberLogoMotionPhase. */
-fun Modifier.channelLogoMotion(mode: String, phase: Float): Modifier = this.graphicsLayer {
-    val wave = sin(2.0 * PI * phase).toFloat()          // -1..1
-    val unit = 0.5f + 0.5f * wave                        // 0..1
-    when (mode) {
-        "float" -> { translationY = wave * 8.dp.toPx() }
-        "bounce" -> { translationY = -abs(wave) * 12.dp.toPx() }
-        "slide" -> {
-            val travel = 2f * phase - 1f                       // -1 -> 1, left to right
-            translationX = travel * 14.dp.toPx()
-            alpha = 1f - 0.5f * abs(travel)
+private fun easeOut(t: Float): Float {
+    val x = t.coerceIn(0f, 1f)
+    return 1f - (1f - x) * (1f - x)
+}
+
+/**
+ * Applies the chosen motion to a logo. `phase` is 0..1 from rememberLogoMotionPhase.
+ * Light sweeps are drawn inside the logo's own shape (SrcAtop), so they never cover the background.
+ */
+fun Modifier.channelLogoMotion(mode: String, phase: Float): Modifier {
+    val sweepPosition: Float? = when (mode) {
+        "shine" -> if (phase < 0.55f) phase / 0.55f else null
+        "glint" -> if (phase < 0.2f) phase / 0.2f else null
+        else -> null
+    }
+    val sweepColor = if (mode == "glint") Color.White else Color(0xFFFFD76A)
+    val sweepWidth = if (mode == "glint") 0.12f else 0.35f
+    val transform = this.graphicsLayer {
+        compositingStrategy = if (sweepPosition != null) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+        when (mode) {
+            "flip" -> rotationY = 360f * easeOut(phase / 0.6f)
+            "spin" -> rotationZ = 360f * easeOut(phase / 0.6f)
+            "drop" -> translationY = -(1f - easeOut(phase / 0.4f)) * 24.dp.toPx()
+            "breathe" -> {
+                val k = 1f + 0.04f * sin(2.0 * PI * phase).toFloat()
+                scaleX = k; scaleY = k
+            }
         }
-        "shake" -> { translationX = sin(2.0 * PI * phase * 6).toFloat() * 3.dp.toPx() }
-        "pulse" -> { val k = 1f + 0.07f * unit; scaleX = k; scaleY = k }
-        "zoom" -> { val k = 0.85f + 0.25f * unit; scaleX = k; scaleY = k }
-        "sway" -> { rotationZ = wave * 6f }
-        "flip" -> { rotationY = 360f * phase }
-        "fade" -> { alpha = 0.35f + 0.65f * unit }
-        "blink" -> { alpha = if (phase < 0.5f) 1f else 0.2f }
+    }
+    if (sweepPosition == null) return transform
+    return transform.drawWithContent {
+        drawContent()
+        val band = size.width * sweepWidth
+        val x = -band + (size.width + band * 2f) * sweepPosition
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color.Transparent, sweepColor.copy(alpha = 0.95f), Color.Transparent),
+                start = Offset(x, 0f),
+                end = Offset(x + band, size.height)
+            ),
+            blendMode = BlendMode.SrcAtop
+        )
     }
 }

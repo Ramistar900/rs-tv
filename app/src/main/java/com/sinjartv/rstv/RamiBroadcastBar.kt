@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -88,11 +89,12 @@ fun RamiBroadcastBar(
         .apply { timeZone = TimeZone.getTimeZone(clockZone) }
         .format(Date(nowMs))
 
-    val clockPulse = remember { Animatable(1f) }
+    // Only the colon pulses; the digits stay still.
+    val colonAlpha = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
         while (true) {
-            clockPulse.snapTo(1.12f)
-            clockPulse.animateTo(1f, tween(durationMillis = 700))
+            colonAlpha.snapTo(0.15f)
+            colonAlpha.animateTo(1f, tween(durationMillis = 700))
             delay(300L)
         }
     }
@@ -124,12 +126,12 @@ fun RamiBroadcastBar(
                         modifier = Modifier.offset(x = barStart, y = unit * 296f)
                             .width(fullWidth - barStart).height(unit * 93f)
                     )
-                    val tickerStart = unit * 240f
-                    val tickerEnd = if (liveTagEnabled) fullWidth - tabWidth - unit * 12f else fullWidth - unit * 16f
+                    val tickerStart = barStart + unit * 6f
+                    val tickerEnd = fullWidth
                     val tickerWidth = (tickerEnd - tickerStart).coerceAtLeast(0.dp)
                     ScrollingTicker(
                         text = tickerText.ifBlank { "معاينة الشريط الإخباري" },
-                        fontSize = (unit.value * 22f * tickerTextSizeSp.coerceIn(10, 28) / 14f).sp,
+                        fontSize = (unit.value * 22f * tickerTextSizeSp.coerceIn(10, 28) / 14f).coerceAtLeast(13f).sp,
                         modifier = Modifier.offset(x = tickerStart, y = unit * 330f)
                             .width(tickerWidth).height(unit * 38f)
                     )
@@ -142,24 +144,28 @@ fun RamiBroadcastBar(
                         modifier = Modifier.offset(x = 0.dp, y = unit * 296f).size(width = clockWidth, height = unit * 93f)
                     )
                     Box(
-                        modifier = Modifier.offset(x = 0.dp, y = unit * 316f).size(width = clockWidth, height = unit * 36f)
-                            .graphicsLayer { scaleX = clockPulse.value; scaleY = clockPulse.value },
+                        modifier = Modifier.offset(x = 0.dp, y = unit * 316f).size(width = clockWidth, height = unit * 36f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(clockText, color = timeColor, fontSize = (unit.value * 22f).sp, fontWeight = FontWeight.Bold)
+                        val clockParts = clockText.split(":")
+                        val digitStyle = androidx.compose.ui.text.TextStyle(fontSize = (unit.value * 22f).coerceAtLeast(14f).sp, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(clockParts.getOrElse(0) { "" }, color = timeColor, style = digitStyle)
+                            Text(":", color = timeColor.copy(alpha = colonAlpha.value), style = digitStyle)
+                            Text(clockParts.getOrElse(1) { "" }, color = timeColor, style = digitStyle)
+                        }
                     }
                     Box(
                         modifier = Modifier.offset(x = 0.dp, y = unit * 351f).size(width = clockWidth, height = unit * 18f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(clockLabel, color = GoldLight.copy(alpha = 0.9f), fontSize = (unit.value * 11f).sp)
+                        Text(clockLabel, color = GoldLight, fontSize = (unit.value * 13f).coerceAtLeast(10f).sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (liveTagEnabled) {
                     Box(
                         modifier = Modifier.offset(x = fullWidth - tabWidth, y = unit * 286f)
-                            .size(width = tabWidth, height = unit * 45f)
-                            .graphicsLayer { alpha = tabAlpha },
+                            .size(width = tabWidth, height = unit * 45f),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
@@ -168,7 +174,12 @@ fun RamiBroadcastBar(
                             contentScale = ContentScale.FillBounds,
                             modifier = Modifier.fillMaxSize()
                         )
-                        Text(tabLabel, color = TabTextColor, fontSize = (unit.value * 15f).sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            tabLabel,
+                            color = TabTextColor.copy(alpha = if (liveTagMode == "rerun") 1f else tabAlpha),
+                            fontSize = (unit.value * 16f).coerceAtLeast(12f).sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }

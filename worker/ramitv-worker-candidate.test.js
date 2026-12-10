@@ -860,7 +860,7 @@ test("channel metadata updates preserve unknown legacy fields", async () => {
       },
       body: JSON.stringify({
         name: "قناة التحقق الكاملة",
-        logoSizeDp: 120, logoPosition: "above_clock", logoAnimation: "pulse",
+        logoSizeDp: 120, logoPosition: "above_clock", logoAnimation: "shine",
         tickerText: "أخبار سوريا", tickerTextSizeSp: 22, tickerEnabled: false,
         tickerBackground: "gold", tickerShape: "pill",
         clockEnabled: false, clockBackground: "purple", clockTextColor: "gold",
@@ -879,7 +879,7 @@ test("channel metadata updates preserve unknown legacy fields", async () => {
     assert.equal(gist._meta["1"].tickerEnabled, false);
     assert.equal(gist._meta["1"].tickerBackground, "gold");
     assert.equal(gist._meta["1"].tickerShape, "pill");
-    assert.equal(gist._meta["1"].logoAnimation, "pulse");
+    assert.equal(gist._meta["1"].logoAnimation, "shine");
     assert.equal(gist._meta["1"].clockEnabled, false);
     assert.equal(gist._meta["1"].clockBackground, "purple");
     assert.equal(gist._meta["1"].clockTextColor, "gold");
@@ -973,7 +973,7 @@ test("normalizes Damascus schedule and fixed broadcast style settings", () => {
     "1": sample["1"],
     "_meta": { "1": {
       schedule: [{ videoIndex: 1, startTime: "17:30", weekdays: [0, 2, 6] }],
-      logoAnimation: "pulse", tickerBackground: "gold", tickerShape: "pill",
+      logoAnimation: "shine", tickerBackground: "gold", tickerShape: "pill",
       clockEnabled: false, clockBackground: "purple", clockTextColor: "gold",
       clockShape: "square", clockTextSizeSp: 19
     } }
@@ -981,7 +981,7 @@ test("normalizes Damascus schedule and fixed broadcast style settings", () => {
   assert.deepEqual(catalog._meta["1"].schedule, [
     { videoIndex: 1, startTime: "17:30", weekdays: [0, 2, 6] }
   ]);
-  assert.equal(catalog._meta["1"].logoAnimation, "pulse");
+  assert.equal(catalog._meta["1"].logoAnimation, "shine");
   assert.equal(catalog._meta["1"].tickerBackground, "gold");
   assert.equal(catalog._meta["1"].tickerShape, "pill");
   assert.equal(catalog._meta["1"].clockEnabled, false);

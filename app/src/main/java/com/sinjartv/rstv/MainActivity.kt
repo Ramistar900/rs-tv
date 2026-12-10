@@ -21,6 +21,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
@@ -4455,8 +4456,15 @@ private fun RamiAdminBroadcastStagePreview(
         }
     }
     Box(
-        Modifier.fillMaxWidth().height(170.dp).background(Color(0xFF08090C), RoundedCornerShape(12.dp))
+        Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).background(Color(0xFF08090C))
     ) {
+        // Illustrative picture behind the preview so the overlay reads as it does on air.
+        Image(
+            painter = painterResource(R.drawable.rami_preview_bg),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
         Text("RAMI TV • ${channelName.ifBlank { "بث مباشر" }}",
             color = Color.White.copy(alpha = 0.72f), fontSize = 9.sp,
             modifier = Modifier.align(Alignment.TopStart).padding(9.dp))
