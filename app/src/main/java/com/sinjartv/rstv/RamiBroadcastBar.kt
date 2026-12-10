@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -88,11 +89,12 @@ fun RamiBroadcastBar(
         .apply { timeZone = TimeZone.getTimeZone(clockZone) }
         .format(Date(nowMs))
 
-    val clockPulse = remember { Animatable(1f) }
+    // Only the colon pulses; the digits stay still.
+    val colonAlpha = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
         while (true) {
-            clockPulse.snapTo(1.12f)
-            clockPulse.animateTo(1f, tween(durationMillis = 700))
+            colonAlpha.snapTo(0.15f)
+            colonAlpha.animateTo(1f, tween(durationMillis = 700))
             delay(300L)
         }
     }
@@ -142,11 +144,16 @@ fun RamiBroadcastBar(
                         modifier = Modifier.offset(x = 0.dp, y = unit * 296f).size(width = clockWidth, height = unit * 93f)
                     )
                     Box(
-                        modifier = Modifier.offset(x = 0.dp, y = unit * 316f).size(width = clockWidth, height = unit * 36f)
-                            .graphicsLayer { scaleX = clockPulse.value; scaleY = clockPulse.value },
+                        modifier = Modifier.offset(x = 0.dp, y = unit * 316f).size(width = clockWidth, height = unit * 36f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(clockText, color = timeColor, fontSize = (unit.value * 22f).sp, fontWeight = FontWeight.Bold)
+                        val clockParts = clockText.split(":")
+                        val digitStyle = androidx.compose.ui.text.TextStyle(fontSize = (unit.value * 22f).sp, fontWeight = FontWeight.Bold)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(clockParts.getOrElse(0) { "" }, color = timeColor, style = digitStyle)
+                            Text(":", color = timeColor.copy(alpha = colonAlpha.value), style = digitStyle)
+                            Text(clockParts.getOrElse(1) { "" }, color = timeColor, style = digitStyle)
+                        }
                     }
                     Box(
                         modifier = Modifier.offset(x = 0.dp, y = unit * 351f).size(width = clockWidth, height = unit * 18f),
