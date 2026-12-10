@@ -24,6 +24,7 @@ internal data class RSTVChannel(
     val tickerTextSizeSp: Int = 14,
     val tickerEnabled: Boolean = true,
     val liveTagEnabled: Boolean = true,
+    val liveTagMode: String = "live",
     val clockEnabled: Boolean = true,
     val clockBackground: String = "black",
     val clockTextColor: String = "white",

@@ -58,7 +58,11 @@ fun Modifier.channelLogoMotion(mode: String, phase: Float): Modifier = this.grap
     when (mode) {
         "float" -> { translationY = wave * 8.dp.toPx() }
         "bounce" -> { translationY = -abs(wave) * 12.dp.toPx() }
-        "slide" -> { translationX = wave * 10.dp.toPx() }
+        "slide" -> {
+            val travel = 2f * phase - 1f                       // -1 -> 1, left to right
+            translationX = travel * 14.dp.toPx()
+            alpha = 1f - 0.5f * abs(travel)
+        }
         "shake" -> { translationX = sin(2.0 * PI * phase * 6).toFloat() * 3.dp.toPx() }
         "pulse" -> { val k = 1f + 0.07f * unit; scaleX = k; scaleY = k }
         "zoom" -> { val k = 0.85f + 0.25f * unit; scaleX = k; scaleY = k }

@@ -164,6 +164,7 @@ function normalizeCatalog(input) {
       tickerTextSizeSp: Math.max(10, Math.min(28, Number(meta?.tickerTextSizeSp) || 14)),
       tickerEnabled: meta?.tickerEnabled !== false,
       liveTagEnabled: meta?.liveTagEnabled !== false,
+      liveTagMode: meta?.liveTagMode === "rerun" ? "rerun" : "live",
       clockEnabled: meta?.clockEnabled !== false,
       clockBackground: ["black", "red", "blue", "green", "gold", "purple"].includes(meta?.clockBackground) ? meta.clockBackground : "black",
       clockTextColor: ["white", "gold"].includes(meta?.clockTextColor) ? meta.clockTextColor : "white",
@@ -274,6 +275,7 @@ function summarize(catalog) {
       tickerTextSizeSp: meta.tickerTextSizeSp,
       tickerEnabled: meta.tickerEnabled,
       liveTagEnabled: meta.liveTagEnabled,
+      liveTagMode: meta.liveTagMode === "rerun" ? "rerun" : "live",
       clockEnabled: meta.clockEnabled,
       clockBackground: meta.clockBackground,
       clockTextColor: meta.clockTextColor,
@@ -560,6 +562,7 @@ async function adminRoute(request, env, url, parts) {
           logoPosition: meta.logoPosition, logoAnimation: meta.logoAnimation,
           tickerBackground: meta.tickerBackground, tickerShape: meta.tickerShape,
           tickerText: meta.tickerText, tickerTextSizeSp: meta.tickerTextSizeSp, tickerEnabled: meta.tickerEnabled, liveTagEnabled: meta.liveTagEnabled,
+      liveTagMode: meta.liveTagMode === "rerun" ? "rerun" : "live",
           clockEnabled: meta.clockEnabled, clockBackground: meta.clockBackground,
           clockTextColor: meta.clockTextColor, clockShape: meta.clockShape, clockTextSizeSp: meta.clockTextSizeSp,
           schedule: meta.schedule, channelType: meta.channelType, sceneCount: meta.scenes.length,
@@ -578,7 +581,7 @@ async function adminRoute(request, env, url, parts) {
       if (!catalog._meta[id]) catalog._meta[id] = {
         name: "RAMI TV " + id, logoUrl: null, logoAnimation: "none",
         tickerBackground: "black", tickerShape: "rounded", tickerText: "",
-        tickerTextSizeSp: 14, tickerEnabled: true, liveTagEnabled: true,
+        tickerTextSizeSp: 14, tickerEnabled: true, liveTagEnabled: true, liveTagMode: "live",
         clockEnabled: true, clockBackground: "black", clockTextColor: "white",
         clockShape: "rounded", clockTextSizeSp: 13, schedule: [],
         enabled: false, published: false, adminActivated: false
@@ -610,7 +613,7 @@ async function adminRoute(request, env, url, parts) {
     const channelType = body.channelType === "ad_scene" ? "ad_scene" : "video";
     catalog._meta[id] = { name: String(body.name || ("RAMI TV " + id)).slice(0, 80), logoUrl: null,
       logoAnimation: "none", tickerBackground: "black", tickerShape: "rounded",
-      tickerText: "", tickerTextSizeSp: 14, tickerEnabled: true, liveTagEnabled: true,
+      tickerText: "", tickerTextSizeSp: 14, tickerEnabled: true, liveTagEnabled: true, liveTagMode: "live",
       clockEnabled: true, clockBackground: "black", clockTextColor: "white",
       clockShape: "rounded", clockTextSizeSp: 13, schedule: [],
       channelType, scenes: [], enabled: false, published: false, adminActivated: false };
@@ -640,6 +643,7 @@ async function adminRoute(request, env, url, parts) {
       tickerTextSizeSp: body.tickerTextSizeSp === undefined ? old.tickerTextSizeSp : Math.max(10, Math.min(28, Number(body.tickerTextSizeSp) || 14)),
       tickerEnabled: body.tickerEnabled === undefined ? old.tickerEnabled !== false : body.tickerEnabled === true,
       liveTagEnabled: body.liveTagEnabled === undefined ? old.liveTagEnabled !== false : body.liveTagEnabled === true,
+      liveTagMode: body.liveTagMode === undefined ? (old.liveTagMode === "rerun" ? "rerun" : "live") : (body.liveTagMode === "rerun" ? "rerun" : "live"),
       clockEnabled: body.clockEnabled === undefined ? old.clockEnabled !== false : body.clockEnabled === true,
       clockBackground: body.clockBackground === undefined ? old.clockBackground : (["black", "red", "blue", "green", "gold", "purple"].includes(body.clockBackground) ? body.clockBackground : "black"),
       clockTextColor: body.clockTextColor === undefined ? old.clockTextColor : (["white", "gold"].includes(body.clockTextColor) ? body.clockTextColor : "white"),
