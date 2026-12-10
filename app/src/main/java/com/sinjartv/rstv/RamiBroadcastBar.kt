@@ -10,9 +10,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -109,6 +109,7 @@ fun RamiBroadcastBar(
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
             val unit: Dp = maxHeight / FRAME_HEIGHT_UNITS
+            val fullWidth: Dp = maxWidth
             val stripHeight = unit * 389f
             val clockWidth = unit * 121f
             val tabWidth = unit * 154f
@@ -121,10 +122,10 @@ fun RamiBroadcastBar(
                         contentDescription = null,
                         contentScale = ContentScale.FillBounds,
                         modifier = Modifier.offset(x = barStart, y = unit * 296f)
-                            .width(maxWidth - barStart).height(unit * 93f)
+                            .width(fullWidth - barStart).height(unit * 93f)
                     )
                     val tickerStart = unit * 240f
-                    val tickerEnd = if (liveTagEnabled) maxWidth - tabWidth - unit * 12f else maxWidth - unit * 16f
+                    val tickerEnd = if (liveTagEnabled) fullWidth - tabWidth - unit * 12f else fullWidth - unit * 16f
                     val tickerWidth = (tickerEnd - tickerStart).coerceAtLeast(0.dp)
                     ScrollingTicker(
                         text = tickerText.ifBlank { "معاينة الشريط الإخباري" },
@@ -156,7 +157,7 @@ fun RamiBroadcastBar(
                 }
                 if (liveTagEnabled) {
                     Box(
-                        modifier = Modifier.offset(x = maxWidth - tabWidth, y = unit * 286f)
+                        modifier = Modifier.offset(x = fullWidth - tabWidth, y = unit * 286f)
                             .size(width = tabWidth, height = unit * 45f)
                             .graphicsLayer { alpha = tabAlpha },
                         contentAlignment = Alignment.Center
@@ -165,7 +166,7 @@ fun RamiBroadcastBar(
                             painter = painterResource(R.drawable.rami_strip_tab),
                             contentDescription = null,
                             contentScale = ContentScale.FillBounds,
-                            modifier = Modifier.matchParentSize()
+                            modifier = Modifier.fillMaxSize()
                         )
                         Text(tabLabel, color = TabTextColor, fontSize = (unit.value * 15f).sp, fontWeight = FontWeight.Bold)
                     }

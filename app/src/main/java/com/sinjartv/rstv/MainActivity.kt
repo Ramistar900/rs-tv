@@ -3496,6 +3496,7 @@ private fun RamiCloudAdminContent(
                                     logoAnimation = logoAnimation,
                                     tickerEnabled = tickerEnabled,
                                     liveTagEnabled = liveTagEnabled,
+                                    liveTagMode = liveTagMode,
                                     tickerText = tickerText,
                                     tickerBackground = tickerBackground,
                                     tickerShape = tickerShape,
@@ -4337,7 +4338,6 @@ private fun RamiCloudBroadcastOverlay(
             liveTagEnabled = channel.liveTagEnabled,
             liveTagMode = channel.liveTagMode,
             tickerText = channel.tickerText,
-            tickerBackground = channel.tickerBackground,
             tickerTextSizeSp = channel.tickerTextSizeSp,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
@@ -4493,7 +4493,6 @@ private fun RamiAdminBroadcastStagePreview(
             liveTagEnabled = liveTagEnabled,
             liveTagMode = liveTagMode,
             tickerText = tickerText,
-            tickerBackground = tickerBackground,
             tickerTextSizeSp = tickerTextSizeSp,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
