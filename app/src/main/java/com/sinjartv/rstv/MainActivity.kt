@@ -2943,7 +2943,6 @@ private fun readBoundedDocument(context: Context, uri: Uri): String {
 }
 
 
-@Composable
 private val AdminCardColor = Color(0xFF161B26)
 private val AdminAccent = Color(0xFF22C5E6)
 private val AdminOn = Color(0xFF2BC48A)
