@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -143,23 +144,26 @@ fun RamiBroadcastBar(
                         contentScale = ContentScale.FillBounds,
                         modifier = Modifier.offset(x = 0.dp, y = unit * 296f).size(width = clockWidth, height = unit * 93f)
                     )
+                    // Time and zone name share one column, centred in the clock panel, so the label sits directly under the digits.
                     Box(
-                        modifier = Modifier.offset(x = 0.dp, y = unit * 316f).size(width = clockWidth, height = unit * 36f),
+                        modifier = Modifier.offset(x = 0.dp, y = unit * 296f).size(width = clockWidth, height = unit * 93f),
                         contentAlignment = Alignment.Center
                     ) {
                         val clockParts = clockText.split(":")
                         val digitStyle = androidx.compose.ui.text.TextStyle(fontSize = (unit.value * 22f).coerceAtLeast(14f).sp, fontWeight = FontWeight.Bold)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(clockParts.getOrElse(0) { "" }, color = timeColor, style = digitStyle)
-                            Text(":", color = timeColor.copy(alpha = colonAlpha.value), style = digitStyle)
-                            Text(clockParts.getOrElse(1) { "" }, color = timeColor, style = digitStyle)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(clockParts.getOrElse(0) { "" }, color = timeColor, style = digitStyle)
+                                Text(":", color = timeColor.copy(alpha = colonAlpha.value), style = digitStyle)
+                                Text(clockParts.getOrElse(1) { "" }, color = timeColor, style = digitStyle)
+                            }
+                            Text(
+                                clockLabel,
+                                color = GoldLight,
+                                fontSize = (unit.value * 13f).coerceAtLeast(10f).sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
-                    }
-                    Box(
-                        modifier = Modifier.offset(x = 0.dp, y = unit * 351f).size(width = clockWidth, height = unit * 18f),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(clockLabel, color = GoldLight, fontSize = (unit.value * 13f).coerceAtLeast(10f).sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (liveTagEnabled) {
