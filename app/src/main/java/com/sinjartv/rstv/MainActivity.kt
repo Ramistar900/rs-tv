@@ -957,6 +957,7 @@ private fun RSTVHome() {
         )
     }
 
+    var showAdvancedAdmin by remember { mutableStateOf(false) }
     if (showRamiCloudAdmin) {
         Dialog(
             onDismissRequest = {
@@ -967,13 +968,10 @@ private fun RSTVHome() {
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
             Surface(modifier = Modifier.fillMaxSize(), color = ScreenBlack) {
+                if (showAdvancedAdmin) {
                 RamiCloudAdminContent(
                     adminSessionToken = adminSessionToken,
-                    onClose = {
-                        showRamiCloudAdmin = false
-                        adminSessionToken = ""
-                        libraryRevision++
-                    },
+                    onClose = { showAdvancedAdmin = false },
                     onCloudCatalogChanged = {
                         scope.launch {
                             runCatching {
@@ -985,6 +983,27 @@ private fun RSTVHome() {
                         }
                     },
                 )
+                } else {
+                    RamiAdminRedesign(
+                        adminSessionToken = adminSessionToken,
+                        onClose = {
+                            showRamiCloudAdmin = false
+                            adminSessionToken = ""
+                            libraryRevision++
+                        },
+                        onCloudCatalogChanged = {
+                            scope.launch {
+                                runCatching {
+                                    withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadChannels() }
+                                }.onSuccess {
+                                    cloudRamiChannels = it
+                                    remoteCatalogRevision++
+                                }
+                            }
+                        },
+                        onOpenAdvanced = { showAdvancedAdmin = true }
+                    )
+                }
             }
         }
     }
@@ -4439,7 +4458,7 @@ private fun RamiBroadcastTicker(
 }
 
 @Composable
-private fun RamiAdminBroadcastStagePreview(
+internal fun RamiAdminBroadcastStagePreview(
     channelName: String,
     logoUrl: String,
     logoSizeDp: Int,
