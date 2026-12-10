@@ -59,6 +59,7 @@ internal data class RamiTvAdminChannel(
     val tickerTextSizeSp: Int = 14,
     val tickerEnabled: Boolean = true,
     val liveTagEnabled: Boolean = true,
+    val liveTagMode: String = "live",
     val clockEnabled: Boolean = true,
     val clockBackground: String = "black",
     val clockTextColor: String = "white",
@@ -147,6 +148,7 @@ internal object RamiTvCloudCatalog {
                 tickerTextSizeSp = item.optInt("tickerTextSizeSp", 14).coerceIn(10, 28),
                 tickerEnabled = item.optBoolean("tickerEnabled", true),
                 liveTagEnabled = item.optBoolean("liveTagEnabled", true),
+                liveTagMode = item.optString("liveTagMode", "live").let { if (it == "rerun") "rerun" else "live" },
                 clockEnabled = item.optBoolean("clockEnabled", true),
                 clockBackground = item.optString("clockBackground", "black"),
                 clockTextColor = item.optString("clockTextColor", "white"),
@@ -451,6 +453,7 @@ internal object RamiTvCloudCatalog {
                     tickerTextSizeSp = item.optInt("tickerTextSizeSp", 14).coerceIn(10, 28),
                     tickerEnabled = item.optBoolean("tickerEnabled", true),
                     liveTagEnabled = item.optBoolean("liveTagEnabled", true),
+                liveTagMode = item.optString("liveTagMode", "live").let { if (it == "rerun") "rerun" else "live" },
                     clockEnabled = item.optBoolean("clockEnabled", true),
                     clockBackground = item.optString("clockBackground", "black"),
                     clockTextColor = item.optString("clockTextColor", "white"),
@@ -599,7 +602,8 @@ internal object RamiTvCloudCatalog {
         tickerText: String,
         tickerTextSizeSp: Int,
         tickerEnabled: Boolean,
-        liveTagEnabled: Boolean = true
+        liveTagEnabled: Boolean = true,
+        liveTagMode: String = "live"
     ): String {
         require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة غير صالح" }
@@ -627,6 +631,8 @@ internal object RamiTvCloudCatalog {
             put("tickerTextSizeSp", tickerTextSizeSp)
             put("tickerEnabled", tickerEnabled)
             put("liveTagEnabled", liveTagEnabled)
+            require(liveTagMode in setOf("live", "rerun"))
+            put("liveTagMode", liveTagMode)
         }
         val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", sessionToken, "PATCH", payload)
         require(result.optBoolean("success")) { result.optString("error", "تعذر حفظ إعدادات البث") }

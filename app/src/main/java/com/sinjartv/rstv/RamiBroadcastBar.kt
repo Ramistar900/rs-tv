@@ -1,114 +1,207 @@
 package com.sinjartv.rstv
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlin.math.roundToInt
 
 private val GoldLight = Color(0xFFF3D98C)
+private val TabTextColor = Color(0xFF2A1C05)
+
+/** The strip artwork was measured on a 16:9 frame that is 756 units tall. */
+private const val FRAME_HEIGHT_UNITS = 756f
 
 /**
- * Bottom news strip built from the supplied artwork (rami_strip_clock / _bar / _tab,
- * cut from the 1344x389 reference with the weather panel removed). Live text is drawn
- * at the artwork's own positions. Clock, ticker and LIVE tab are shown or hidden
- * independently; the bar stretches to the full width when the clock is hidden.
+ * Bottom news strip drawn from the supplied artwork. Everything is positioned in units of the
+ * frame height, so it keeps the same proportions on any screen. Clock (Damascus / Greenwich
+ * alternating every 10 seconds, pulsing), scrolling ticker (left to right) and LIVE / rerun tab
+ * (pulsing) can each be shown or hidden independently.
  */
 @Composable
 fun RamiBroadcastBar(
-    time: String,
     clockEnabled: Boolean,
     clockTextColor: String,
     tickerEnabled: Boolean,
     tickerText: String,
-    tickerBackground: String,
     tickerTextSizeSp: Int,
     liveTagEnabled: Boolean,
+    liveTagMode: String,
+    serverTimeOffsetMs: Long = 0L,
     modifier: Modifier = Modifier
 ) {
     val timeColor = if (clockTextColor == "gold") GoldLight else Color.White
+
+    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(serverTimeOffsetMs) {
+        while (true) {
+            nowMs = System.currentTimeMillis() + serverTimeOffsetMs
+            delay(1000L - (System.currentTimeMillis() % 1000L))
+        }
+    }
+    val showGreenwich = (nowMs / 10_000L) % 2L == 1L
+    val clockZone = if (showGreenwich) "UTC" else "Asia/Damascus"
+    val clockLabel = if (showGreenwich) "غرينتش" else "دمشق"
+    val clockText = SimpleDateFormat("HH:mm", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone(clockZone) }
+        .format(Date(nowMs))
+
+    val clockPulse = remember { Animatable(1f) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            clockPulse.snapTo(1.12f)
+            clockPulse.animateTo(1f, tween(durationMillis = 700))
+            delay(300L)
+        }
+    }
+    val tabTransition = rememberInfiniteTransition(label = "live-tab")
+    val tabAlpha by tabTransition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(animation = tween(durationMillis = 900), repeatMode = RepeatMode.Reverse),
+        label = "live-tab-alpha"
+    )
+    val tabLabel = if (liveTagMode == "rerun") "إعادة" else "مباشر"
+
     // Keep the artwork's left-to-right layout regardless of the app's RTL setting.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-            // The artwork is 1344 x 389 px. Every position below is in those pixels.
-            val unit = maxWidth.value / 1344f
-            fun px(v: Float): Dp = (unit * v).dp
+            val unit: Dp = maxHeight / FRAME_HEIGHT_UNITS
+            val stripHeight = unit * 389f
+            val clockWidth = unit * 121f
+            val tabWidth = unit * 154f
+            val barStart: Dp = if (clockEnabled) clockWidth else 0.dp
 
-            Box(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().height(px(389f))) {
+            Box(modifier = Modifier.align(Alignment.BottomStart).fillMaxWidth().height(stripHeight)) {
                 if (tickerEnabled) {
-                    val barX = if (clockEnabled) 121f else 0f
-                    val barW = if (clockEnabled) 1223f else 1344f
                     Image(
                         painter = painterResource(R.drawable.rami_strip_bar),
                         contentDescription = null,
                         contentScale = ContentScale.FillBounds,
-                        modifier = Modifier.offset(x = px(barX), y = px(296f)).size(width = px(barW), height = px(93f))
+                        modifier = Modifier.offset(x = barStart, y = unit * 296f)
+                            .width(maxWidth - barStart).height(unit * 93f)
                     )
-                    val fontPx = 22f * tickerTextSizeSp.coerceIn(10, 28) / 14f
-                    Box(
-                        modifier = Modifier.offset(x = px(240f), y = px(330f)).size(width = px(1060f), height = px(38f)),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        Text(
-                            tickerText.ifBlank { "معاينة الشريط الإخباري" },
-                            color = Color.White,
-                            fontSize = (unit * fontPx).sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            modifier = Modifier.basicMarquee(
-                                iterations = Int.MAX_VALUE,
-                                initialDelayMillis = 10_000,
-                                velocity = 34.dp
-                            )
-                        )
-                    }
+                    val tickerStart = unit * 240f
+                    val tickerEnd = if (liveTagEnabled) maxWidth - tabWidth - unit * 12f else maxWidth - unit * 16f
+                    val tickerWidth = (tickerEnd - tickerStart).coerceAtLeast(0.dp)
+                    ScrollingTicker(
+                        text = tickerText.ifBlank { "معاينة الشريط الإخباري" },
+                        fontSize = (unit.value * 22f * tickerTextSizeSp.coerceIn(10, 28) / 14f).sp,
+                        modifier = Modifier.offset(x = tickerStart, y = unit * 330f)
+                            .width(tickerWidth).height(unit * 38f)
+                    )
                 }
                 if (clockEnabled) {
                     Image(
                         painter = painterResource(R.drawable.rami_strip_clock),
                         contentDescription = null,
                         contentScale = ContentScale.FillBounds,
-                        modifier = Modifier.offset(x = px(0f), y = px(296f)).size(width = px(121f), height = px(93f))
+                        modifier = Modifier.offset(x = 0.dp, y = unit * 296f).size(width = clockWidth, height = unit * 93f)
                     )
                     Box(
-                        modifier = Modifier.offset(x = px(0f), y = px(316f)).size(width = px(121f), height = px(36f)),
+                        modifier = Modifier.offset(x = 0.dp, y = unit * 316f).size(width = clockWidth, height = unit * 36f)
+                            .graphicsLayer { scaleX = clockPulse.value; scaleY = clockPulse.value },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(time, color = timeColor, fontSize = (unit * 30f).sp, fontWeight = FontWeight.Bold)
+                        Text(clockText, color = timeColor, fontSize = (unit.value * 22f).sp, fontWeight = FontWeight.Bold)
                     }
                     Box(
-                        modifier = Modifier.offset(x = px(0f), y = px(349f)).size(width = px(121f), height = px(20f)),
+                        modifier = Modifier.offset(x = 0.dp, y = unit * 351f).size(width = clockWidth, height = unit * 18f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("سوريا", color = GoldLight.copy(alpha = 0.9f), fontSize = (unit * 13f).sp)
+                        Text(clockLabel, color = GoldLight.copy(alpha = 0.9f), fontSize = (unit.value * 11f).sp)
                     }
                 }
                 if (liveTagEnabled) {
-                    Image(
-                        painter = painterResource(R.drawable.rami_strip_tab),
-                        contentDescription = null,
-                        contentScale = ContentScale.FillBounds,
-                        modifier = Modifier.offset(x = px(1190f), y = px(286f)).size(width = px(154f), height = px(45f))
-                    )
+                    Box(
+                        modifier = Modifier.offset(x = maxWidth - tabWidth, y = unit * 286f)
+                            .size(width = tabWidth, height = unit * 45f)
+                            .graphicsLayer { alpha = tabAlpha },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.rami_strip_tab),
+                            contentDescription = null,
+                            contentScale = ContentScale.FillBounds,
+                            modifier = Modifier.matchParentSize()
+                        )
+                        Text(tabLabel, color = TabTextColor, fontSize = (unit.value * 15f).sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
+    }
+}
+
+/** Text that travels from the left edge of the bar to the right edge and starts again. */
+@Composable
+private fun ScrollingTicker(text: String, fontSize: TextUnit, modifier: Modifier) {
+    var boxPx by remember { mutableStateOf(0) }
+    var textPx by remember { mutableStateOf(0) }
+    val transition = rememberInfiniteTransition(label = "ticker")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(animation = tween(durationMillis = 24_000, easing = LinearEasing), repeatMode = RepeatMode.Restart),
+        label = "ticker-progress"
+    )
+    Box(
+        modifier = modifier.clipToBounds().onSizeChanged { boxPx = it.width },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = fontSize,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier
+                .wrapContentWidth(align = Alignment.Start, unbounded = true)
+                .onSizeChanged { textPx = it.width }
+                .offset { IntOffset((-textPx + progress * (boxPx + textPx)).roundToInt(), 0) }
+        )
     }
 }
