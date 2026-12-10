@@ -1838,7 +1838,7 @@ private fun LiveContent(
                         }
                         output.toByteArray()
                     }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let(::removeOuterBlackBackground)
                 }.getOrNull()
             }
         }
@@ -1893,7 +1893,10 @@ private fun LiveContent(
     if (isFullscreenPlayer && selectedChannel != null) {
         Box(modifier = modifier.fillMaxSize().background(Color.Black)) {
             // Everything visual is anchored to the video rectangle (16:9), not the full screen.
-            Box(modifier = Modifier.align(Alignment.Center).fillMaxWidth().aspectRatio(16f / 9f)) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // Fit the 16:9 video frame inside the screen (letterboxed), so the strip and logo are never clipped.
+            val frameWidth = minOf(maxWidth, maxHeight * 16f / 9f)
+            Box(modifier = Modifier.width(frameWidth).aspectRatio(16f / 9f)) {
             if ("rami-ad-scene" in selectedChannel.sourceIds) {
                 val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
                 RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
@@ -1953,6 +1956,7 @@ private fun LiveContent(
                 )
             }
             PlayerWatermark(Modifier.align(Alignment.BottomEnd).padding(18.dp))
+            }
             }
             Box(
                 modifier = Modifier
@@ -3321,7 +3325,7 @@ private fun RamiCloudAdminContent(
                                                         Glide.with(context).clear(imageView)
                                                         imageView.setImageDrawable(null)
                                                     } else {
-                                                        Glide.with(context).load(logoUrl).into(imageView)
+                                                        loadRamiLogoInto(context, logoUrl, imageView)
                                                     }
                                                 }
                                             },
@@ -4455,7 +4459,7 @@ private fun RamiAdminBroadcastStagePreview(
                 update = { imageView ->
                     if (imageView.tag != logoUrl) {
                         imageView.tag = logoUrl
-                        Glide.with(context).load(logoUrl).into(imageView)
+                        loadRamiLogoInto(context, logoUrl, imageView)
                     }
                 },
                 modifier = Modifier
