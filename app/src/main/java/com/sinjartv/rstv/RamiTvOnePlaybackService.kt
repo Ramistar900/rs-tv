@@ -9,7 +9,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
@@ -28,7 +30,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        val player = ExoPlayer.Builder(this).build()
+        val player = buildPlayer()
         iptvPlayer = player
         iptvSession = MediaSession.Builder(this, player)
             .setId(IPTV_SESSION_ID)
@@ -68,6 +70,31 @@ class RamiTvOnePlaybackService : MediaSessionService() {
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = iptvSession
+
+    /**
+     * Player tuned for RAMI TV cloud streams: starts after a short buffer, keeps a deeper
+     * buffer against stalls, and retries slow or dropped network reads instead of stopping.
+     */
+    private fun buildPlayer(): ExoPlayer {
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setConnectTimeoutMs(10_000)
+            .setReadTimeoutMs(20_000)
+            .setAllowCrossProtocolRedirects(true)
+        val mediaSourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpFactory))
+            .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(8))
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                /* minBufferMs = */ 30_000,
+                /* maxBufferMs = */ 90_000,
+                /* bufferForPlaybackMs = */ 1_000,
+                /* bufferForPlaybackAfterRebufferMs = */ 3_000
+            )
+            .build()
+        return ExoPlayer.Builder(this)
+            .setMediaSourceFactory(mediaSourceFactory)
+            .setLoadControl(loadControl)
+            .build()
+    }
 
     private fun playIptv(args: Bundle) {
         val streamUrl = args.getString(KEY_STREAM_URL)
