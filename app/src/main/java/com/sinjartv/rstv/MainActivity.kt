@@ -1357,6 +1357,16 @@ private fun RSTVHome() {
                             },
                             onClear = { pendingClear = it },
                             keepPlaybackInBackground = keepPlaybackInBackground,
+                            uiSoundsEnabled = uiSoundsEnabled,
+                            uiSoundVolume = uiSoundVolume,
+                            onToggleUiSounds = {
+                                uiSoundsEnabled = !uiSoundsEnabled
+                                RoyalUiSounds.setEnabled(context, uiSoundsEnabled)
+                            },
+                            onUiSoundVolumeChange = { value ->
+                                uiSoundVolume = value
+                                RoyalUiSounds.setVolume(context, value)
+                            },
                             activePlaybackType = activePlaybackType,
                             onToggleBackgroundPlayback = {
                                 keepPlaybackInBackground = !keepPlaybackInBackground
