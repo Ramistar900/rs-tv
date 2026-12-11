@@ -388,7 +388,7 @@ internal object RamiTvCloudCatalog {
         require(logoUrl == null || (logoUrl.startsWith("https://") && logoUrl.length <= 2048)) { "أدخل رابط صورة HTTPS عاماً" }
         require(sizeDp in 48..180) { "حجم الشعار يجب أن يكون بين 48 و180" }
         require(position in setOf("top_left", "top_right", "above_clock")) { "موضع الشعار غير صالح" }
-        require(animation in setOf("none", "float", "pulse", "slide")) { "حركة الشعار غير صالحة" }
+        require(animation in RAMI_LOGO_MOTIONS) { "حركة الشعار غير صالحة" }
         val payload = JSONObject()
             .put("logoSizeDp", sizeDp)
             .put("logoPosition", position)

@@ -1,6 +1,14 @@
 package com.sinjartv.rstv
 
 import android.content.Context
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
 import android.graphics.drawable.Drawable
 import android.widget.ImageView
@@ -70,4 +78,23 @@ fun loadRamiLogoInto(context: Context, url: String, view: ImageView) {
             view.setImageDrawable(placeholder)
         }
     })
+}
+
+/** Downloads a channel logo as a bitmap, with its outer black background removed. Null while loading or on error. */
+@Composable
+fun rememberRamiLogoBitmap(url: String): android.graphics.Bitmap? {
+    var bitmap by remember(url) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(url) {
+        bitmap = if (!url.startsWith("https://")) null else withContext(Dispatchers.IO) {
+            runCatching {
+                val connection = java.net.URL(url).openConnection().apply {
+                    connectTimeout = 8000
+                    readTimeout = 10000
+                }
+                val bytes = connection.getInputStream().use { it.readBytes() }
+                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let(::removeOuterBlackBackground)
+            }.getOrNull()
+        }
+    }
+    return bitmap
 }
