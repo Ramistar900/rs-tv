@@ -4490,6 +4490,7 @@ internal fun RamiAdminBroadcastStagePreview(
             delay(1000L)
         }
     }
+    val logoBitmap = rememberRamiLogoBitmap(logoUrl)
     Box(
         Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).background(Color(0xFF08090C))
     ) {
@@ -4503,15 +4504,11 @@ internal fun RamiAdminBroadcastStagePreview(
         Text("RAMI TV • ${channelName.ifBlank { "بث مباشر" }}",
             color = Color.White.copy(alpha = 0.72f), fontSize = 9.sp,
             modifier = Modifier.align(Alignment.TopStart).padding(9.dp))
-        if (logoUrl.startsWith("https://")) {
-            AndroidView(
-                factory = { viewContext -> ImageView(viewContext).apply { scaleType = ImageView.ScaleType.FIT_CENTER } },
-                update = { imageView ->
-                    if (imageView.tag != logoUrl) {
-                        imageView.tag = logoUrl
-                        loadRamiLogoInto(context, logoUrl, imageView)
-                    }
-                },
+        if (logoBitmap != null) {
+            Image(
+                bitmap = logoBitmap.asImageBitmap(),
+                contentDescription = "شعار القناة",
+                contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .align(when (logoPosition) {
                         "top_left" -> Alignment.TopStart
