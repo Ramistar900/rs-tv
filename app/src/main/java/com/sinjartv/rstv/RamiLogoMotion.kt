@@ -20,8 +20,11 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
 
+/** Every logo position the admin can choose. Must match the Worker. */
+val RAMI_LOGO_POSITIONS = listOf("top_left", "top_right", "above_clock", "above_live")
+
 /** Every logo motion the admin can choose. Must match the Worker's allow-list. */
-val RAMI_LOGO_MOTIONS = listOf("none", "shine", "glint", "flip", "spin", "drop", "breathe")
+val RAMI_LOGO_MOTIONS = listOf("none", "shine", "glint", "flip", "spin", "drop", "breathe", "wipe", "swing")
 
 val RAMI_LOGO_MOTION_LABELS = linkedMapOf(
     "none" to "بدون",
@@ -30,7 +33,9 @@ val RAMI_LOGO_MOTION_LABELS = linkedMapOf(
     "flip" to "قلب ثلاثي الأبعاد",
     "spin" to "دوران ثم توقف",
     "drop" to "هبوط ثم استقرار",
-    "breathe" to "تنفس ناعم"
+    "breathe" to "تنفس ناعم",
+    "wipe" to "ظهور بالمسح من اليسار",
+    "swing" to "تأرجح ناعم"
 )
 
 fun normalizeLogoMotion(value: String?): String =
@@ -72,7 +77,13 @@ fun Modifier.channelLogoMotion(mode: String, phase: Float): Modifier {
             "flip" -> rotationY = 360f * easeOut(phase / 0.6f)
             "spin" -> rotationZ = 360f * easeOut(phase / 0.6f)
             "drop" -> translationY = -(1f - easeOut(phase / 0.4f)) * 24.dp.toPx()
-            "breathe" -> {
+            "wipe" -> {
+            val p = (phase / 0.3f).coerceIn(0f, 1f)
+            translationX = -(1f - easeOut(p)) * 40.dp.toPx()
+            alpha = p
+        }
+        "swing" -> rotationZ = 9f * sin(2.0 * PI * phase).toFloat()
+        "breathe" -> {
                 val k = 1f + 0.04f * sin(2.0 * PI * phase).toFloat()
                 scaleX = k; scaleY = k
             }

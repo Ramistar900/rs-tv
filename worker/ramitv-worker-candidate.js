@@ -1,3 +1,19 @@
+const LOGO_POSITIONS = ["top_left", "top_right", "above_clock", "above_live"];
+const LOGO_MOTIONS = ["none", "shine", "glint", "flip", "spin", "drop", "breathe", "wipe", "swing"];
+
+/** Normalises the second logo and the transparency options. Shared by every read and write path. */
+function overlayFields(source) {
+  const logo2Url = typeof source?.logo2Url === "string" && source.logo2Url.startsWith("https://")
+    ? source.logo2Url.slice(0, 2048) : null;
+  return {
+    logo2Url,
+    logo2SizeDp: Math.max(48, Math.min(180, Number(source?.logo2SizeDp) || 80)),
+    logo2Position: LOGO_POSITIONS.includes(source?.logo2Position) ? source.logo2Position : "top_left",
+    logo2Animation: LOGO_MOTIONS.includes(source?.logo2Animation) ? source.logo2Animation : "none",
+    clockTransparent: source?.clockTransparent === true,
+    liveTransparent: source?.liveTransparent === true,
+  };
+}
 /**
  * RAMI TV Worker candidate.
  * Deploy only after isolated tests and explicit approval.
@@ -156,8 +172,8 @@ function normalizeCatalog(input) {
       logoUrl: meta?.logoUrl ? String(meta.logoUrl).slice(0, 2048) :
         (legacyChannelMeta.logoUrl ? String(legacyChannelMeta.logoUrl).slice(0, 2048) : null),
       logoSizeDp: Math.max(48, Math.min(180, Number(meta?.logoSizeDp) || 96)),
-      logoPosition: ["top_left", "top_right", "above_clock"].includes(meta?.logoPosition) ? meta.logoPosition : "top_right",
-      logoAnimation: ["none", "shine", "glint", "flip", "spin", "drop", "breathe"].includes(meta?.logoAnimation) ? meta.logoAnimation : "none",
+      logoPosition: LOGO_POSITIONS.includes(meta?.logoPosition) ? meta.logoPosition : "top_right",
+      logoAnimation: LOGO_MOTIONS.includes(meta?.logoAnimation) ? meta.logoAnimation : "none",
       tickerBackground: ["black", "red", "blue", "green", "gold", "purple"].includes(meta?.tickerBackground) ? meta.tickerBackground : "black",
       tickerShape: ["square", "rounded", "pill"].includes(meta?.tickerShape) ? meta.tickerShape : "rounded",
       tickerText: typeof meta?.tickerText === "string" ? meta.tickerText.slice(0, 1000) : "",
@@ -165,6 +181,7 @@ function normalizeCatalog(input) {
       tickerEnabled: meta?.tickerEnabled !== false,
       liveTagEnabled: meta?.liveTagEnabled !== false,
       liveTagMode: meta?.liveTagMode === "rerun" ? "rerun" : "live",
+      ...overlayFields(meta),
       clockEnabled: meta?.clockEnabled !== false,
       clockBackground: ["black", "red", "blue", "green", "gold", "purple"].includes(meta?.clockBackground) ? meta.clockBackground : "black",
       clockTextColor: ["white", "gold"].includes(meta?.clockTextColor) ? meta.clockTextColor : "white",
@@ -276,6 +293,7 @@ function summarize(catalog) {
       tickerEnabled: meta.tickerEnabled,
       liveTagEnabled: meta.liveTagEnabled,
       liveTagMode: meta.liveTagMode === "rerun" ? "rerun" : "live",
+      ...overlayFields(meta),
       clockEnabled: meta.clockEnabled,
       clockBackground: meta.clockBackground,
       clockTextColor: meta.clockTextColor,
@@ -563,7 +581,7 @@ async function adminRoute(request, env, url, parts) {
           tickerBackground: meta.tickerBackground, tickerShape: meta.tickerShape,
           tickerText: meta.tickerText, tickerTextSizeSp: meta.tickerTextSizeSp, tickerEnabled: meta.tickerEnabled, liveTagEnabled: meta.liveTagEnabled,
       liveTagMode: meta.liveTagMode === "rerun" ? "rerun" : "live",
-          clockEnabled: meta.clockEnabled, clockBackground: meta.clockBackground,
+          ...overlayFields(meta), clockEnabled: meta.clockEnabled, clockBackground: meta.clockBackground,
           clockTextColor: meta.clockTextColor, clockShape: meta.clockShape, clockTextSizeSp: meta.clockTextSizeSp,
           schedule: meta.schedule, channelType: meta.channelType, sceneCount: meta.scenes.length,
           scenes: meta.scenes, enabled: meta.published === true,
@@ -582,7 +600,7 @@ async function adminRoute(request, env, url, parts) {
         name: "RAMI TV " + id, logoUrl: null, logoAnimation: "none",
         tickerBackground: "black", tickerShape: "rounded", tickerText: "",
         tickerTextSizeSp: 14, tickerEnabled: true, liveTagEnabled: true, liveTagMode: "live",
-        clockEnabled: true, clockBackground: "black", clockTextColor: "white",
+        ...overlayFields({}), clockEnabled: true, clockBackground: "black", clockTextColor: "white",
         clockShape: "rounded", clockTextSizeSp: 13, schedule: [],
         enabled: false, published: false, adminActivated: false
       };
@@ -614,7 +632,7 @@ async function adminRoute(request, env, url, parts) {
     catalog._meta[id] = { name: String(body.name || ("RAMI TV " + id)).slice(0, 80), logoUrl: null,
       logoAnimation: "none", tickerBackground: "black", tickerShape: "rounded",
       tickerText: "", tickerTextSizeSp: 14, tickerEnabled: true, liveTagEnabled: true, liveTagMode: "live",
-      clockEnabled: true, clockBackground: "black", clockTextColor: "white",
+      ...overlayFields({}), clockEnabled: true, clockBackground: "black", clockTextColor: "white",
       clockShape: "rounded", clockTextSizeSp: 13, schedule: [],
       channelType, scenes: [], enabled: false, published: false, adminActivated: false };
     await writeCatalog(env, catalog);
@@ -635,8 +653,8 @@ async function adminRoute(request, env, url, parts) {
       name: body.name === undefined ? old.name : String(body.name).trim().slice(0, 80),
       logoUrl: body.logoUrl === undefined ? old.logoUrl : (body.logoUrl ? String(body.logoUrl).slice(0, 2048) : null),
       logoSizeDp: body.logoSizeDp === undefined ? old.logoSizeDp : Math.max(48, Math.min(180, Number(body.logoSizeDp) || 96)),
-      logoPosition: body.logoPosition === undefined ? old.logoPosition : (["top_left", "top_right", "above_clock"].includes(body.logoPosition) ? body.logoPosition : "top_right"),
-      logoAnimation: body.logoAnimation === undefined ? old.logoAnimation : (["none", "shine", "glint", "flip", "spin", "drop", "breathe"].includes(body.logoAnimation) ? body.logoAnimation : "none"),
+      logoPosition: body.logoPosition === undefined ? old.logoPosition : (LOGO_POSITIONS.includes(body.logoPosition) ? body.logoPosition : "top_right"),
+      logoAnimation: body.logoAnimation === undefined ? old.logoAnimation : (LOGO_MOTIONS.includes(body.logoAnimation) ? body.logoAnimation : "none"),
       tickerBackground: body.tickerBackground === undefined ? old.tickerBackground : (["black", "red", "blue", "green", "gold", "purple"].includes(body.tickerBackground) ? body.tickerBackground : "black"),
       tickerShape: body.tickerShape === undefined ? old.tickerShape : (["square", "rounded", "pill"].includes(body.tickerShape) ? body.tickerShape : "rounded"),
       tickerText: body.tickerText === undefined ? old.tickerText : String(body.tickerText).slice(0, 1000),
@@ -645,6 +663,14 @@ async function adminRoute(request, env, url, parts) {
       liveTagEnabled: body.liveTagEnabled === undefined ? old.liveTagEnabled !== false : body.liveTagEnabled === true,
       liveTagMode: body.liveTagMode === undefined ? (old.liveTagMode === "rerun" ? "rerun" : "live") : (body.liveTagMode === "rerun" ? "rerun" : "live"),
       clockEnabled: body.clockEnabled === undefined ? old.clockEnabled !== false : body.clockEnabled === true,
+      ...overlayFields({
+        logo2Url: body.logo2Url === undefined ? old.logo2Url : body.logo2Url,
+        logo2SizeDp: body.logo2SizeDp === undefined ? old.logo2SizeDp : body.logo2SizeDp,
+        logo2Position: body.logo2Position === undefined ? old.logo2Position : body.logo2Position,
+        logo2Animation: body.logo2Animation === undefined ? old.logo2Animation : body.logo2Animation,
+        clockTransparent: body.clockTransparent === undefined ? old.clockTransparent : body.clockTransparent,
+        liveTransparent: body.liveTransparent === undefined ? old.liveTransparent : body.liveTransparent,
+      }),
       clockBackground: body.clockBackground === undefined ? old.clockBackground : (["black", "red", "blue", "green", "gold", "purple"].includes(body.clockBackground) ? body.clockBackground : "black"),
       clockTextColor: body.clockTextColor === undefined ? old.clockTextColor : (["white", "gold"].includes(body.clockTextColor) ? body.clockTextColor : "white"),
       clockShape: body.clockShape === undefined ? old.clockShape : (["square", "rounded", "pill"].includes(body.clockShape) ? body.clockShape : "rounded"),

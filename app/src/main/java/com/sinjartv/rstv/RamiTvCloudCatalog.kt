@@ -60,6 +60,12 @@ internal data class RamiTvAdminChannel(
     val tickerEnabled: Boolean = true,
     val liveTagEnabled: Boolean = true,
     val liveTagMode: String = "live",
+    val logo2Url: String? = null,
+    val logo2SizeDp: Int = 80,
+    val logo2Position: String = "top_left",
+    val logo2Animation: String = "none",
+    val clockTransparent: Boolean = false,
+    val liveTransparent: Boolean = false,
     val clockEnabled: Boolean = true,
     val clockBackground: String = "black",
     val clockTextColor: String = "white",
@@ -149,6 +155,12 @@ internal object RamiTvCloudCatalog {
                 tickerEnabled = item.optBoolean("tickerEnabled", true),
                 liveTagEnabled = item.optBoolean("liveTagEnabled", true),
                 liveTagMode = item.optString("liveTagMode", "live").let { if (it == "rerun") "rerun" else "live" },
+                logo2Url = item.optString("logo2Url").takeIf { it.startsWith("https://") },
+                logo2SizeDp = item.optInt("logo2SizeDp", 80),
+                logo2Position = item.optString("logo2Position", "top_left"),
+                logo2Animation = item.optString("logo2Animation", "none"),
+                clockTransparent = item.optBoolean("clockTransparent", false),
+                liveTransparent = item.optBoolean("liveTransparent", false),
                 clockEnabled = item.optBoolean("clockEnabled", true),
                 clockBackground = item.optString("clockBackground", "black"),
                 clockTextColor = item.optString("clockTextColor", "white"),
@@ -387,7 +399,7 @@ internal object RamiTvCloudCatalog {
         require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة يجب أن يكون بين 1 و999999" }
         require(logoUrl == null || (logoUrl.startsWith("https://") && logoUrl.length <= 2048)) { "أدخل رابط صورة HTTPS عاماً" }
         require(sizeDp in 48..180) { "حجم الشعار يجب أن يكون بين 48 و180" }
-        require(position in setOf("top_left", "top_right", "above_clock")) { "موضع الشعار غير صالح" }
+        require(position in RAMI_LOGO_POSITIONS) { "موضع الشعار غير صالح" }
         require(animation in RAMI_LOGO_MOTIONS) { "حركة الشعار غير صالحة" }
         val payload = JSONObject()
             .put("logoSizeDp", sizeDp)
@@ -400,6 +412,34 @@ internal object RamiTvCloudCatalog {
         )
         require(result.optBoolean("success")) { "تعذر حفظ إعدادات الشعار" }
         return "تم حفظ إعدادات شعار RAMİ TV $channelId"
+    }
+
+    fun saveOverlaySettings(
+        sessionToken: String,
+        channelId: String,
+        logo2Url: String?,
+        logo2SizeDp: Int,
+        logo2Position: String,
+        logo2Animation: String,
+        clockTransparent: Boolean,
+        liveTransparent: Boolean
+    ): String {
+        require(sessionToken.length >= 32) { "جلسة الإدارة غير صالحة" }
+        require(channelId.matches(Regex("[1-9]\\d{0,5}"))) { "رقم القناة يجب أن يكون بين 1 و999999" }
+        require(logo2Url == null || (logo2Url.startsWith("https://") && logo2Url.length <= 2048)) { "أدخل رابط صورة HTTPS عاماً للشعار الثاني" }
+        require(logo2SizeDp in 48..180) { "حجم الشعار الثاني يجب أن يكون بين 48 و180" }
+        require(logo2Position in RAMI_LOGO_POSITIONS) { "موضع الشعار الثاني غير صالح" }
+        require(logo2Animation in RAMI_LOGO_MOTIONS) { "حركة الشعار الثاني غير صالحة" }
+        val payload = JSONObject()
+            .put("logo2Url", logo2Url ?: JSONObject.NULL)
+            .put("logo2SizeDp", logo2SizeDp)
+            .put("logo2Position", logo2Position)
+            .put("logo2Animation", logo2Animation)
+            .put("clockTransparent", clockTransparent)
+            .put("liveTransparent", liveTransparent)
+        val result = requestAdminJson("$WORKER_BASE/admin/channel/$channelId", sessionToken, "PATCH", payload)
+        require(result.optBoolean("success")) { result.optString("error", "تعذر حفظ إعدادات الشعار الثاني والشفافية") }
+        return "تم حفظ إعدادات الشعار الثاني والشفافية"
     }
 
     fun removeChannelLogo(sessionToken: String, channelId: String): String {
@@ -454,6 +494,12 @@ internal object RamiTvCloudCatalog {
                     tickerEnabled = item.optBoolean("tickerEnabled", true),
                     liveTagEnabled = item.optBoolean("liveTagEnabled", true),
                 liveTagMode = item.optString("liveTagMode", "live").let { if (it == "rerun") "rerun" else "live" },
+                logo2Url = item.optString("logo2Url").takeIf { it.startsWith("https://") },
+                logo2SizeDp = item.optInt("logo2SizeDp", 80),
+                logo2Position = item.optString("logo2Position", "top_left"),
+                logo2Animation = item.optString("logo2Animation", "none"),
+                clockTransparent = item.optBoolean("clockTransparent", false),
+                liveTransparent = item.optBoolean("liveTransparent", false),
                     clockEnabled = item.optBoolean("clockEnabled", true),
                     clockBackground = item.optString("clockBackground", "black"),
                     clockTextColor = item.optString("clockTextColor", "white"),

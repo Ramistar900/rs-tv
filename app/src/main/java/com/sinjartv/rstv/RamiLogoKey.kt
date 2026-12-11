@@ -1,20 +1,24 @@
 package com.sinjartv.rstv
 
 import android.content.Context
-import androidx.compose.runtime.LaunchedEffect
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.Drawable
+import android.widget.ImageView
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import android.graphics.Bitmap
-import android.graphics.drawable.Drawable
-import android.widget.ImageView
 import com.bumptech.glide.Glide
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Removes the solid dark background around a logo. Pixels are cleared only when they are
@@ -80,20 +84,54 @@ fun loadRamiLogoInto(context: Context, url: String, view: ImageView) {
     })
 }
 
-/** Downloads a channel logo as a bitmap, with its outer black background removed. Null while loading or on error. */
+/** Last good logo per URL, so a failed reload never makes a logo disappear. */
+private val ramiLogoMemory = ConcurrentHashMap<String, Bitmap>()
+
+/** Bumped after an upload so every logo reloads its picture. */
+private val ramiLogoRevision = mutableIntStateOf(0)
+
+/** Call after a logo is uploaded or removed. */
+fun invalidateRamiLogos() {
+    ramiLogoMemory.clear()
+    ramiLogoRevision.intValue = ramiLogoRevision.intValue + 1
+}
+
+private fun fetchRamiLogo(url: String): Bitmap? = runCatching {
+    val connection = java.net.URL(url).openConnection().apply {
+        connectTimeout = 8000
+        readTimeout = 10000
+        useCaches = false
+    }
+    val bytes = connection.getInputStream().use { it.readBytes() }
+    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let(::removeOuterBlackBackground)
+}.getOrNull()
+
+/**
+ * Logo bitmap for a URL. It keeps the last good picture, retries with back-off until the
+ * logo loads, and reloads after an upload. Null only when no logo is set or none has loaded yet.
+ */
 @Composable
-fun rememberRamiLogoBitmap(url: String): android.graphics.Bitmap? {
-    var bitmap by remember(url) { mutableStateOf<android.graphics.Bitmap?>(null) }
-    LaunchedEffect(url) {
-        bitmap = if (!url.startsWith("https://")) null else withContext(Dispatchers.IO) {
-            runCatching {
-                val connection = java.net.URL(url).openConnection().apply {
-                    connectTimeout = 8000
-                    readTimeout = 10000
-                }
-                val bytes = connection.getInputStream().use { it.readBytes() }
-                android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let(::removeOuterBlackBackground)
-            }.getOrNull()
+fun rememberRamiLogoBitmap(url: String?): Bitmap? {
+    val target = url.orEmpty()
+    val revision = ramiLogoRevision.intValue
+    var bitmap by remember(target, revision) { mutableStateOf(ramiLogoMemory[target]) }
+    LaunchedEffect(target, revision) {
+        if (!target.startsWith("https://")) {
+            bitmap = null
+            return@LaunchedEffect
+        }
+        bitmap = ramiLogoMemory[target]
+        var attempt = 0
+        while (true) {
+            val loaded = withContext(Dispatchers.IO) { fetchRamiLogo(target) }
+            if (loaded != null) {
+                ramiLogoMemory[target] = loaded
+                bitmap = loaded
+                return@LaunchedEffect
+            }
+            bitmap = ramiLogoMemory[target]
+            delay((2_000L shl attempt.coerceAtMost(4)).coerceAtMost(30_000L))
+            attempt++
         }
     }
     return bitmap

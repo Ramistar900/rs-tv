@@ -1833,36 +1833,8 @@ private fun LiveContent(
             }
         }
     }
-    val logoMotionPhase = rememberLogoMotionPhase(normalizeLogoMotion(selectedChannel?.logoAnimation))
-    var channelLogoBitmap by remember(selectedChannel?.logoUrl) { mutableStateOf<android.graphics.Bitmap?>(null) }
-    LaunchedEffect(selectedChannel?.logoUrl) {
-        val address = selectedChannel?.logoUrl
-        channelLogoBitmap = if (address.isNullOrBlank() || !address.startsWith("https://")) null else {
-            withContext(Dispatchers.IO) {
-                runCatching {
-                    val connection = java.net.URL(address).openConnection().apply {
-                        connectTimeout = 8000
-                        readTimeout = 10000
-                        useCaches = true
-                    }
-                    val bytes = connection.getInputStream().use { input ->
-                        val output = ByteArrayOutputStream()
-                        val buffer = ByteArray(8192)
-                        var total = 0
-                        while (true) {
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            total += count
-                            require(total <= 350 * 1024) { "Channel logo exceeds size limit" }
-                            output.write(buffer, 0, count)
-                        }
-                        output.toByteArray()
-                    }
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let(::removeOuterBlackBackground)
-                }.getOrNull()
-            }
-        }
-    }
+    val channelLogoBitmap = rememberRamiLogoBitmap(selectedChannel?.logoUrl)
+    val channelLogo2Bitmap = rememberRamiLogoBitmap(selectedChannel?.logo2Url)
     var showChannelTable by remember { mutableStateOf(false) }
     var showExitChannelConfirmation by remember { mutableStateOf(false) }
     fun requestExitFullscreen() {
@@ -1939,28 +1911,17 @@ private fun LiveContent(
                     }
                 )
             }
-            if (channelLogoBitmap != null && selectedChannel.logoUrl != null) {
-                // Broadcast-style bug: anchored to a corner inside the frame and capped
-                // to a share of the screen width, so it never sprawls into the ticker or clock.
-                val screenWidthDp = LocalConfiguration.current.screenWidthDp.toFloat()
-                val logoDp = minOf(selectedChannel.logoSizeDp.toFloat(), screenWidthDp * 0.12f).coerceAtLeast(40f)
-                val atLeft = selectedChannel.logoPosition == "top_left"
-                Image(
-                    bitmap = channelLogoBitmap!!.asImageBitmap(),
-                    contentDescription = "شعار القناة",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .align(if (atLeft) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight)
-                        .absolutePadding(
-                            left = if (atLeft) 14.dp else 0.dp,
-                            right = if (atLeft) 0.dp else 14.dp,
-                            top = 14.dp,
-                            bottom = 0.dp
-                        )
-                        .size(logoDp.dp)
-                        .channelLogoMotion(normalizeLogoMotion(selectedChannel.logoAnimation), logoMotionPhase)
-                )
-            }
+            RamiOverlayLogos(
+                logo1Bitmap = channelLogoBitmap,
+                logo1Position = selectedChannel.logoPosition,
+                logo1SizeDp = selectedChannel.logoSizeDp,
+                logo1Animation = selectedChannel.logoAnimation,
+                logo2Bitmap = channelLogo2Bitmap,
+                logo2Position = selectedChannel.logo2Position,
+                logo2SizeDp = selectedChannel.logo2SizeDp,
+                logo2Animation = selectedChannel.logo2Animation,
+                modifier = Modifier.fillMaxSize()
+            )
             if ("rami-cloud-tv" in selectedChannel.sourceIds || "rami-ad-scene" in selectedChannel.sourceIds) {
                 RamiCloudBroadcastOverlay(
                     channel = selectedChannel,
@@ -2094,30 +2055,17 @@ private fun LiveContent(
                                     channel = selectedChannel,
                                     modifier = Modifier.align(Alignment.BottomCenter)
                                 )
-                                if (channelLogoBitmap != null && selectedChannel.logoUrl != null) {
-                                    Image(
-                                        bitmap = channelLogoBitmap!!.asImageBitmap(),
-                                        contentDescription = "شعار القناة",
-                                        contentScale = ContentScale.Fit,
-                                        modifier = Modifier
-                                            .align(
-                                                when (selectedChannel.logoPosition) {
-                                                    "top_left" -> AbsoluteAlignment.TopLeft
-                                                    "above_clock" -> AbsoluteAlignment.BottomRight
-                                                    else -> AbsoluteAlignment.TopRight
-                                                }
-                                            )
-                                            .then(
-                                                if (selectedChannel.logoPosition == "above_clock") {
-                                                    Modifier.absolutePadding(right = 12.dp, bottom = 56.dp)
-                                                        .size(selectedChannel.logoSizeDp.coerceIn(40, 64).dp)
-                                                } else {
-                                                    Modifier.padding(18.dp)
-                                                        .size(selectedChannel.logoSizeDp.coerceIn(48, 180).dp)
-                                                }
-                                            )
-                                    )
-                                }
+                                RamiOverlayLogos(
+                                    logo1Bitmap = channelLogoBitmap,
+                                    logo1Position = selectedChannel.logoPosition,
+                                    logo1SizeDp = selectedChannel.logoSizeDp,
+                                    logo1Animation = selectedChannel.logoAnimation,
+                                    logo2Bitmap = channelLogo2Bitmap,
+                                    logo2Position = selectedChannel.logo2Position,
+                                    logo2SizeDp = selectedChannel.logo2SizeDp,
+                                    logo2Animation = selectedChannel.logo2Animation,
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             }
                             PlayerWatermark(Modifier.align(Alignment.BottomEnd).padding(10.dp))
                         }
@@ -4373,6 +4321,8 @@ private fun RamiCloudBroadcastOverlay(
             tickerEnabled = channel.tickerEnabled,
             liveTagEnabled = channel.liveTagEnabled,
             liveTagMode = channel.liveTagMode,
+            clockTransparent = channel.clockTransparent,
+            liveTransparent = channel.liveTransparent,
             tickerText = channel.tickerText,
             tickerTextSizeSp = channel.tickerTextSizeSp,
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -4476,10 +4426,15 @@ internal fun RamiAdminBroadcastStagePreview(
     clockBackground: String,
     clockTextColor: String,
     clockShape: String,
-    clockTextSizeSp: Int
+    clockTextSizeSp: Int,
+    logo2Url: String = "",
+    logo2SizeDp: Int = 80,
+    logo2Position: String = "top_left",
+    logo2Animation: String = "none",
+    clockTransparent: Boolean = false,
+    liveTransparent: Boolean = false
 ) {
     val context = LocalContext.current
-    val logoPhase = rememberLogoMotionPhase(normalizeLogoMotion(logoAnimation))
     var time by remember { mutableStateOf("12:45") }
     LaunchedEffect(Unit) {
         val formatter = SimpleDateFormat("HH:mm", Locale.US).apply {
@@ -4491,6 +4446,7 @@ internal fun RamiAdminBroadcastStagePreview(
         }
     }
     val logoBitmap = rememberRamiLogoBitmap(logoUrl)
+    val logo2Bitmap = rememberRamiLogoBitmap(logo2Url.takeIf { it.isNotBlank() })
     Box(
         Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)).background(Color(0xFF08090C))
     ) {
@@ -4504,28 +4460,22 @@ internal fun RamiAdminBroadcastStagePreview(
         Text("RAMI TV • ${channelName.ifBlank { "بث مباشر" }}",
             color = Color.White.copy(alpha = 0.72f), fontSize = 9.sp,
             modifier = Modifier.align(Alignment.TopStart).padding(9.dp))
-        if (logoBitmap != null) {
-            Image(
-                bitmap = logoBitmap.asImageBitmap(),
-                contentDescription = "شعار القناة",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .align(when (logoPosition) {
-                        "top_left" -> Alignment.TopStart
-                        "above_clock" -> Alignment.BottomEnd
-                        else -> Alignment.TopEnd
-                    })
-                    .then(if (logoPosition == "above_clock")
-                        Modifier.padding(end = 9.dp, bottom = 54.dp)
-                    else Modifier.padding(9.dp))
-                    .size(logoSizeDp.coerceIn(40, 180).dp)
-                    .channelLogoMotion(normalizeLogoMotion(logoAnimation), logoPhase)
-            )
-        } else {
+        if (logoBitmap == null) {
             Icon(Icons.Outlined.Tv, null, tint = AccentRed, modifier = Modifier
-                .align(if (logoPosition == "top_left") Alignment.TopStart else if (logoPosition == "above_clock") Alignment.BottomEnd else Alignment.TopEnd)
+                .align(Alignment.TopEnd)
                 .padding(12.dp).size(26.dp))
         }
+        RamiOverlayLogos(
+            logo1Bitmap = logoBitmap,
+            logo1Position = logoPosition,
+            logo1SizeDp = logoSizeDp,
+            logo1Animation = logoAnimation,
+            logo2Bitmap = logo2Bitmap,
+            logo2Position = logo2Position,
+            logo2SizeDp = logo2SizeDp,
+            logo2Animation = logo2Animation,
+            modifier = Modifier.fillMaxSize()
+        )
         RamiBroadcastBar(
             clockEnabled = clockEnabled,
             clockTextColor = clockTextColor,
@@ -4534,6 +4484,8 @@ internal fun RamiAdminBroadcastStagePreview(
             liveTagMode = liveTagMode,
             tickerText = tickerText,
             tickerTextSizeSp = tickerTextSizeSp,
+            clockTransparent = clockTransparent,
+            liveTransparent = liveTransparent,
             modifier = Modifier.align(Alignment.BottomCenter)
         )
     }

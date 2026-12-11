@@ -71,6 +71,8 @@ fun RamiBroadcastBar(
     tickerTextSizeSp: Int,
     liveTagEnabled: Boolean,
     liveTagMode: String,
+    clockTransparent: Boolean = false,
+    liveTransparent: Boolean = false,
     serverTimeOffsetMs: Long = 0L,
     modifier: Modifier = Modifier
 ) {
@@ -138,12 +140,14 @@ fun RamiBroadcastBar(
                     )
                 }
                 if (clockEnabled) {
-                    Image(
-                        painter = painterResource(R.drawable.rami_strip_clock),
-                        contentDescription = null,
-                        contentScale = ContentScale.FillBounds,
-                        modifier = Modifier.offset(x = 0.dp, y = unit * 296f).size(width = clockWidth, height = unit * 93f)
-                    )
+                    if (!clockTransparent) {
+                        Image(
+                            painter = painterResource(R.drawable.rami_strip_clock),
+                            contentDescription = null,
+                            contentScale = ContentScale.FillBounds,
+                            modifier = Modifier.offset(x = 0.dp, y = unit * 296f).size(width = clockWidth, height = unit * 93f)
+                        )
+                    }
                     // Time and zone name share one column, centred in the clock panel, so the label sits directly under the digits.
                     Box(
                         modifier = Modifier.offset(x = 0.dp, y = unit * 296f).size(width = clockWidth, height = unit * 93f),
@@ -172,12 +176,14 @@ fun RamiBroadcastBar(
                             .size(width = tabWidth, height = unit * 45f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Image(
-                            painter = painterResource(R.drawable.rami_strip_tab),
-                            contentDescription = null,
-                            contentScale = ContentScale.FillBounds,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        if (!liveTransparent) {
+                            Image(
+                                painter = painterResource(R.drawable.rami_strip_tab),
+                                contentDescription = null,
+                                contentScale = ContentScale.FillBounds,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                         Text(
                             tabLabel,
                             color = TabTextColor.copy(alpha = if (liveTagMode == "rerun") 1f else tabAlpha),
