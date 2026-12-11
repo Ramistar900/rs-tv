@@ -417,6 +417,8 @@ private fun RSTVHome() {
         mutableStateOf(context.getSharedPreferences(RamiTvOnePlaybackService.SETTINGS_PREFS, Context.MODE_PRIVATE)
             .getBoolean(RamiTvOnePlaybackService.KEY_KEEP_BACKGROUND, false))
     }
+    var uiSoundsEnabled by remember(context) { mutableStateOf(RoyalUiSounds.isEnabled(context)) }
+    var uiSoundVolume by remember(context) { mutableFloatStateOf(RoyalUiSounds.getVolume(context)) }
     var playbackController by remember { mutableStateOf<MediaController?>(null) }
     DisposableEffect(context) {
         val token = SessionToken(context, ComponentName(context, RamiTvOnePlaybackService::class.java))
@@ -1143,6 +1145,16 @@ private fun RSTVHome() {
                     },
                     onClear = { pendingClear = it },
                     keepPlaybackInBackground = keepPlaybackInBackground,
+                    uiSoundsEnabled = uiSoundsEnabled,
+                    uiSoundVolume = uiSoundVolume,
+                    onToggleUiSounds = {
+                        uiSoundsEnabled = !uiSoundsEnabled
+                        RoyalUiSounds.setEnabled(context, uiSoundsEnabled)
+                    },
+                    onUiSoundVolumeChange = { value ->
+                        uiSoundVolume = value
+                        RoyalUiSounds.setVolume(context, value)
+                    },
                     activePlaybackType = activePlaybackType,
                     onToggleBackgroundPlayback = {
                         keepPlaybackInBackground = !keepPlaybackInBackground
@@ -1256,6 +1268,16 @@ private fun RSTVHome() {
                             },
                             onClear = { pendingClear = it },
                             keepPlaybackInBackground = keepPlaybackInBackground,
+                            uiSoundsEnabled = uiSoundsEnabled,
+                            uiSoundVolume = uiSoundVolume,
+                            onToggleUiSounds = {
+                                uiSoundsEnabled = !uiSoundsEnabled
+                                RoyalUiSounds.setEnabled(context, uiSoundsEnabled)
+                            },
+                            onUiSoundVolumeChange = { value ->
+                                uiSoundVolume = value
+                                RoyalUiSounds.setVolume(context, value)
+                            },
                             activePlaybackType = activePlaybackType,
                             onToggleBackgroundPlayback = {
                                 keepPlaybackInBackground = !keepPlaybackInBackground
@@ -1460,6 +1482,10 @@ private fun ScreenBody(
     onClear: (ClearAction) -> Unit,
     keepPlaybackInBackground: Boolean,
     onToggleBackgroundPlayback: () -> Unit,
+    uiSoundsEnabled: Boolean,
+    uiSoundVolume: Float,
+    onToggleUiSounds: () -> Unit,
+    onUiSoundVolumeChange: (Float) -> Unit,
     activePlaybackType: String,
     modifier: Modifier = Modifier
 ) {
@@ -1534,6 +1560,10 @@ private fun ScreenBody(
             onClear = onClear,
             keepPlaybackInBackground = keepPlaybackInBackground,
             onToggleBackgroundPlayback = onToggleBackgroundPlayback,
+            uiSoundsEnabled = uiSoundsEnabled,
+            uiSoundVolume = uiSoundVolume,
+            onToggleUiSounds = onToggleUiSounds,
+            onUiSoundVolumeChange = onUiSoundVolumeChange,
             modifier = modifier
         )
     }
@@ -2801,6 +2831,10 @@ private fun SettingsContent(
     onClear: (ClearAction) -> Unit,
     keepPlaybackInBackground: Boolean,
     onToggleBackgroundPlayback: () -> Unit,
+    uiSoundsEnabled: Boolean,
+    uiSoundVolume: Float,
+    onToggleUiSounds: () -> Unit,
+    onUiSoundVolumeChange: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
@@ -2817,6 +2851,34 @@ private fun SettingsContent(
                 if (keepPlaybackInBackground) "مفعّل: يستمر البث عند إغلاق التطبيق من قائمة التطبيقات الأخيرة." else "متوقف: يتوقف البث عند إغلاق التطبيق نهائياً. الانتقال إلى تطبيق آخر لا يوقفه.",
                 onToggleBackgroundPlayback
             )
+        }
+        item {
+            SettingsAction(
+                "المؤثرات الصوتية للواجهة",
+                if (uiSoundsEnabled) "مفعّلة • مستوى الصوت ${(uiSoundVolume * 100).toInt()}٪" else "متوقفة افتراضياً • يمكنك تفعيل أصوات الاختيار والتنبيهات من هنا",
+                onToggleUiSounds
+            )
+        }
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = PanelBlack),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("مستوى صوت المؤثرات", color = SoftWhite, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text("${(uiSoundVolume * 100).toInt()}٪", color = Silver, fontSize = 12.sp)
+                    }
+                    Slider(
+                        value = uiSoundVolume,
+                        onValueChange = onUiSoundVolumeChange,
+                        valueRange = 0f..1f,
+                        enabled = uiSoundsEnabled
+                    )
+                    Text("هذا الخيار يتحكم بأصوات الواجهة فقط، ولا يغيّر مستوى صوت القنوات أو الفيديو.", color = MutedText, fontSize = 11.sp)
+                }
+            }
         }
         item {
             Text("خلفية التطبيق", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 16.sp)
