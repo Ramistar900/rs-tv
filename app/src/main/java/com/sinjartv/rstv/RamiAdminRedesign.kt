@@ -91,6 +91,12 @@ private data class RamiAdminDraft(
     val clockColor: String,
     val liveOn: Boolean,
     val liveMode: String,
+    val clockTransparent: Boolean,
+    val liveTransparent: Boolean,
+    val logo2Url: String,
+    val logo2Size: Int,
+    val logo2Position: String,
+    val logo2Motion: String,
     val scheduleTime: String,
     val scheduleVideo: Int,
     val scheduleDays: Set<Int>
@@ -111,6 +117,12 @@ private fun RamiTvAdminChannel.toDraft(): RamiAdminDraft {
         clockColor = clockTextColor,
         liveOn = liveTagEnabled,
         liveMode = liveTagMode,
+        clockTransparent = clockTransparent,
+        liveTransparent = liveTransparent,
+        logo2Url = logo2Url.orEmpty(),
+        logo2Size = logo2SizeDp,
+        logo2Position = logo2Position,
+        logo2Motion = logo2Animation,
         scheduleTime = slot?.startTime ?: "10:00",
         scheduleVideo = slot?.videoIndex ?: 0,
         scheduleDays = slot?.weekdays?.toSet() ?: (0..6).toSet()
@@ -360,6 +372,7 @@ private fun RamiAdminChannelSettings(
                         RamiTvCloudCatalog.uploadChannelLogo(adminSessionToken, channel.channel, "image/jpeg", Base64.encodeToString(bytes, Base64.NO_WRAP))
                     }
                 }.onSuccess {
+                    invalidateRamiLogos()
                     update { copy(logoUrl = AdmWorkerLogoBase + channel.channel) }
                     status = "تم رفع الشعار. اضغط حفظ التغييرات لتثبيته."
                 }.onFailure { status = it.message ?: "تعذر رفع الشعار" }
@@ -415,7 +428,13 @@ private fun RamiAdminChannelSettings(
                         clockBackground = channel.clockBackground,
                         clockTextColor = draft.clockColor,
                         clockShape = channel.clockShape,
-                        clockTextSizeSp = channel.clockTextSizeSp
+                        clockTextSizeSp = channel.clockTextSizeSp,
+                        logo2Url = draft.logo2Url,
+                        logo2SizeDp = draft.logo2Size,
+                        logo2Position = draft.logo2Position,
+                        logo2Animation = draft.logo2Motion,
+                        clockTransparent = draft.clockTransparent,
+                        liveTransparent = draft.liveTransparent
                     )
                 }
             }
@@ -431,6 +450,7 @@ private fun RamiAdminChannelSettings(
                         if (draft.logoUrl.isNotBlank()) {
                             TextButton(
                                 onClick = {
+                                    invalidateRamiLogos()
                                     runAction { RamiTvCloudCatalog.removeChannelLogo(adminSessionToken, channel.channel) }
                                     update { copy(logoUrl = "") }
                                 },
@@ -440,7 +460,7 @@ private fun RamiAdminChannelSettings(
                     }
                     AdmLabel("الموضع")
                     AdmChoiceRow(
-                        options = listOf("top_left" to "أعلى اليسار", "top_right" to "أعلى اليمين", "above_clock" to "فوق الساعة"),
+                        options = listOf("top_left" to "أعلى اليسار", "top_right" to "أعلى اليمين", "above_clock" to "فوق الساعة", "above_live" to "فوق مباشر"),
                         selected = draft.logoPosition
                     ) { key -> update { copy(logoPosition = key) } }
                     AdmLabel("الحجم: ${draft.logoSize} dp")
@@ -459,9 +479,48 @@ private fun RamiAdminChannelSettings(
             }
 
             item {
+                AdmCard(title = "الشعار الثاني", subtitle = "شعار إضافي برابط HTTPS عام، بموضع وحركة مستقلين") {
+                    OutlinedTextField(
+                        value = draft.logo2Url,
+                        onValueChange = { v -> update { copy(logo2Url = v.trim()) } },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        label = { Text("رابط الشعار الثاني (https)") },
+                        enabled = !busy
+                    )
+                    if (draft.logo2Url.isNotBlank() && !draft.logo2Url.startsWith("https://")) {
+                        Text("الرابط يجب أن يبدأ بـ https://", color = AdmRed, fontSize = 12.sp)
+                    }
+                    AdmLabel("الموضع")
+                    AdmChoiceRow(
+                        options = listOf("top_left" to "أعلى اليسار", "top_right" to "أعلى اليمين", "above_clock" to "فوق الساعة", "above_live" to "فوق مباشر"),
+                        selected = draft.logo2Position
+                    ) { key -> update { copy(logo2Position = key) } }
+                    AdmLabel("الحجم: ${draft.logo2Size} dp")
+                    Slider(
+                        value = draft.logo2Size.toFloat(),
+                        onValueChange = { v -> update { copy(logo2Size = v.toInt()) } },
+                        valueRange = 48f..180f
+                    )
+                    AdmLabel("الحركة")
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(RAMI_LOGO_MOTIONS) { key ->
+                            AdmChoice(label = RAMI_LOGO_MOTION_LABELS[key] ?: key, selected = draft.logo2Motion == key) { update { copy(logo2Motion = key) } }
+                        }
+                    }
+                    if (draft.logo2Url.isNotBlank()) {
+                        TextButton(onClick = { update { copy(logo2Url = "") } }, enabled = !busy) {
+                            Icon(Icons.Outlined.Delete, null, tint = AdmRed)
+                            Text("إزالة الشعار الثاني", color = AdmRed)
+                        }
+                    }
+                }
+            }
+
+            item {
                 AdmCard(
                     title = "الشريط الإخباري",
-                    subtitle = "يتحرك من الخط بعد الساعة حتى الحافة اليمنى",
+                    subtitle = "إيقاف الشريط يخفيه مع مربعه كاملاً",
                     trailing = {
                         Switch(checked = draft.tickerOn, onCheckedChange = { v -> update { copy(tickerOn = v) } }, colors = SwitchDefaults.colors(checkedTrackColor = AdmGreen))
                     }
@@ -492,6 +551,10 @@ private fun RamiAdminChannelSettings(
                 ) {
                     AdmLabel("لون الأرقام")
                     AdmChoiceRow(options = listOf("white" to "أبيض", "gold" to "ذهبي"), selected = draft.clockColor) { key -> update { copy(clockColor = key) } }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text("خلفية شفافة (بدون مربع الساعة)", modifier = Modifier.weight(1f))
+                        Switch(checked = draft.clockTransparent, onCheckedChange = { v -> update { copy(clockTransparent = v) } }, colors = SwitchDefaults.colors(checkedTrackColor = AdmGreen))
+                    }
                 }
             }
 
@@ -505,6 +568,10 @@ private fun RamiAdminChannelSettings(
                 ) {
                     AdmLabel("النص")
                     AdmChoiceRow(options = listOf("live" to "مباشر", "rerun" to "إعادة"), selected = draft.liveMode) { key -> update { copy(liveMode = key) } }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Text("خلفية شفافة (بدون مربع المباشر)", modifier = Modifier.weight(1f))
+                        Switch(checked = draft.liveTransparent, onCheckedChange = { v -> update { copy(liveTransparent = v) } }, colors = SwitchDefaults.colors(checkedTrackColor = AdmGreen))
+                    }
                 }
             }
 
@@ -603,6 +670,10 @@ private fun RamiAdminChannelSettings(
                                 )
                                 RamiTvCloudCatalog.saveClockSettings(
                                     adminSessionToken, channel.channel, d.clockOn, channel.clockBackground, d.clockColor, channel.clockShape, channel.clockTextSizeSp
+                                )
+                                RamiTvCloudCatalog.saveOverlaySettings(
+                                    adminSessionToken, channel.channel, d.logo2Url.takeIf { it.isNotBlank() }, d.logo2Size, d.logo2Position,
+                                    d.logo2Motion, d.clockTransparent, d.liveTransparent
                                 )
                                 RamiTvCloudCatalog.saveBroadcastSettings(
                                     adminSessionToken, channel.channel, slots, d.logoMotion, channel.tickerBackground, channel.tickerShape,
