@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -1872,6 +1873,7 @@ private fun LiveContent(
     val channelLogoBitmap = rememberRamiLogoBitmap(selectedChannel?.logoUrl)
     val channelLogo2Bitmap = rememberRamiLogoBitmap(selectedChannel?.logo2Url)
     var showChannelTable by remember { mutableStateOf(false) }
+    var selectedCategory by remember { mutableStateOf("الكل") }
     var showExitChannelConfirmation by remember { mutableStateOf(false) }
     fun requestExitFullscreen() {
         showExitChannelConfirmation = true
@@ -2016,10 +2018,9 @@ private fun LiveContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                BrandMark()
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        "البث المباشر",
+                        "القنوات التلفزيونية",
                         color = SoftWhite,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
@@ -2131,7 +2132,28 @@ private fun LiveContent(
                     EmptyState("لا توجد نتائج", "جرّب اسماً أو تصنيفاً آخر.")
                 }
             } else {
-                val groupedChannels = orderedGroups
+                val categories = remember(orderedGroups) { listOf("الكل") + orderedGroups.map { it.first }.take(12) }
+                val activeCategory = if (selectedCategory in categories) selectedCategory else "الكل"
+                val numberByUrl = remember(channels) {
+                    channels.withIndex().associate { it.value.streamUrl to it.index + 1 }
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(categories) { category ->
+                        val selected = category == activeCategory
+                        Text(
+                            category,
+                            color = if (selected) AccentGold else MutedText,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .border(1.dp, if (selected) AccentGold else Color(0xFF2E2E36), RoundedCornerShape(50))
+                                .clickable { selectedCategory = category }
+                                .padding(horizontal = 14.dp, vertical = 7.dp)
+                        )
+                    }
+                }
+                val groupedChannels = orderedGroups.filter { activeCategory == "الكل" || it.first == activeCategory }
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -2147,12 +2169,11 @@ private fun LiveContent(
                             )
                         }
                         items(groupChannels, key = { it.streamUrl }) { channel ->
-                            ChannelCard(
+                            HomeChannelRow(
+                                number = numberByUrl[channel.streamUrl] ?: 0,
                                 channel = channel,
                                 active = selectedChannel?.streamUrl == channel.streamUrl,
-                                favorite = isFavorite(channel),
-                                onPlay = { onPlay(channel) },
-                                onToggleFavorite = { onToggleFavorite(channel) }
+                                onPlay = { onPlay(channel) }
                             )
                         }
                     }
