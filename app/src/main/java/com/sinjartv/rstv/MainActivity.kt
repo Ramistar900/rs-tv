@@ -83,6 +83,7 @@ import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
@@ -102,6 +103,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedTextField
@@ -134,6 +136,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -1389,10 +1392,15 @@ private fun RSTVHome() {
                                 selected = selectedTab == tab,
                                 onClick = { navigateToTab(tab) },
                                 icon = { Icon(tab.icon, contentDescription = tab.title) },
-                                label = { Text(tab.title, fontSize = 9.sp) },
-                                // Seven destinations remain reachable on phones; show only the
-                                // selected label so the bottom bar does not crowd narrow screens.
-                                alwaysShowLabel = false
+                                label = { Text(tab.title, fontSize = 10.sp) },
+                                alwaysShowLabel = true,
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = Color(0xFF3B2F7A),
+                                    selectedIconColor = Color.White,
+                                    selectedTextColor = Color.White,
+                                    unselectedIconColor = Color(0xFF9A9A9A),
+                                    unselectedTextColor = Color(0xFF9A9A9A)
+                                )
                             )
                         }
                     }
@@ -2014,25 +2022,42 @@ private fun LiveContent(
             )
         }
     } else {
-        Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color(0xFF07060F), Color(0xFF1A1245), Color(0xFF07060F)))),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "القنوات التلفزيونية",
-                        color = SoftWhite,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFF123B2A))
+                        .border(1.dp, Color(0xFF2EE59D).copy(alpha = 0.6f), RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(Color(0xFF2EE59D)))
+                    Spacer(Modifier.width(6.dp))
+                    Text("مباشر", color = Color(0xFF2EE59D), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
-                TextButton(onClick = {
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "القنوات التلفزيونية",
+                    color = AccentGold,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Icon(Icons.Outlined.Tv, contentDescription = null, tint = AccentGold, modifier = Modifier.size(22.dp))
+                IconButton(onClick = {
                     RoyalUiSounds.play(context, RoyalUiSound.NAV_OPEN_MENU)
                     showChannelTable = true
                 }) {
-                    Text("${channels.size} قناة", color = MutedText, fontSize = 11.sp)
+                    Icon(Icons.Outlined.Menu, contentDescription = "قائمة القنوات", tint = SoftWhite)
                 }
             }
             if (selectedChannel != null) {
