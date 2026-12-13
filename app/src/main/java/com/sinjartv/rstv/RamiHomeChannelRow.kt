@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -89,5 +90,51 @@ internal fun HomeChannelRow(
         } else {
             Spacer(Modifier.size(width = 56.dp, height = 40.dp))
         }
+    }
+}
+
+/**
+ * Current programme card shown under the player. It only appears when the guide has a
+ * programme for the channel right now, so nothing is invented when no guide is loaded.
+ */
+@Composable
+internal fun ProgrammeHeroCard(programme: GuideProgramme, nowMillis: Long) {
+    val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).apply {
+        timeZone = java.util.TimeZone.getTimeZone("Asia/Damascus")
+    }
+    val total = (programme.endMillis - programme.startMillis).coerceAtLeast(1L)
+    val progress = ((nowMillis - programme.startMillis).toFloat() / total).coerceIn(0f, 1f)
+    val remainingMinutes = ((programme.endMillis - nowMillis) / 60_000L).coerceAtLeast(0L)
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(Color(0xFF15151C))
+            .border(1.dp, AccentGold.copy(alpha = 0.6f), shape)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            programme.title,
+            color = Color(0xFFF7F3E8),
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            "${fmt.format(java.util.Date(programme.startMillis))} - ${fmt.format(java.util.Date(programme.endMillis))}  •  الآن مباشر  •  متبقي $remainingMinutes دقيقة",
+            color = Color(0xFF9A9A9A),
+            fontSize = 12.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        androidx.compose.material3.LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+            color = AccentGold,
+            trackColor = Color(0xFF2A2A33)
+        )
     }
 }

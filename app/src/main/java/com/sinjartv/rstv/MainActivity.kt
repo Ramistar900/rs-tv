@@ -1527,6 +1527,7 @@ private fun ScreenBody(
             modifier = modifier
         )
         RSTVTab.HOME, RSTVTab.LIVE -> LiveContent(
+            programmes = programmes,
             channels = channels,
             selectedChannel = selectedChannel,
             isFullscreenPlayer = isFullscreenPlayer,
@@ -1832,6 +1833,7 @@ private fun LiveContent(
     status: String,
     skippedUnsafeLinks: Int,
     activePlaybackType: String,
+    programmes: List<GuideProgramme> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -2062,7 +2064,9 @@ private fun LiveContent(
                             modifier = Modifier
                                 .width(fittedWidth)
                                 .height(playerHeight)
-                                .background(Color.Black, RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(16.dp))
+                                .border(2.dp, AccentGold, RoundedCornerShape(16.dp))
+                                .background(Color.Black)
                         ) {
                             if ("rami-ad-scene" in selectedChannel.sourceIds) {
                                 val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
@@ -2104,9 +2108,27 @@ private fun LiveContent(
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
+                            Text(
+                                "● مباشر",
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
+                                    .background(Color(0xCC1B1B22), RoundedCornerShape(50))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
                             PlayerWatermark(Modifier.align(Alignment.BottomEnd).padding(10.dp))
                         }
                     }
+                }
+            }
+            selectedChannel?.let { channel ->
+                val nowMillis = System.currentTimeMillis()
+                val nowProgramme = if (channel.tvgId.isNullOrBlank()) null else programmes.firstOrNull {
+                    it.channelId == channel.tvgId && it.startMillis <= nowMillis && it.endMillis > nowMillis
+                }
+                if (nowProgramme != null) {
+                    ProgrammeHeroCard(programme = nowProgramme, nowMillis = nowMillis)
                 }
             }
             OutlinedTextField(
