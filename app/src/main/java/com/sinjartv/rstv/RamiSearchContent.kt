@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
  * tab set by name; it does not fetch anything new.
  */
 @Composable
-fun RamiSearchContent(
+internal fun RamiSearchContent(
     channels: List<RSTVChannel>,
     searchQuery: String,
     onSearchChange: (String) -> Unit,
