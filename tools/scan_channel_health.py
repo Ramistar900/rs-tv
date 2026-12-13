@@ -20,6 +20,7 @@ from check_playlist_quality import SOURCES, canonical_url, fetch_playlist, is_pa
 from probe_channel_streams import probe_stream
 
 DEFAULT_BATCH_SIZE = 600
+SNAPSHOT_SOURCE_ID = "candidates-snapshot"
 MAX_BATCH_SIZE = 1200
 MAX_WORKERS = 24
 RETRY_SLOTS_MAX = 300
@@ -48,7 +49,25 @@ def playlist_entries(content: str):
             pending = None
 
 
-def collect_unique_streams(playlist_fetcher=fetch_playlist, sources=None):
+def snapshot_entries(snapshot_path, countries):
+    """Return (name, url) pairs for HTTPS streams of the chosen country codes in a candidate snapshot."""
+    wanted = {code.strip().upper() for code in countries if code.strip()}
+    if not wanted:
+        return []
+    data = json.loads(Path(snapshot_path).read_text(encoding="utf-8"))
+    entries = []
+    for record in data.get("records", []):
+        code = str((record.get("country") or {}).get("code", "")).upper()
+        if code not in wanted:
+            continue
+        for stream in record.get("streams", []):
+            url = stream.get("url", "")
+            if isinstance(url, str) and url.startswith("https://"):
+                entries.append((record.get("name") or "قناة بدون اسم", url))
+    return entries
+
+
+def collect_unique_streams(playlist_fetcher=fetch_playlist, sources=None, extra_entries=None):
     source_list = SOURCES if sources is None else sources
     unique = {}
     source_reports = []
@@ -86,10 +105,27 @@ def collect_unique_streams(playlist_fetcher=fetch_playlist, sources=None):
                 "status": "error",
                 "error": str(exc)[:180],
             })
+    extra_keys = set()
+    for name, url in extra_entries or []:
+        key = canonical_url(url)
+        if key is None or is_page_only_platform(url):
+            continue
+        extra_keys.add(key)
+        record = unique.get(key)
+        if record is None:
+            unique[key] = {
+                "canonical_key": key,
+                "url": url,
+                "name": name or "قناة بدون اسم",
+                "source_ids": {SNAPSHOT_SOURCE_ID},
+            }
+        else:
+            record["source_ids"].add(SNAPSHOT_SOURCE_ID)
     records = [unique[key] for key in sorted(unique)]
     for record in records:
         record["source_ids"] = sorted(record["source_ids"])
         record["fingerprint"] = stream_fingerprint(record["canonical_key"])
+        record["from_snapshot"] = record["canonical_key"] in extra_keys
     return records, source_reports
 
 
@@ -123,13 +159,14 @@ def run_scan(
     batch_index: int | None = None,
     workers: int = MAX_WORKERS,
     state: dict | None = None,
+    extra_entries=None,
 ):
     if limit < 1 or limit > MAX_BATCH_SIZE:
         raise ValueError(f"limit must be between 1 and {MAX_BATCH_SIZE}")
     if workers < 1 or workers > MAX_WORKERS:
         raise ValueError(f"workers must be between 1 and {MAX_WORKERS}")
 
-    records, source_reports = collect_unique_streams(playlist_fetcher, sources)
+    records, source_reports = collect_unique_streams(playlist_fetcher, sources, extra_entries)
     total_unique = len(records)
     prior_state = state if isinstance(state, dict) else {}
     streams_state = dict(prior_state.get("streams", {}))
@@ -178,15 +215,24 @@ def run_scan(
     retry_fingerprints = {record["fingerprint"] for record in retry_records}
 
     selected = list(retry_records)
+    selected_fingerprints = set(retry_fingerprints)
+    # Snapshot streams that were never checked come next, so chosen countries get covered first.
+    for record in records:
+        if len(selected) >= limit:
+            break
+        if record.get("from_snapshot") and record["fingerprint"] not in streams_state \
+                and record["fingerprint"] not in selected_fingerprints:
+            selected.append(record)
+            selected_fingerprints.add(record["fingerprint"])
     if total_unique and len(selected) < limit:
-        needed = limit - len(selected)
         walked = 0
         while walked < total_unique and len(selected) < limit:
             record = records[(cursor + walked) % total_unique]
             walked += 1
-            if record["fingerprint"] in retry_fingerprints:
+            if record["fingerprint"] in selected_fingerprints:
                 continue
             selected.append(record)
+            selected_fingerprints.add(record["fingerprint"])
         next_cursor = (cursor + walked) % total_unique
     else:
         next_cursor = cursor if total_unique else 0
@@ -290,7 +336,10 @@ def main():
     parser.add_argument("--workers", type=int, default=MAX_WORKERS)
     parser.add_argument("--state", default="catalog/generated/stream-health.json")
     parser.add_argument("--output", default="channel-health-report.json")
+    parser.add_argument("--snapshot", default=None, help="Candidate snapshot (candidates.json) to draw extra streams from.")
+    parser.add_argument("--countries", default="", help="Comma-separated ISO country codes to take from --snapshot.")
     args = parser.parse_args()
+    extra_entries = snapshot_entries(args.snapshot, args.countries.split(",")) if args.snapshot else []
 
     state_path = Path(args.state)
     if state_path.exists():
@@ -301,7 +350,7 @@ def main():
     else:
         previous_state = {}
 
-    report = run_scan(limit=args.limit, batch_index=args.batch_index, workers=args.workers, state=previous_state)
+    report = run_scan(limit=args.limit, batch_index=args.batch_index, workers=args.workers, state=previous_state, extra_entries=extra_entries)
     updated_state = report.pop("updated_state")
     state_path.parent.mkdir(parents=True, exist_ok=True)
     state_path.write_text(json.dumps(updated_state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
