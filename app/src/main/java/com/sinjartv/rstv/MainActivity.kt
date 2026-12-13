@@ -118,6 +118,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -1099,6 +1100,7 @@ private fun RSTVHome() {
             val wideLayout = isTelevision || isTablet || maxWidth >= 840.dp
             if (isFullscreenPlayer && selectedChannel != null) {
                 ScreenBody(
+                    onAdminRequest = { showAdminPin = true; adminPin = ""; adminPinError = false },
                     tab = selectedTab,
                     backgroundRes = selectedBackground,
                     onSelectBackground = { resourceId ->
@@ -1222,6 +1224,7 @@ private fun RSTVHome() {
                             channelCount = regularChannels.size
                         )
                         ScreenBody(
+                            onAdminRequest = { showAdminPin = true; adminPin = ""; adminPinError = false },
                             tab = selectedTab,
                             backgroundRes = selectedBackground,
                             onSelectBackground = { resourceId ->
@@ -1310,6 +1313,7 @@ private fun RSTVHome() {
                             channelCount = regularChannels.size
                         )
                         ScreenBody(
+                            onAdminRequest = { showAdminPin = true; adminPin = ""; adminPinError = false },
                             tab = selectedTab,
                             backgroundRes = selectedBackground,
                             onSelectBackground = { resourceId ->
@@ -1445,7 +1449,7 @@ private fun TopHeader(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("RS TV", color = SoftWhite, fontSize = 23.sp, fontWeight = FontWeight.Black, modifier = Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { onAdminDoubleTap() }) })
+                Text("RS TV", color = SoftWhite, fontSize = 23.sp, fontWeight = FontWeight.Black)
                 Text("SINJAR TV SHOW", color = MutedText, fontSize = 9.sp, letterSpacing = 2.sp)
             }
             Text(
@@ -1474,6 +1478,7 @@ private fun TopHeader(
 
 @Composable
 private fun ScreenBody(
+    onAdminRequest: () -> Unit,
     tab: RSTVTab,
     backgroundRes: Int,
     onSelectBackground: (Int) -> Unit,
@@ -1577,6 +1582,7 @@ private fun ScreenBody(
             modifier = modifier
         )
         RSTVTab.SETTINGS -> SettingsContent(
+            onAdminRequest = onAdminRequest,
             onOpenSources = { onNavigate(RSTVTab.SOURCES) },
             status = status,
             backgroundRes = backgroundRes,
@@ -2855,6 +2861,7 @@ private fun ProgrammeCard(programme: GuideProgramme) {
 
 @Composable
 private fun SettingsContent(
+    onAdminRequest: () -> Unit,
     onOpenSources: () -> Unit,
     status: String,
     backgroundRes: Int,
@@ -2875,7 +2882,24 @@ private fun SettingsContent(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            Text("الإعدادات", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            var titleTaps by remember { mutableIntStateOf(0) }
+            var lastTitleTapMs by remember { mutableLongStateOf(0L) }
+            Text(
+                "الإعدادات",
+                color = SoftWhite,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold,
+                // Hidden entry: seven taps on the title within a few seconds (owner only).
+                modifier = Modifier.clickable {
+                    val now = System.currentTimeMillis()
+                    titleTaps = if (now - lastTitleTapMs > 3_000L) 1 else titleTaps + 1
+                    lastTitleTapMs = now
+                    if (titleTaps >= 7) {
+                        titleTaps = 0
+                        onAdminRequest()
+                    }
+                }
+            )
             Text("إدارة مكتبتك المحلية وتجربة التشغيل", color = MutedText, fontSize = 12.sp)
         }
         item {
