@@ -1213,7 +1213,7 @@ private fun RSTVHome() {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(horizontal = if (isTelevision) 34.dp else 24.dp, vertical = if (isTelevision) 26.dp else 18.dp)
                     ) {
-                        TopHeader(
+                        if (selectedTab != RSTVTab.HOME && selectedTab != RSTVTab.LIVE) TopHeader(
                             onAdminDoubleTap = { showAdminPin = true; adminPin = ""; adminPinError = false },
                             onImportPlaylist = {
                                 RoyalUiSounds.play(context, RoyalUiSound.ACTION_ADD)
@@ -1301,7 +1301,7 @@ private fun RSTVHome() {
                     Column(
                         modifier = Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
-                        TopHeader(
+                        if (selectedTab != RSTVTab.HOME && selectedTab != RSTVTab.LIVE) TopHeader(
                             onAdminDoubleTap = { showAdminPin = true; adminPin = ""; adminPinError = false },
                             onImportPlaylist = {
                                 RoyalUiSounds.play(context, RoyalUiSound.ACTION_ADD)

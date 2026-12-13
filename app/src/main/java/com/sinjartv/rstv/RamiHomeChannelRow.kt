@@ -55,13 +55,17 @@ internal fun HomeChannelRow(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            number.toString().padStart(2, '0'),
-            color = AccentGold,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.width(44.dp)
-        )
+        if (logo != null) {
+            Image(
+                bitmap = logo.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(width = 56.dp, height = 40.dp)
+            )
+        } else {
+            Spacer(Modifier.size(width = 56.dp, height = 40.dp))
+        }
+        Spacer(Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 channel.name,
@@ -80,16 +84,13 @@ internal fun HomeChannelRow(
             )
         }
         Spacer(Modifier.width(10.dp))
-        if (logo != null) {
-            Image(
-                bitmap = logo.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(width = 56.dp, height = 40.dp)
-            )
-        } else {
-            Spacer(Modifier.size(width = 56.dp, height = 40.dp))
-        }
+        Text(
+            number.toString().padStart(2, '0'),
+            color = AccentGold,
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.width(44.dp)
+        )
     }
 }
 
