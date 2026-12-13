@@ -83,6 +83,7 @@ import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.AlertDialog
@@ -95,6 +96,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -192,16 +194,17 @@ private enum class RSTVTab(
     MOVIES("أفلام ومسلسلات", Icons.Outlined.VideoLibrary),
     FAVORITES("المفضلة", Icons.Outlined.Favorite),
     GUIDE("دليل البرامج", Icons.Outlined.CalendarToday),
+    SEARCH("البحث", Icons.Outlined.Search),
     SETTINGS("الإعدادات", Icons.Outlined.Settings)
 }
 
+// Bottom bar matches the design: home, favourites, guide, search, settings (RTL order).
+// IPTV sources live inside settings; the movies tab was removed from navigation.
 private val primaryNavigationTabs = listOf(
     RSTVTab.HOME,
-    RSTVTab.LIVE,
-    RSTVTab.SOURCES,
-    RSTVTab.MOVIES,
     RSTVTab.FAVORITES,
     RSTVTab.GUIDE,
+    RSTVTab.SEARCH,
     RSTVTab.SETTINGS
 )
 
@@ -1502,14 +1505,6 @@ private fun ScreenBody(
 ) {
     val context = LocalContext.current
     when (tab) {
-        RSTVTab.HOME -> HomeContent(
-            channelCount = channels.size,
-            recentChannels = recentChannels,
-            onPlay = onPlay,
-            onNavigate = onNavigate,
-            onImportPlaylist = onImportPlaylist,
-            modifier = modifier
-        )
         RSTVTab.SOURCES -> OnlineSourcesContent(
             status = remotePlaylistStatus,
             sourceLibraryStatus = sourceLibraryStatus,
@@ -1530,7 +1525,7 @@ private fun ScreenBody(
             onImportPlaylist = onImportPlaylist,
             modifier = modifier
         )
-        RSTVTab.LIVE -> LiveContent(
+        RSTVTab.HOME, RSTVTab.LIVE -> LiveContent(
             channels = channels,
             selectedChannel = selectedChannel,
             isFullscreenPlayer = isFullscreenPlayer,
@@ -1545,6 +1540,15 @@ private fun ScreenBody(
             status = status,
             skippedUnsafeLinks = skippedUnsafeLinks,
             activePlaybackType = activePlaybackType,
+            modifier = modifier
+        )
+        RSTVTab.SEARCH -> RamiSearchContent(
+            channels = channels,
+            searchQuery = searchQuery,
+            onSearchChange = onSearchChange,
+            onPlay = onPlay,
+            onToggleFavorite = onToggleFavorite,
+            isFavorite = isFavorite,
             modifier = modifier
         )
         RSTVTab.FAVORITES -> ChannelLibraryContent(
@@ -1563,6 +1567,7 @@ private fun ScreenBody(
             modifier = modifier
         )
         RSTVTab.SETTINGS -> SettingsContent(
+            onOpenSources = { onNavigate(RSTVTab.SOURCES) },
             status = status,
             backgroundRes = backgroundRes,
             onSelectBackground = onSelectBackground,
@@ -2782,6 +2787,7 @@ private fun ProgrammeCard(programme: GuideProgramme) {
 
 @Composable
 private fun SettingsContent(
+    onOpenSources: () -> Unit,
     status: String,
     backgroundRes: Int,
     onSelectBackground: (Int) -> Unit,
@@ -2803,6 +2809,13 @@ private fun SettingsContent(
         item {
             Text("الإعدادات", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
             Text("إدارة مكتبتك المحلية وتجربة التشغيل", color = MutedText, fontSize = 12.sp)
+        }
+        item {
+            OutlinedButton(onClick = onOpenSources, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Outlined.CloudDownload, null)
+                Spacer(Modifier.width(8.dp))
+                Text("مصادر IPTV")
+            }
         }
         item {
             SettingsAction(
