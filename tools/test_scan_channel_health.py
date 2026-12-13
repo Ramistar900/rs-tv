@@ -198,3 +198,45 @@ https://a.example/dead.m3u8
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SnapshotPriorityTests(unittest.TestCase):
+    def test_snapshot_countries_are_checked_before_cursor_walk(self):
+        import scan_channel_health as sch
+
+        def empty_playlist(_url):
+            return "#EXTM3U\n"
+
+        entries = [
+            ("Syria One", "https://syr.example.com/one.m3u8"),
+            ("Syria Two", "https://syr.example.com/two.m3u8"),
+        ]
+        probed = []
+
+        def fake_probe(url):
+            probed.append(url)
+            return {"status": "playback_segment_checked", "http_status": 200, "response_kind": "hls"}
+
+        report = sch.run_scan(
+            playlist_fetcher=empty_playlist,
+            stream_probe=fake_probe,
+            sources=[("none", "https://x.example.com/none.m3u")],
+            limit=5,
+            workers=2,
+            state={},
+            extra_entries=entries,
+        )
+        self.assertEqual(sorted(probed), sorted(url for _, url in entries))
+        self.assertEqual(report["streams_checked_this_batch"], 2)
+
+    def test_snapshot_entries_filters_by_country_and_https(self):
+        import json, tempfile, os, scan_channel_health as sch
+        data = {"records": [
+            {"name": "A", "country": {"code": "SY"}, "streams": [{"url": "https://a.example/x.m3u8"}, {"url": "http://no.example/y.m3u8"}]},
+            {"name": "B", "country": {"code": "FR"}, "streams": [{"url": "https://b.example/z.m3u8"}]},
+        ]}
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "c.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+            self.assertEqual(sch.snapshot_entries(path, ["sy"]), [("A", "https://a.example/x.m3u8")])

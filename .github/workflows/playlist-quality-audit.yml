@@ -4,6 +4,15 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      countries:
+        description: "Comma-separated ISO country codes (e.g. SY,IQ,EG,SA) to check first from the candidate snapshot. Leave empty for the normal rotation."
+        required: false
+        default: ""
+      limit:
+        description: "Streams to check in this run (max 1200)."
+        required: false
+        default: "600"
   schedule:
     - cron: "47 5 * * *"
   push:
@@ -54,7 +63,18 @@ jobs:
         run: python tools/probe_channel_streams.py --output stream-probe-report.json
 
       - name: Rotate and test a global batch of unique stream URLs
-        run: python tools/scan_channel_health.py --limit 600 --workers 24 --state catalog/generated/stream-health.json --output channel-health-report.json
+        env:
+          INPUT_COUNTRIES: ${{ inputs.countries }}
+          INPUT_LIMIT: ${{ inputs.limit }}
+        run: |
+          LIMIT="${INPUT_LIMIT:-600}"
+          case "$LIMIT" in ''|*[!0-9]*) echo "limit must be a number"; exit 1;; esac
+          EXTRA=""
+          if [ -n "$INPUT_COUNTRIES" ]; then
+            if ! echo "$INPUT_COUNTRIES" | grep -Eq '^[A-Za-z]{2}(,[A-Za-z]{2})*$'; then echo "countries must look like SY,IQ,EG"; exit 1; fi
+            EXTRA="--snapshot catalog/generated/candidates.json --countries $INPUT_COUNTRIES"
+          fi
+          python tools/scan_channel_health.py --limit "$LIMIT" --workers 24 --state catalog/generated/stream-health.json --output channel-health-report.json $EXTRA
 
       - name: Publish global channel health summary
         run: |
