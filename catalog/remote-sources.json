@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 6,
+  "revision": 7,
   "updatedAt": "2026-12-14",
   "refreshMinutes": 15,
   "sources": [],
@@ -3475,6 +3475,2418 @@
       "streamUrl": "https://cdn0-03837-liveedge0.dna.ip-only.net/03837-liveedge0/smil:03837-tx2/playlist.m3u8",
       "group": "قنوات سويدية",
       "country": "SE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Anhui TV",
+      "streamUrl": "https://restream.pdtvhd.com/memfs/c1cd2ed0-3b2b-4c25-af98-a7fb0b1eb130.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Baicheng TV",
+      "streamUrl": "https://stream2.jlntv.cn/baicheng1/sd/live.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CCTV+ 2",
+      "streamUrl": "https://cd-live-stream.news.cctvplus.com/live/smil:CHANNEL2.smil/playlist.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CCTV-4 America",
+      "streamUrl": "https://cdnbarinas.tvzamora.com/cctv/index.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CGTN",
+      "streamUrl": "https://0472.org/hls/cgtn.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CGTN Arabic",
+      "streamUrl": "https://arabic-liveali.cgtn.com/hls/LSveq57bErWLinBnxosqjisZ220802LSTefTAS9zc9mpU08y3np9TH220802cd/playlist.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CGTN Documentary",
+      "streamUrl": "https://h5cul1yar48um3t.wcetv.com/hls/cgtnd.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CGTN French",
+      "streamUrl": "https://h5cul1yar48um3t.wcetv.com/hls/cgtnf.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CGTN Global Biz",
+      "streamUrl": "https://fastlive.cctvplus.com/out/v1/2b3d8a0c805d437f9dc85b764c2ac599/index.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CGTN Spanish",
+      "streamUrl": "https://cdnbarinas.tvzamora.com/cgtn/index.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "China Travel",
+      "streamUrl": "https://fastlive.cctvplus.com/out/v1/ca6f9297b7314a63959435028af287fc/index.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "China en Vivo",
+      "streamUrl": "https://fastlive.cctvplus.com/out/v1/e5288609a5e946c2882c797ef969b826/index.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Chine Merveille",
+      "streamUrl": "https://fastlive.cctvplus.com/out/v1/a0730029752d4af7b1e5cc03d4e9c361/index.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Close-Up China",
+      "streamUrl": "https://fastlive.cctvplus.com/out/v1/8b4721e0e55f41c0b6dc1f62a79f4a2d/index.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Discovering China",
+      "streamUrl": "https://fastlive.cctvplus.com/out/v1/8442c3bfd4c64a3984389328f6087879/index.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Dongguan Comprehensive News Channel",
+      "streamUrl": "https://stream.sun0769.com/dgrtv1/mp4tv1_800/index.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Guangdong Satellite TV",
+      "streamUrl": "https://h5cul1yar48um3t.wcetv.com/hls/gdsatellite.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Guangzhou TV",
+      "streamUrl": "https://tencentplaybusiness.gztv.com/live/zonghes.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Harbin Comprehensive News Channel",
+      "streamUrl": "https://stream.hrbtv.net/xwzh/playlist.m3u8?_upt=ef41dd531755913594",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Harbin Movie Channel",
+      "streamUrl": "https://stream.hrbtv.net/yspd/playlist.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Hebei TV",
+      "streamUrl": "https://event.pull.hebtv.com/live/live101.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Hunan Economy Channel",
+      "streamUrl": "https://p8.vzan.com/slowlive/415983998730568937/live.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Jiangsu Public & News Channel",
+      "streamUrl": "https://jiangning-tv-playing-t.cm.jstv.com/jiangning-tv/jnxwzh.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Jingmen Comprehensive News Channel",
+      "streamUrl": "https://stream.jmtv.com.cn/xwzh/sd/live.m3u8?_upt=341f4b8e1791883036",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Xinjiang TV 2",
+      "streamUrl": "https://hls.quklive.com/live/play-sh-21.quklive.com/1777511615189085.m3u8?auth_key=2092871636-a39d8614688744d0b170b856b086ba80-0-33900446b83fa0b5befeb6bedbcd51a0",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Xizang TV Chinese",
+      "streamUrl": "https://pili-live-hls-zdzz-tv.zzxwcm.cn/zdzz-tv/nqzh.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Yunnan Satellite TV",
+      "streamUrl": "https://h5cul1yar48um3t.wcetv.com/hls/yunnantv.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Zhejiang International Channel",
+      "streamUrl": "https://ali-m-l.cztv.com/channels/lantian/channel10/1080p.m3u8",
+      "group": "قنوات صينية",
+      "country": "CN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Al Ghad TV",
+      "streamUrl": "https://eazyvwqssi.erbvr.com/alghadtv/alghadtv.m3u8",
+      "group": "قنوات مصرية",
+      "country": "EG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Coptic TV",
+      "streamUrl": "https://ctv.icopts.app/CTV/index.fmp4.m3u8",
+      "group": "قنوات مصرية",
+      "country": "EG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Huda TV",
+      "streamUrl": "https://cdn.bestream.io:19360/elfaro1/elfaro1.m3u8",
+      "group": "قنوات مصرية",
+      "country": "EG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Hya TV",
+      "streamUrl": "https://freem3u.xyz/api/live/play.m3u8?vid=187",
+      "group": "قنوات مصرية",
+      "country": "EG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "MBC 1 Egypt",
+      "streamUrl": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-1-na/eec141533c90dd34722c503a296dd0d8/index.m3u8",
+      "group": "قنوات مصرية",
+      "country": "EG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "MBC Masr",
+      "streamUrl": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr/956eac069c78a35d47245db6cdbb1575/index.m3u8",
+      "group": "قنوات مصرية",
+      "country": "EG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "MBC Masr 2",
+      "streamUrl": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-2/754931856515075b0aabf0e583495c68/index.m3u8",
+      "group": "قنوات مصرية",
+      "country": "EG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Mix Hollywood",
+      "streamUrl": "https://ml-pull-hwc.myco.io/MixTV/hls/index.m3u8",
+      "group": "قنوات مصرية",
+      "country": "EG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Watan TV",
+      "streamUrl": "https://rp.tactivemedia.com/watantv_source/live/playlist.m3u8",
+      "group": "قنوات مصرية",
+      "country": "EG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "KIX",
+      "streamUrl": "https://freem3u.xyz/api/live/play.m3u8?vid=9901",
+      "group": "قنوات هونغ كونغ",
+      "country": "HK",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NewsWorld",
+      "streamUrl": "https://amg01076-lightning-amg01076c5-rakuten-us-1788.playouts.now.amagi.tv/playlist/amg01076-lightning-newsworld-rakutenus/playlist.m3u8",
+      "group": "قنوات هونغ كونغ",
+      "country": "HK",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Pet Club TV",
+      "streamUrl": "https://cdn-apse1-prod.tsv2.amagi.tv/linear/amg01076-lightningintern-petclub-samsungnz/playlist.m3u8",
+      "group": "قنوات هونغ كونغ",
+      "country": "HK",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTHK TV 31",
+      "streamUrl": "https://rthktv31-live.akamaized.net/hls/live/2036818/RTHKTV31/master.m3u8",
+      "group": "قنوات هونغ كونغ",
+      "country": "HK",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "AKTV",
+      "streamUrl": "https://akativi.siar.us/live/akativi.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Al Wafa Tarim",
+      "streamUrl": "https://ammedia.siar.us/ammedia/live/playlist.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Banjar TV",
+      "streamUrl": "https://banjartv.siar.us/banjartv/live/playlist.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Caruban TV",
+      "streamUrl": "https://stream.carubantv.id/hls/0/stream.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DAAI TV",
+      "streamUrl": "https://pull.daaiplus.com/live-DAAIPLUS/live-DAAIPLUS_HD.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DMI TV",
+      "streamUrl": "https://tvstreamcast.com/tawaftv.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Dens Food Channel",
+      "streamUrl": "https://op-flashcon-digdayahd-1.dens.tv/h/h221/02.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Dhoho TV",
+      "streamUrl": "https://dhohotv.siar.us/dhohotv/live/playlist.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Duta TV",
+      "streamUrl": "https://dutatv.siar.us/dutatv/live/playlist.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Garuda TV",
+      "streamUrl": "https://hgmtv.com:19360/garudatvlivestreaming/garudatvlivestreaming.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Indonesiana.TV",
+      "streamUrl": "https://tvstreamcast.com/indonesiana.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Jambi TV",
+      "streamUrl": "https://jambitv.globaldigitalcore.com/hls/sah5tu7Eiveepohyieyie3OoteL2anga.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "MGSTV",
+      "streamUrl": "https://mgstv.siar.us/live/mgstv.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Madani TV",
+      "streamUrl": "https://stream.asianastream.com/madani/madanitv.smil/playlist.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Madu TV",
+      "streamUrl": "https://re1.siar.us/madutv/hd720/playlist.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Magna Channel",
+      "streamUrl": "https://edge.medcom.id/live-edge/smil:magna.smil/playlist.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Music Information Channel",
+      "streamUrl": "https://mic.siar.us/mic/live/mic.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Nusantara TV",
+      "streamUrl": "https://nusantaratv.siar.us/nusantaratv/live/playlist.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "PKTV",
+      "streamUrl": "https://streaming.id18.tunnel.my.id/hls/stream.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Puja TV Aceh",
+      "streamUrl": "https://pujatv.siar.us/live/pujatv.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RCTV",
+      "streamUrl": "https://v10.siar.us/rctv/live/playlist.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Radar Tasikmalaya TV",
+      "streamUrl": "https://v2.siar.us/radartasikmalaya/live/playlist.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Rinjani TV",
+      "streamUrl": "https://rinjanitv.cloud/hls/tvkabel.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Rodja TV",
+      "streamUrl": "https://rodjatv.com/rodjatv/live.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "SMTV",
+      "streamUrl": "https://e.siar.us/live/smtv.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sampit TV",
+      "streamUrl": "https://sampit-tv.siar.us/live/sampit-tv.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sangaji TV",
+      "streamUrl": "https://cdn.adyadigitalteknologi.com:8090/vod/relay.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Selaparang TV",
+      "streamUrl": "https://selaparangtv.siar.us/live/selaparangtv.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sriwijaya TV",
+      "streamUrl": "https://sriwijayatv.siar.us/live/sriwijayatv.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Stara TV",
+      "streamUrl": "https://cianjur.staratv.id/hls/0/stream.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Suara Surabaya Visual Radio",
+      "streamUrl": "https://ssfm.siar.us/ssfm/live/playlist.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TATV",
+      "streamUrl": "https://v2.siar.us/tatv/live.sdp/playlist.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV Mu",
+      "streamUrl": "https://e.siar.us/live/tvmu.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TVRI",
+      "streamUrl": "https://ott-balancer.tvri.go.id/live/eds/Aceh/hls/Aceh.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TVRI World",
+      "streamUrl": "https://ott-balancer.tvri.go.id/live/eds/TVRIWorld/hls/TVRIWorld.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "The Indonesia Channel",
+      "streamUrl": "https://restreamer.indonusa.id:8443/d5f4ad43-1b5a-4b0f-8bef-5b37224ed221.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "U Channel",
+      "streamUrl": "https://srs.u-channel.tv/live/uchannel-tv.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "USM TV",
+      "streamUrl": "https://play.fsa-stream.my.id/hls/siaran.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "YOY International",
+      "streamUrl": "https://gist.githubusercontent.com/iptvonlinetv/8a6b2f12e5e968537378f1245cea02c9/raw/78bf84476f8e24cc8ea9d5ac24855078c61b18db/udp305.575.530:3030.m3u8",
+      "group": "قنوات إندونيسية",
+      "country": "ID",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "ABNsat",
+      "streamUrl": "https://mediaserver.abnvideos.com/streams/abnsat.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "AVA Media",
+      "streamUrl": "https://ava002.xyz/upload/images/1080.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Al Iraqia",
+      "streamUrl": "https://imn-live.esite-lab.com/hls/iraqia-general.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Al Iraqia News",
+      "streamUrl": "https://imn-live.esite-lab.com/hls/iraqia-news.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Al Iraqia Sport",
+      "streamUrl": "https://imn-live.esite-lab.com/hls/iraqia-sports-1.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Al Rasheed TV",
+      "streamUrl": "https://media1.livaat.com/static/AL-RASHEED-HD/playlist.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Al Sharqiya",
+      "streamUrl": "https://indexforce.com/tvhighres/mystream/playlist.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Al Sharqiya News",
+      "streamUrl": "https://indexforce.com/newshighres/mystream/playlist.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Al-Aimma TV",
+      "streamUrl": "https://alaimma.tv/live/index.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Alabbassia TV",
+      "streamUrl": "https://stream.alabbassia.com/live/alabbassia/index.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Alghadeer TV",
+      "streamUrl": "https://sd343444.vodu.store:3356/live/Alghadeer/index.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Alquran",
+      "streamUrl": "https://ktvlive.online/stream/hls/ch1.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Amozhgary TV",
+      "streamUrl": "https://app-live.org/live/3268334b/index.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Dijlah TV",
+      "streamUrl": "https://ghaasiflu.online/Dijlah/index.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Ishtar TV",
+      "streamUrl": "https://stream.ishtartv.com/live/iShtarHD/playlist.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Karbala Documentary",
+      "streamUrl": "https://ktvlive.online/stream/hls/ch3.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "MBC Iraq",
+      "streamUrl": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-iraq/e38c44b1b43474e1c39cb5b90203691e/index.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Shams TV",
+      "streamUrl": "https://stream.shams.tv/hls/stream.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "UTV",
+      "streamUrl": "https://utviraqi-live.lg.mncdn.com/utviraqi-live/64c80359/index.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Zagros TV",
+      "streamUrl": "https://hlspackager.akamaized.net/live/DB/ZAGROS_TV/HLS/ZAGROS_TV.m3u8",
+      "group": "قنوات عراقية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "247 Box TV",
+      "streamUrl": "https://hls.247box.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "AFN TV",
+      "streamUrl": "https://bozztv.com/1gbw5/tintv2/tintv2/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "AVA Family",
+      "streamUrl": "https://familyhls.avatv.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "AVA Series",
+      "streamUrl": "https://avaserieshls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Abadan TV",
+      "streamUrl": "https://ncdn.telewebion.ir/abadan/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Aflak TV",
+      "streamUrl": "https://ncdn.telewebion.ir/aflak/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Afra Film",
+      "streamUrl": "https://afrafhls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Aftab TV",
+      "streamUrl": "https://ncdn.telewebion.ir/aftab/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Alborz TV",
+      "streamUrl": "https://ncdn.telewebion.ir/alborz/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Amouzesh TV",
+      "streamUrl": "https://ncdn.telewebion.ir/amouzesh/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Ara TV",
+      "streamUrl": "https://ncdn.telewebion.ir/ara/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Arax TV",
+      "streamUrl": "https://araxhls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Arko TV",
+      "streamUrl": "https://arkhls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Arvan TV",
+      "streamUrl": "https://arvhls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Assirat TV",
+      "streamUrl": "https://softverse.b-cdn.net/Assirat/assiratobs/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Baran TV",
+      "streamUrl": "https://ncdn.telewebion.ir/baran/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Boushehr TV",
+      "streamUrl": "https://ncdn.telewebion.ir/bushehr/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Cafe Film",
+      "streamUrl": "https://cafefhls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Classic TV",
+      "streamUrl": "https://clshls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Dena TV",
+      "streamUrl": "https://ncdn.telewebion.ir/dena/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Eshragh Network",
+      "streamUrl": "https://ncdn.telewebion.ir/eshragh/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "FX 2",
+      "streamUrl": "https://toonixhls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Fars TV",
+      "streamUrl": "https://ncdn.telewebion.ir/fars/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Gold Star",
+      "streamUrl": "https://moviethls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Golkhane Tv",
+      "streamUrl": "https://ncdn.telewebion.ir/golkhane/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Habib TV",
+      "streamUrl": "https://ncdn.telewebion.ir/habib/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Hamedan TV",
+      "streamUrl": "https://ncdn.telewebion.ir/sina/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Hamoon TV",
+      "streamUrl": "https://ncdn.telewebion.ir/hamoon/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "IRIB 1",
+      "streamUrl": "https://ncdn.telewebion.ir/tv1/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "IRIB 2",
+      "streamUrl": "https://ncdn.telewebion.ir/tv2/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "IRIB 3",
+      "streamUrl": "https://ncdn.telewebion.ir/tv3/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "IRIB 4",
+      "streamUrl": "https://ncdn.telewebion.ir/tv4/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "IRIB Mostanad",
+      "streamUrl": "https://ncdn.telewebion.ir/mostanad/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "IRIB Omid",
+      "streamUrl": "https://ncdn.telewebion.ir/omid/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "IRIB UHD",
+      "streamUrl": "https://ncdn.telewebion.ir/faratar/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "IRINN 2",
+      "streamUrl": "https://ncdn.telewebion.ir/irinn2/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Ilam TV",
+      "streamUrl": "https://ncdn.telewebion.ir/ilam/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Isfahan TV",
+      "streamUrl": "https://ncdn.telewebion.ir/esfahan/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Jahanbin TV",
+      "streamUrl": "https://ncdn.telewebion.ir/jahanbin/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kerman TV",
+      "streamUrl": "https://ncdn.telewebion.ir/kerman/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Khalij-e Fars TV",
+      "streamUrl": "https://ncdn.telewebion.ir/khalijefars/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Khavaran TV",
+      "streamUrl": "https://ncdn.telewebion.ir/khavaran/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Khorasan Razavi TV",
+      "streamUrl": "https://ncdn.telewebion.ir/khorasanrazavi/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Khozestan TV",
+      "streamUrl": "https://ncdn.telewebion.ir/khoozestan/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kish TV",
+      "streamUrl": "https://ncdn.telewebion.ir/kish/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kordestan TV",
+      "streamUrl": "https://ncdn.telewebion.ir/kordestan/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "LabbaykTV",
+      "streamUrl": "https://ncdn.telewebion.ir/labbayk/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Mahabad TV",
+      "streamUrl": "https://ncdn.telewebion.ir/mahabad/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Meta Film TV",
+      "streamUrl": "https://metafilmhls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Mihan TV",
+      "streamUrl": "https://iptv.mihantv.com/mihantv/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Namayesh TV",
+      "streamUrl": "https://ncdn.telewebion.ir/namayesh/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Nasim",
+      "streamUrl": "https://ncdn.telewebion.ir/nasim/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Noor TV",
+      "streamUrl": "https://ncdn.telewebion.ir/noor/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "OXIR TV",
+      "streamUrl": "https://hls.oxir.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Ofogh TV",
+      "streamUrl": "https://ncdn.telewebion.ir/ofogh/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Payvand TV",
+      "streamUrl": "https://uni6rtmp.tulix.tv/ucur1/Payvand/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Pooya TV",
+      "streamUrl": "https://ncdn.telewebion.ir/pooya/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Qazvin TV",
+      "streamUrl": "https://ncdn.telewebion.ir/qazvin/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Quran TV",
+      "streamUrl": "https://ncdn.telewebion.ir/quran/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RasoulallahTv",
+      "streamUrl": "https://avr.host247.net/live/rasoulallahtv/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Razavi TV",
+      "streamUrl": "https://ncdn.telewebion.ir/razavi/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Roya TV",
+      "streamUrl": "https://ncdn.telewebion.ir/iribu/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "SL 1",
+      "streamUrl": "https://slonehls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "SL 2",
+      "streamUrl": "https://sltwohls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sabalan TV",
+      "streamUrl": "https://ncdn.telewebion.ir/sabalan/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sabz TV",
+      "streamUrl": "https://ncdn.telewebion.ir/sabz/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sahand TV",
+      "streamUrl": "https://ncdn.telewebion.ir/sahand/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Salamat TV",
+      "streamUrl": "https://ncdn.telewebion.ir/salamat/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Semnan TV",
+      "streamUrl": "https://ncdn.telewebion.ir/semnan/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "T2 TV",
+      "streamUrl": "https://t2hls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TBN Nejat TV",
+      "streamUrl": "https://hls.nejat.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV ITN",
+      "streamUrl": "https://itnhls.wns.live/hls/stream.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Tabarestan TV",
+      "streamUrl": "https://ncdn.telewebion.ir/tabarestan/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Tamasha",
+      "streamUrl": "https://ncdn.telewebion.ir/hdtest/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Tehran TV",
+      "streamUrl": "https://ncdn.telewebion.ir/tehran/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Varzesh TV",
+      "streamUrl": "https://ncdn.telewebion.ir/varzesh/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "WiseHumanTv",
+      "streamUrl": "https://avr.host247.net/live/WiseHumanTv/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Yazd TV",
+      "streamUrl": "https://ncdn.telewebion.ir/taban/live/playlist.m3u8",
+      "group": "قنوات إيرانية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CGNTV Japan",
+      "streamUrl": "https://d2p4mrcwl6ly4.cloudfront.net/out/v1/8d50f69fdbbf411a8d302743e4263716/CGNWebLiveJP.m3u8",
+      "group": "قنوات يابانية",
+      "country": "JP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "GSTV",
+      "streamUrl": "https://japaneast.av.mk.io/mediakindcdn-mediakind/ca01a143-f823-4432-b670-c22ff9643ce4/index.qfm/manifest(format=m3u8-cmaf)",
+      "group": "قنوات يابانية",
+      "country": "JP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NHK General TV",
+      "streamUrl": "https://tv-stream-test.daydreamer-json.cc/fe8bf835820fb530467f75a9cb761504/master.m3u8",
+      "group": "قنوات يابانية",
+      "country": "JP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NHK World-Japan",
+      "streamUrl": "https://fta.ektv.in/live/417/master.m3u8",
+      "group": "قنوات يابانية",
+      "country": "JP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "QVC",
+      "streamUrl": "https://d1flvb4iqlercm.cloudfront.net/live/live_1080p_2nd.m3u8",
+      "group": "قنوات يابانية",
+      "country": "JP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Shop Channel",
+      "streamUrl": "https://stream3.shopch.jp/HLS/master.m3u8",
+      "group": "قنوات يابانية",
+      "country": "JP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV-U Yamagata",
+      "streamUrl": "https://tv-stream-test.daydreamer-json.cc/stream/1668b5a43560598b385ccf33fd2d5f43/master.m3u8",
+      "group": "قنوات يابانية",
+      "country": "JP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Weathernews",
+      "streamUrl": "https://rch01e-alive-hls.akamaized.net/38fb45b25cdb05a1/out/v1/4e907bfabc684a1dae10df8431a84d21/index.m3u8",
+      "group": "قنوات يابانية",
+      "country": "JP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Arirang TV",
+      "streamUrl": "https://cdn-01.bonus-tv.ru/arirang_edge/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Arirang UN",
+      "streamUrl": "https://amdlive-ch02-ctnd-com.akamaized.net/arirang_2ch/smil:arirang_2ch.smil/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "BTN TV",
+      "streamUrl": "https://btn.nowcdn.co.kr/btn/btnlive2m/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "EBS 1TV",
+      "streamUrl": "https://ebsonair.ebs.co.kr/ebs1familypc/familypc1m/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "EBS 2TV",
+      "streamUrl": "https://ebsonair.ebs.co.kr/ebs2familypc/familypc1m/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "EBS English",
+      "streamUrl": "https://ebsonair.ebs.co.kr/plus3familypc/familypc1m/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "EBS Kids",
+      "streamUrl": "https://ebsonair.ebs.co.kr/ebsufamilypc/familypc1m/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "EBS Plus 1",
+      "streamUrl": "https://ebsonair.ebs.co.kr/plus1familypc/familypc1m/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "EBS Plus 2",
+      "streamUrl": "https://ebsonair.ebs.co.kr/plus2familypc/familypc1m/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "FGTV",
+      "streamUrl": "https://fgtvlive.fgtv.com/smil:fgtv.smil/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "GS My Shop",
+      "streamUrl": "https://gstv-myshop.gsshop.com/myshop_hd/myshop_hd.stream/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "GS Shop",
+      "streamUrl": "https://gstv-gsshop.gsshop.com/gsshop_hd/gsshop_hd.stream/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Gongyoung Home Shopping",
+      "streamUrl": "https://etv.publichs.com/live5.stream/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Gugak TV",
+      "streamUrl": "https://mgugaklive.nowcdn.co.kr/gugakvideo/gugakvideo.stream/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "HLAN-DTV",
+      "streamUrl": "https://stream.chmbc.co.kr/TV/myStream/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "HLCQ-DTV",
+      "streamUrl": "https://ns1.tjmbc.co.kr/live/myStream.sdp/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "HLDP-DTV",
+      "streamUrl": "https://stream.ubc.co.kr/hls/ubctvstream/index.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Home & Shopping",
+      "streamUrl": "https://s28.qtcdn.co.kr/media/liveM3U8/idx/518045142/enc/1860408350/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Hyundai Home Shopping + Shop",
+      "streamUrl": "https://dtvstreaming.hyundaihmall.com/newcjp3/_definst_/newcjpstream.smil/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "KTV",
+      "streamUrl": "https://hlive.ktv.go.kr/live/klive_h.stream/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Lotte Home Shopping",
+      "streamUrl": "https://pchlslivesw.lotteimall.com/live/livestream/lotteimalllive_mp4.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Lotte OneTV",
+      "streamUrl": "https://onetvhlslive.lotteimall.com/lotteonetvlive/lotteonetvlive.mp4.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NBS",
+      "streamUrl": "https://media.joycorp.co.kr:4443/live/ngrp:live_all/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TBS TV",
+      "streamUrl": "https://cdntv.tbs.seoul.kr/tbs/tbs_tv_web.smil/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "WBC TV",
+      "streamUrl": "https://hls.midibus.kinxcdn.com/live/ch_19b36d47/19b81079d4dfc4f7/playlist.m3u8",
+      "group": "قنوات كورية جنوبية",
+      "country": "KR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Ch4Teen Documentary",
+      "streamUrl": "https://ch14.tv/live/ch4teendoc/playlist.m3u8",
+      "group": "قنوات كويتية",
+      "country": "KW",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "KTV 1",
+      "streamUrl": "https://kwtktv1ta.cdn.mangomolo.com/ktv1/smil:ktv1.stream.smil/chunklist.m3u8",
+      "group": "قنوات كويتية",
+      "country": "KW",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "KTV 2",
+      "streamUrl": "https://kwtktv2ta.cdn.mangomolo.com/ktv2/smil:ktv2.stream.smil/chunklist.m3u8",
+      "group": "قنوات كويتية",
+      "country": "KW",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "KTV Al Qurain",
+      "streamUrl": "https://kwtktvaqta.cdn.mangomolo.com/ktvaq/smil:tktvaq.stream.smil/chunklist.m3u8",
+      "group": "قنوات كويتية",
+      "country": "KW",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "KTV Arabe",
+      "streamUrl": "https://kwtktvata.cdn.mangomolo.com/ktva/smil:tktva.stream.smil/chunklist.m3u8",
+      "group": "قنوات كويتية",
+      "country": "KW",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "KTV Ethraa",
+      "streamUrl": "https://kwtethta.cdn.mangomolo.com/eth/smil:eth.stream.smil/chunklist.m3u8",
+      "group": "قنوات كويتية",
+      "country": "KW",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "KTV News",
+      "streamUrl": "https://kwtkbta.cdn.mangomolo.com/kb/smil:kb.stream.smil/chunklist.m3u8",
+      "group": "قنوات كويتية",
+      "country": "KW",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "KTV Sport",
+      "streamUrl": "https://kwtspta.cdn.mangomolo.com/sp/smil:sp.stream.smil/chunklist.m3u8",
+      "group": "قنوات كويتية",
+      "country": "KW",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "KTV Sport Plus",
+      "streamUrl": "https://kwtsplta.cdn.mangomolo.com/spl/smil:spl.stream.smil/chunklist.m3u8",
+      "group": "قنوات كويتية",
+      "country": "KW",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Berita RTM",
+      "streamUrl": "https://d25tgymtnqzu8s.cloudfront.net/smil:berita/playlist.m3u8?id=5",
+      "group": "قنوات ماليزية",
+      "country": "MY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Maah TV",
+      "streamUrl": "https://hls.maahtv.live/hls/stream.m3u8",
+      "group": "قنوات ماليزية",
+      "country": "MY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Okey",
+      "streamUrl": "https://d25tgymtnqzu8s.cloudfront.net/smil:okey/playlist.m3u8?id=3",
+      "group": "قنوات ماليزية",
+      "country": "MY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV1",
+      "streamUrl": "https://d25tgymtnqzu8s.cloudfront.net/smil:tv1/playlist.m3u8?id=1",
+      "group": "قنوات ماليزية",
+      "country": "MY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV2",
+      "streamUrl": "https://d25tgymtnqzu8s.cloudfront.net/smil:tv2/playlist.m3u8?id=2",
+      "group": "قنوات ماليزية",
+      "country": "MY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Alistiqama TV",
+      "streamUrl": "https://jmc-live.ercdn.net/alistiqama/alistiqama.m3u8",
+      "group": "قنوات عمانية",
+      "country": "OM",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Oman TV",
+      "streamUrl": "https://cdn-globecast.akamaized.net/live/eds/oman_tv/hls_roku/index.m3u8",
+      "group": "قنوات عمانية",
+      "country": "OM",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Oman TV Cultural",
+      "streamUrl": "https://partwota.cdn.mgmlcdn.com/omcultural/smil:omcultural.stream.smil/chunklist.m3u8",
+      "group": "قنوات عمانية",
+      "country": "OM",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Oman TV Mubashir",
+      "streamUrl": "https://partwota.cdn.mgmlcdn.com/omlive/smil:omlive.stream.smil/chunklist.m3u8",
+      "group": "قنوات عمانية",
+      "country": "OM",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Aniplus Asia",
+      "streamUrl": "https://amg18481-amg18481c1-amgplt0352.playout.now3.amagi.tv/playlist/amg18481-amg18481c1-amgplt0352/playlist.m3u8",
+      "group": "قنوات سنغافورية",
+      "country": "SG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Asian Food Network",
+      "streamUrl": "https://freem3u.xyz/api/live/play.m3u8?vid=215",
+      "group": "قنوات سنغافورية",
+      "country": "SG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CNA",
+      "streamUrl": "https://d2e1asnsl7br7b.cloudfront.net/7782e205e72f43aeb4a48ec97f66ebbe/index.m3u8",
+      "group": "قنوات سنغافورية",
+      "country": "SG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CNA International",
+      "streamUrl": "https://freem3u.xyz/api/live/play.m3u8?vid=112",
+      "group": "قنوات سنغافورية",
+      "country": "SG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CNA Originals",
+      "streamUrl": "https://amg01082-cna-amg01082c1-rlaxx-us-11304.playouts.now.amagi.tv/playlist.m3u8",
+      "group": "قنوات سنغافورية",
+      "country": "SG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CNBC Asia",
+      "streamUrl": "https://freem3u.xyz/api/live/play.m3u8?vid=9855",
+      "group": "قنوات سنغافورية",
+      "country": "SG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Channel 5",
+      "streamUrl": "https://cdn.qd.je/163189/ch5",
+      "group": "قنوات سنغافورية",
+      "country": "SG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Channel 8",
+      "streamUrl": "https://cdn.qd.je/163189/ch8",
+      "group": "قنوات سنغافورية",
+      "country": "SG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Channel U",
+      "streamUrl": "https://cdn.qd.je/163189/chu",
+      "group": "قنوات سنغافورية",
+      "country": "SG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "ZooMoo",
+      "streamUrl": "https://cdn-apse1-prod.tsv2.amagi.tv/linear/amg01553-blueantmediaasi-zoomoonz-samsungnz/playlist.m3u8",
+      "group": "قنوات سنغافورية",
+      "country": "SG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Baan Baan TV 73",
+      "streamUrl": "https://vdo.plathong.net/live8794/live8794/playlist.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 1",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv01.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 10",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv10.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 11",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv11.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 12",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv12.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 13",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv13.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 14",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv14.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 15",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv15.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 2",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv02.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 3",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv03.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 4",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv04.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 5",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv05.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 6",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv06.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 7",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv07.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 8",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv08.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DLTV 9",
+      "streamUrl": "https://cdn-live.dltv.ac.th/dltv09.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Halal TV",
+      "streamUrl": "https://vdo.plathong.net/Halaltv/Halaltv/playlist.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NBT 2 HD",
+      "streamUrl": "https://cdn-edge.iiptvcdn.com/live_event/smil:f180-054a-38d7-ce66-f7cf.smil/playlist.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NBT TV Chiang Mai",
+      "streamUrl": "https://cdn-edge.iiptvcdn.com/live_event/smil:4f6e-aa34-2034-5492-c82d.smil/playlist.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Rama Channel",
+      "streamUrl": "https://ramach.ddns.net/live/ramalive/index.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "SBB TV",
+      "streamUrl": "https://cdn-th-vip2.livestreaming.in.th/watsanghathan/watsanghathan/playlist.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV Muslim Thailand",
+      "streamUrl": "https://vdo.plathong.net/tvmuslim/tvmuslim/playlist.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Thai Parliament Television",
+      "streamUrl": "https://tv-live.tpchannel.org/live/tv.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Vipa TV",
+      "streamUrl": "https://fastly.live.brightcove.com/1846248737588002042/ap-southeast-1/6075037809001/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJob3N0IjoibzRoaGc2LmVncmVzcy5zYjBmOGsiLCJhY2NvdW50X2lkIjoiNjA3NTAzNzgwOTAwMSIsImVobiI6ImZhc3RseS5saXZlLmJyaWdodGNvdmUuY29tIiwiaXNzIjoiYmxpdmUtcGxheWJhY2stc291cmNlLWFwaSIsInN1YiI6InBhdGhtYXB0b2tlbiIsImF1ZCI6WyI2MDc1MDM3ODA5MDAxIl0sImp0aSI6IjE4NDYyNDg3Mzc1ODgwMDIwNDIifQ.HbjGHxGv87ivAdsCtAdEDjj2SVCfRnCUMYWn2fCkVPY/playlist-hls.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Zabb Channel",
+      "streamUrl": "https://vdo.plathong.net/flash7057/flash7057/playlist.m3u8",
+      "group": "قنوات تايلندية",
+      "country": "TH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "CGNTV Chinese",
+      "streamUrl": "https://d3e05csss9c272.cloudfront.net/out/v1/f0bf71c57581470fb9379f603e8f5d83/CGNWebLiveCN.m3u8",
+      "group": "قنوات تايوانية",
+      "country": "TW",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Hakka TV",
+      "streamUrl": "https://h5cul1yar48um3t.wcetv.com/hls/hakkatv.m3u8",
+      "group": "قنوات تايوانية",
+      "country": "TW",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Supreme Master TV",
+      "streamUrl": "https://lbs-us1.suprememastertv.com/720p.m3u8",
+      "group": "قنوات تايوانية",
+      "country": "TW",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "WXTV",
+      "streamUrl": "https://mobile.ccdntech.com/transcoder/_definst_/vod164_Live/live/chunklist_w1177047531.m3u8",
+      "group": "قنوات تايوانية",
+      "country": "TW",
       "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
       "contentRating": "",
       "enabled": true
