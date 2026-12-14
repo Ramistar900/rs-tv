@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 3,
+  "revision": 5,
   "updatedAt": "2026-12-14",
   "refreshMinutes": 15,
   "sources": [],
@@ -245,6 +245,798 @@
       "group": "القنوات الكردية",
       "country": "TR",
       "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Baku.TV",
+      "streamUrl": "https://rtmp.baku.tv/hls/bakutv.m3u8",
+      "group": "قنوات أذربيجانية",
+      "country": "AZ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "2x2",
+      "streamUrl": "https://bl.rutube.ru/livestream/392b4686b770bae2da6bf5ac4574add5/index.m3u8?e=2068731801&s=tenr-yHXUv1wibfka78s2A&scheme=https",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "3ABN Russia",
+      "streamUrl": "https://3abn.bozztv.com/3abn2/Rus_live/smil:Rus_live.smil/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "5 minut tishiny",
+      "streamUrl": "https://cdn-dvr.ntv.ru/5_minut_tishiny/index.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "86",
+      "streamUrl": "https://sitv.ru/hls/s86.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Abaza TV",
+      "streamUrl": "https://public.apsny.camera/tv_abaza_tv_to_site/index.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Astrahan 24",
+      "streamUrl": "https://streaming.astrakhan.ru/astrakhan24/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Astrahan.Ru Sport",
+      "streamUrl": "https://streaming.astrakhan.ru/astrakhanrusporthd/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Astrahan.Ru TV",
+      "streamUrl": "https://streaming.astrakhan.ru/astrakhanrulivehd/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "BST",
+      "streamUrl": "https://bsttv.bonus-tv.ru/cdn/bst/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Belgorod 24",
+      "streamUrl": "https://belnovosti.cdn.easyhoster.ru:8443/stream.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Channel 10",
+      "streamUrl": "https://bl.rutube.ru/livestream/c9e26bf5c003fd8d477200065ca1a05f/index.m3u8?e=2072611029&s=eqlTXebDP9wSWTZgre6BwQ&scheme=https",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Channel 12",
+      "streamUrl": "https://12channel.bonus-tv.ru/cdn/12channel_blackout/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Dagestan",
+      "streamUrl": "https://dagestan.mediacdn.ru/cdn/dagestan/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Enisey",
+      "streamUrl": "https://hls-eniseytv.cdnvideo.ru/eniseytv/stream1/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Eurasia",
+      "streamUrl": "https://infochh.trkeurasia.ru/hlsinfoch/infochhd.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "FON TV",
+      "streamUrl": "https://fontvlive.mediacdn.ru/stream/fontv/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Huzur TV",
+      "streamUrl": "https://hls-mycdn08724960135.cdnvideo.ru/mycdn08724960135/stream1/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Ingushetia",
+      "streamUrl": "https://ingushetia.mediacdn.ru/cdn/ingushetia/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Istoki",
+      "streamUrl": "https://istoki.tv/live/stream1/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Klukva TV",
+      "streamUrl": "https://klukva.mediacdn.ru/cdn/klukva/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kuban 24",
+      "streamUrl": "https://rt-sth-krdar-htlive.cdn.ngenix.net/hls/CH_R04_KUBAN24/variant.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kulinar TV",
+      "streamUrl": "https://api.alpaca.t62a.com/hls/9110/stream0.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kuraj-TV",
+      "streamUrl": "https://bsttv.bonus-tv.ru/cdn/kurai/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Leomax 24",
+      "streamUrl": "https://tvshops.bonus-tv.ru/cdn/shop24/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Magnat",
+      "streamUrl": "https://s1.tv-nano.com/Magnat_HD_5119705/video.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Moskva 24",
+      "streamUrl": "https://stream.smotrim.ru/hls/givc8/playlist.m3u8?entity=channel&id=798&sign=37881ef2e289f062ceff0dca6c24dc58",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Moskva. Doveriye",
+      "streamUrl": "https://stream.smotrim.ru/hls2/doverie/playlist_3.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Moy mir",
+      "streamUrl": "https://moymir.ru/hls/onair.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Muz Soyuz",
+      "streamUrl": "https://hls-tvsoyuz.cdnvideo.ru/tvsoyuz2/muzsoyuz.6fw0-58xp-acts-esy0/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NTK 21",
+      "streamUrl": "https://s97982.cdn.ngenix.net/hls/CH_R79_OTT_DV_HVSK_NTK/variant.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NTS",
+      "streamUrl": "https://peqk71plnjy.a.trbcdn.net/livemaster/w4kz7pki62_nts_tv/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NTV",
+      "streamUrl": "https://cdn.ntv.ru/ntv0/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NTV Law",
+      "streamUrl": "https://cdn.ntv.ru/th_pravo/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NTV Series",
+      "streamUrl": "https://cdn.ntv.ru/th_serial/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NTV Vitrina",
+      "streamUrl": "https://cdn.ntv.ru/vitrina/index.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NTV-Hit",
+      "streamUrl": "https://cdn.ntv.ru/th_hit/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Nevskiy",
+      "streamUrl": "https://cdn-dvr.ntv.ru/Nevskiy/index.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NovgorOblTV",
+      "streamUrl": "https://rt-nw-novg-htlive.cdn.ngenix.net/hls/CH_R02_NOVGORODTV/variant.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "OTV-Prim",
+      "streamUrl": "https://jz2lo90hnpy.a.trbcdn.net/livemaster/yo8gr_live-5gorrrfpouq.smil/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Otkritiy mir. Zdorove",
+      "streamUrl": "https://v4.proofix.ru/0mir/index.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Pervyy Respublikanskiy",
+      "streamUrl": "https://streaming.televizor-24-tochka.ru/live/27.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Prima",
+      "streamUrl": "https://tele2dvrnat01-02.cdnvideo.ru/stream/NAT_Prima/hls/index.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Pro Business",
+      "streamUrl": "https://tv-streaming.bsh.ru:21938/probusiness/probusiness.stream/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Prodvizhenie",
+      "streamUrl": "https://streaming.astrakhan.ru/proastrakhanhd/index.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RBK-TV",
+      "streamUrl": "https://online-video.rbc.ru/spb/rbctv_spb.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RT",
+      "streamUrl": "https://rt-glb.rttv.com/live/rtnews/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RT Arabic",
+      "streamUrl": "https://rt-arb.rttv.com/dvr/rtarab/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RT Balkan",
+      "streamUrl": "https://rt-srb.rttv.com/dvr/rtbalkan/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RT Documentary",
+      "streamUrl": "https://rt-rtd.rttv.com/dvr/rtdoc/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RT en Espanol",
+      "streamUrl": "https://rt-esp.rttv.com/dvr/rtesp/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTR-Planeta",
+      "streamUrl": "https://streaming.televizor-24-tochka.ru/live/211.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RU.TV",
+      "streamUrl": "https://bl.rutube.ru/livestream/b1eb8e90d7e636677b3eb73b4fcbb717/index.m3u8?e=2069285076&s=d-E-bxKy2v3EEJ94RQX9CA&scheme=https",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Russia-1",
+      "streamUrl": "https://stream.smotrim.ru/hls2/russia1_plus1/playlist_5.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Russia-24",
+      "streamUrl": "https://stream.smotrim.ru/hls2/givc11_hd/playlist_4.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Russia-K",
+      "streamUrl": "https://stream.smotrim.ru/hls2/russia_k/playlist_5.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "S1",
+      "streamUrl": "https://sitv.ru/hls/stv.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Salyam",
+      "streamUrl": "https://bsttv.bonus-tv.ru/cdn/salyam/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Samara-GIS",
+      "streamUrl": "https://tv.samaragis.ru/new/new/tracks-v1a1/mono.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sankt-Peterburg",
+      "streamUrl": "https://stream.smotrim.ru/hls2/ext_spbtv/playlist_5.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sever",
+      "streamUrl": "https://2vko9pchwon.a.trbcdn.net/livemaster/8ilgc_cw63ucn03p.smil/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Shef",
+      "streamUrl": "https://cdn-dvr.ntv.ru/Shef/index.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Shopping Live",
+      "streamUrl": "https://nonmirya7cc.a.trbcdn.net/livemaster/tzrz5_sazlypl5ot.smil/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Skoraya pomoshch",
+      "streamUrl": "https://cdn-dvr.ntv.ru/Skoraja_pomosh/index.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Smotrim 100% Detskoe",
+      "streamUrl": "https://stream.smotrim.ru/hls2/fasttv05/playlist_3.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Smotrim 100% Fakty",
+      "streamUrl": "https://stream.smotrim.ru/hls2/fasttv06/playlist_3.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Smotrim 100% Gorkogo",
+      "streamUrl": "https://stream.smotrim.ru/hls2/fasttv07/playlist_3.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Smotrim 100% Klassika",
+      "streamUrl": "https://stream.smotrim.ru/hls2/fasttv03/playlist_3.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Smotrim 100% Lyubov",
+      "streamUrl": "https://stream.smotrim.ru/hls2/fasttv01/playlist_2.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Smotrim 100% Muzhskoe",
+      "streamUrl": "https://stream.smotrim.ru/hls2/fasttv02/playlist_3.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Smotrim 100% Prazdnik",
+      "streamUrl": "https://stream.smotrim.ru/hls2/fasttv04/playlist_3.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Smotrim 100% Talk-show",
+      "streamUrl": "https://stream.smotrim.ru/hls2/fasttv09/playlist_3.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Smotrim 100% k 1",
+      "streamUrl": "https://stream.smotrim.ru/hls2/fasttv08/playlist_2.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Soyuz",
+      "streamUrl": "https://hls-tvsoyuz.cdnvideo.ru/tvsoyuz/soyuz/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Soyuzny",
+      "streamUrl": "https://souzny.mediacdn.ru/cdn/souzny/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Subbota!",
+      "streamUrl": "https://bl.rutube.ru/livestream/310744c10a5809da38aa445c952976da/index.m3u8?e=2066519758&s=dmUf6BUQzDBTwtQOseAfog&scheme=https",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Surgut 24",
+      "streamUrl": "https://sitv.ru/vgtrk/stv.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Svoyo TV",
+      "streamUrl": "https://svoetv.mediacdn.ru/cdn/svoetv/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Tamyr",
+      "streamUrl": "https://bstonline.mediacdn.ru/cdn/tamyr/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TeleDom",
+      "streamUrl": "https://iam-profi.ru/hls-live/livepkgr/_definst_/liveevent/td720.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Telplus",
+      "streamUrl": "https://streaming.astrakhan.ru/telplushd/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Tsargrad TV",
+      "streamUrl": "https://bl.rutube.ru/livestream/91815da4edb167b5bd617bae490e57da/index.m3u8?e=2070278263&s=is_mLq_kjPYLsOJ4qj85tw&scheme=https",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "U",
+      "streamUrl": "https://bl.rutube.ru/livestream/5c9327074e25ca86f3111d4085cbbb65/index.m3u8?e=2066519758&s=9cPc1rCGu6M932eqrifRhQ&scheme=https",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Univer TV",
+      "streamUrl": "https://cdn.universmotri.ru/live/smil:univer.smil/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Vesti FM",
+      "streamUrl": "https://stream.smotrim.ru/hls2/vesti_fm/playlist_4.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Vmeste-RF",
+      "streamUrl": "https://qcpdqumitwf.a.trbcdn.net/livemastersrt/pr4mw_lvie-vmesterf-srt.smil/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Za! TV",
+      "streamUrl": "https://streaming.televizor-24-tochka.ru/live/25.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Zvezda",
+      "streamUrl": "https://tvzvezda.bonus-tv.ru/cdn/tvzvezda/playlist.m3u8",
+      "group": "قنوات روسية",
+      "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
       "contentRating": "",
       "enabled": true
     }
