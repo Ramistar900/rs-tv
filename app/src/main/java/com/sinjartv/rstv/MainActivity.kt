@@ -2185,7 +2185,14 @@ private fun LiveContent(
                     EmptyState("لا توجد نتائج", "جرّب اسماً أو تصنيفاً آخر.")
                 }
             } else {
-                val categories = remember(orderedGroups) { listOf("الكل") + orderedGroups.map { it.first }.take(12) }
+                val religionCategories = remember(channels) {
+                    RamiReligionCategory.ALL.filter { label ->
+                        channels.any { RamiReligionCategory.of(it.name, it.group) == label }
+                    }
+                }
+                val categories = remember(orderedGroups, religionCategories) {
+                    listOf("الكل") + religionCategories + orderedGroups.map { it.first }.take(12)
+                }
                 val activeCategory = if (selectedCategory in categories) selectedCategory else "الكل"
                 val numberByUrl = remember(channels) {
                     channels.withIndex().associate { it.value.streamUrl to it.index + 1 }
@@ -2206,7 +2213,13 @@ private fun LiveContent(
                         )
                     }
                 }
-                val groupedChannels = orderedGroups.filter { activeCategory == "الكل" || it.first == activeCategory }
+                val groupedChannels = when {
+                    activeCategory == "الكل" -> orderedGroups
+                    activeCategory in religionCategories -> listOf(
+                        activeCategory to channels.filter { RamiReligionCategory.of(it.name, it.group) == activeCategory }
+                    )
+                    else -> orderedGroups.filter { it.first == activeCategory }
+                }
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
