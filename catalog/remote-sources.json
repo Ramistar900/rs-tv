@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 5,
+  "revision": 6,
   "updatedAt": "2026-12-14",
   "refreshMinutes": 15,
   "sources": [],
@@ -1036,6 +1036,2445 @@
       "streamUrl": "https://tvzvezda.bonus-tv.ru/cdn/tvzvezda/playlist.m3u8",
       "group": "قنوات روسية",
       "country": "RU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "ACTV",
+      "streamUrl": "https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/4db788c7/index.m3u8",
+      "group": "قنوات بلجيكية",
+      "country": "BE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "BX1",
+      "streamUrl": "https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/7ec67c8d/index.m3u8",
+      "group": "قنوات بلجيكية",
+      "country": "BE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Bouke",
+      "streamUrl": "https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/e1ccc6aa/index.m3u8",
+      "group": "قنوات بلجيكية",
+      "country": "BE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "EbS",
+      "streamUrl": "https://streams.prd.commavservices.eu/live/ebs/index.m3u8",
+      "group": "قنوات بلجيكية",
+      "country": "BE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "EbS+",
+      "streamUrl": "https://streams.prd.commavservices.eu/live/ebsplus/index.m3u8",
+      "group": "قنوات بلجيكية",
+      "country": "BE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Fun Vision",
+      "streamUrl": "https://funradiovisionhd.vedge.infomaniak.com/livecast/ik:funradiovisionhd/manifest.m3u8",
+      "group": "قنوات بلجيكية",
+      "country": "BE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "JapanimTV",
+      "streamUrl": "https://foxkidstv.be:3369/stream/play.m3u8",
+      "group": "قنوات بلجيكية",
+      "country": "BE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Notele",
+      "streamUrl": "https://streaming01.divercom.be/notele_live/direct.stream/playlist.m3u8",
+      "group": "قنوات بلجيكية",
+      "country": "BE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV Lux",
+      "streamUrl": "https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/764748cd/index.m3u8",
+      "group": "قنوات بلجيكية",
+      "country": "BE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Tele MB",
+      "streamUrl": "https://dlgt0tdl2hpq3.cloudfront.net/rtbf/clr-rtbf/d14f1e64/index.m3u8",
+      "group": "قنوات بلجيكية",
+      "country": "BE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Nar-TV",
+      "streamUrl": "https://streaming.nartv.fi/live/ngrp:NAR_TV.stream_all/playlist.m3u8",
+      "group": "قنوات فنلندية",
+      "country": "FI",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Navahang TV",
+      "streamUrl": "https://hls.navahang.live/hls/stream.m3u8",
+      "group": "قنوات فنلندية",
+      "country": "FI",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Onni TV",
+      "streamUrl": "https://onnitv.digitacdn.net/live/ott/onnitv/playlist.m3u8",
+      "group": "قنوات فنلندية",
+      "country": "FI",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "4 Music",
+      "streamUrl": "https://musichls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "6ter",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/6ter_fr/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "AB1",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/ab1/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "ADN TV+",
+      "streamUrl": "https://d3b73b34o7cvkq.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-gz2sgqzp076kf/adn.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Action",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/action/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Africa 24",
+      "streamUrl": "https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Africa 24 English",
+      "streamUrl": "https://edge20.vedge.infomaniak.com/livecast/ik:africa24english/manifest.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Africa 24 Sport",
+      "streamUrl": "https://africa24.vedge.infomaniak.com/livecast/ik:africa24sport/manifest.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Africanews English",
+      "streamUrl": "https://cdn-euronews.akamaized.net/live/eds/africanews-en/25049/index.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Africanews French",
+      "streamUrl": "https://cdn-euronews.akamaized.net/live/eds/africanews-fr/25050/index.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Air Connect TV",
+      "streamUrl": "https://tv.airconnectradio.com/live.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Alpe d'Huez TV",
+      "streamUrl": "https://edge13.vedge.infomaniak.com/livecast/ik:adhtv/manifest.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Animaux",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/animaux/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Automoto la chaine",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/automoto/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "BFM2",
+      "streamUrl": "https://d1ib1gsg71oarf.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-scp7wda722jph/BFM2_FR.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Brionnais TV",
+      "streamUrl": "https://stream2.mandarine.media/brionnaistv/brionnaistv/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "C Star",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/cstar/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Caillou",
+      "streamUrl": "https://do7nccdsswstc.cloudfront.net/v1/manifest/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-1aso0bc668saa/a5233c83-f772-4a81-959a-45ec7877ef61/5.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Cannes Lerins TV",
+      "streamUrl": "https://vdo2.pro-fhi.net:3628/live/uppodsfqlive.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Chasse & Peche",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/chasse_et_peche/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Cine Nanar",
+      "streamUrl": "https://zylo-cinenanar-rakuten.amagi.tv/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Cine Western",
+      "streamUrl": "https://amg00711-zylo-amg00711c8-rakuten-uk-2686.playouts.now.amagi.tv/playlist/amg00711-zylofast-cinewestern-rakutenuk/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Comedy Central",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/comedy_central_en/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Crime District",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/crime_district/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DBM TV",
+      "streamUrl": "https://dbmtv.vedge.infomaniak.com/livecast/dbmtv/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Emotion L",
+      "streamUrl": "https://rakutenaa-zylo-emotional-rakuten-r1zkm.amagi.tv/playlist/rakutenAA-zylo-emotional-rakuten/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Euronews English",
+      "streamUrl": "https://cdn-euronews.akamaized.net/live/eds/euronews-en/25002/index.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Euronews French",
+      "streamUrl": "https://cdn-euronews.akamaized.net/live/eds/euronews-fr/25026/index.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Euronews German",
+      "streamUrl": "https://cdn-euronews.akamaized.net/live/eds/euronews-de/25027/index.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Euronews Greek",
+      "streamUrl": "https://cdn-euronews.akamaized.net/live/eds/euronews-el/25068/index.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Euronews Hungarian",
+      "streamUrl": "https://cdn-euronews.akamaized.net/live/eds/euronews-hu/25075/index.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Euronews Italian",
+      "streamUrl": "https://cdn-euronews.akamaized.net/live/eds/euronews-it/25085/index.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Euronews Portuguese",
+      "streamUrl": "https://cdn-euronews.akamaized.net/live/eds/euronews-pt/25040/index.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Euronews Russian",
+      "streamUrl": "https://cdn-euronews.akamaized.net/live/eds/euronews-ru/25071/index.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Euronews Spanish",
+      "streamUrl": "https://iptv.bitred.cl/euronews/index.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Eurosport 1",
+      "streamUrl": "https://s7.iptv-24.net/1439/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Eurosport 2",
+      "streamUrl": "https://s7.iptv-24.net/1452/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Evandis Gospel TV",
+      "streamUrl": "https://evandis.streamakaci.tv/str_evandis_evandis/str_evandis_multi/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "FashionTV Paris L'Original",
+      "streamUrl": "https://edge-fast3.evrideo.tv/bfdbb576-83f7-11f0-9f89-0200170e3e04_1000028043_HLS/manifest.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "FashionTV Secrets",
+      "streamUrl": "https://ssai.aniview.com/api/v1/hls/stream.m3u8?AVS_SSAIID=67c0c39764ad6f7dab07aa0b&AV_APPNAME=[ADS.APP_NAME]&AV_APPPKGNAME=[ADS.APP_BUNDLE]&AV_APPSTOREURL=[ADS.APP_STORE_URL]&AV_CCPA=[ADS.US_PRIVACY]&AV_CLIENT_SECTION=ftv_secrets&AV_CONSENT=[ADS.GDPR_CONSENT]&AV_CONTENT_CAT=IAB7&AV_CONTENT_CHANNEL=&AV_CONTENT_CONTEXT=&AV_CONTENT_EPISODE=&AV_CONTENT_GENRE=fashion+and+lifestyle&AV_CONTENT_ID=[ADS.VIDAA_ADS_CONTENTID]&AV_CONTENT_KEYWORDS=&AV_CONTENT_LANGUAGE=en&AV_CONTENT_LENGTH=&AV_CONTENT_NETWORK=&AV_CONTENT_PROVIDER=FTV&AV_CONTENT_RATING=R&AV_CONTENT_SEASON=&AV_CONTENT_SERIES=&AV_CONTENT_TITLE=&AV_CONTENT_URL=&AV_DNT=[ADS.DNT]&AV_GDPR=[ADS.GDPR]&AV_HEIGHT=[ADS.H]&AV_IDFA=[ADS.IFA]&AV_IFA_TYPE=[ADS.IFA_TYPE]&AV_LANGUAGE=[ADS.DEVICE_LANGUAGE]&AV_OSVERS=[ADS.DEVICE_OSV]&AV_RTB_DEVICE_TYPE=[ADS.DEVICE_TYPE]&AV_VAUTH=[ADS.VAUTH]&AV_WIDTH=[ADS.W]&Content_Id=[ADS.ADS_CONTENTID]&ads.vidaa_ads_param=1191723366&cb=[CACHEBUSTER]&content_channel_name=ftv+-fashiontv+Secrets&content_livestream=1",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "France 2",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_2/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "France 24",
+      "streamUrl": "https://freem3u.xyz/api/live/play.m3u8?vid=96",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "France 3",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_3_nice/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "France 4",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_4/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "France 5",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_5/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Franceinfo",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/france_info/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Frequence Novelas",
+      "streamUrl": "https://d20oth1416y9a1.cloudfront.net/playlist/amg00711-zylofast-frequencenovelas-rakutenus/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Generations TV",
+      "streamUrl": "https://event.vedge.infomaniak.com/livecast/ik:generation-tv/manifest.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Gong",
+      "streamUrl": "https://amg01596-gongnetworks-gong-ono-vh5f2.amagi.tv/1080p-vtt/index.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "HANDICAP TV",
+      "streamUrl": "https://srv.webtvmanager.fr:3697/stream/play.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Histoire TV",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/histoire/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Into Crime",
+      "streamUrl": "https://amg00711-zylo-amg00711c10-rakuten-fr-6731.playouts.now.amagi.tv/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "L'Equipe",
+      "streamUrl": "https://dq37unyetkpcz.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-m04j89j7k5gtp/LEquipe_FR.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "LCI",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/lci/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Le Figaro TV Ile-de-France",
+      "streamUrl": "https://figarotv-live.freecaster.com/live/freecaster/figarotv.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "M6 Music",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/m6_music_hits/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "MTV",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/mtv/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Mangas",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/mangas/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Melody",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/melody/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "MyZen TV",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/myzen_tv/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NOVO19",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/novo_19/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Nickelodeon",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/nickelodeon/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Nickelodeon Junior",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/nickelodeon_junior/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Nicktoons",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/nicktoons/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "P2M TV",
+      "streamUrl": "https://vdo2.pro-fhi.net:3207/stream/play.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Paris Premiere",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/paris_premiere/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Cinema",
+      "streamUrl": "https://cinehls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Comedy",
+      "streamUrl": "https://comedyhls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Docs",
+      "streamUrl": "https://scihls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Family",
+      "streamUrl": "https://familyhls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Fight",
+      "streamUrl": "https://fighthls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Folk",
+      "streamUrl": "https://sonhls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Iranian",
+      "streamUrl": "https://irhls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Junior",
+      "streamUrl": "https://junhls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Korea",
+      "streamUrl": "https://korhls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Medical",
+      "streamUrl": "https://phd2hls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Nostalgia",
+      "streamUrl": "https://noshls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Plus",
+      "streamUrl": "https://euhls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Series",
+      "streamUrl": "https://onehls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Travel",
+      "streamUrl": "https://ptravelhls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Turkiye",
+      "streamUrl": "https://turkhls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Persiana Vibe",
+      "streamUrl": "https://raphls.persiana.live/hls/stream.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Puissance TV",
+      "streamUrl": "https://event.vedge.infomaniak.com/livecast/ik:puissancetelevision/manifest.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Qwest TV",
+      "streamUrl": "https://qwestjazz-rakuten.amagi.tv/hls/amagi_hls_data_rakutenAA-qwestjazz-rakuten/CDN/master.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Qwest TV Jazz & Beyond",
+      "streamUrl": "https://cdn-ue1-prod.tsv2.amagi.tv/linear/qwestAAAA-qwestjazz-uk-samsungtv/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RMC Decouverte",
+      "streamUrl": "https://d16zzycxcd0m0r.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-hixvx5kymecr9/RMC_Decouverte_FR.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RMC Life",
+      "streamUrl": "https://d3dcdjv6dx07iz.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-eaaww2dyp3iih/RMC_Life_FR.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RMC Story",
+      "streamUrl": "https://d15aro46bnpfm8.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-fqkqiax1078up/RMC_Story_FR.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RT France",
+      "streamUrl": "https://rt-fra.rttv.com/dvr/rtfrance/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Science & Vie TV",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/science_et_vie/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "ScreamIN",
+      "streamUrl": "https://rakutenaa-zylo-screamin-rakuten-p11ej.amagi.tv/playlist/rakutenAA-zylo-screamin-rakuten/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Serie Club",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/serie_club/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sony One Blacklist",
+      "streamUrl": "https://d1x87j1jmcypab.cloudfront.net/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sony One Favoris",
+      "streamUrl": "https://d21fkiqbljd83t.cloudfront.net/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sony One Hits Action",
+      "streamUrl": "https://d1tvu4639eiqii.cloudfront.net/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sony One Hits Comedie",
+      "streamUrl": "https://d3nvxupr08boay.cloudfront.net/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TF1",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/tf1/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TF1 Series Films",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/tf1_series_films/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TFX",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/tfx/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TMC",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/tmc_fr/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV Breizh",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/tv_breizh/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV3V",
+      "streamUrl": "https://tv3v.live-kd.com/live/tv3v/livestream/index.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV5MONDE Chefs",
+      "streamUrl": "https://tvf-tv5ch.otteravision.com/tvf/tv5ch/tv5ch.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV5Monde Style",
+      "streamUrl": "https://ott.tv5monde.com/Content/HLS/Live/channel(style1)/variant.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV7 Colmar",
+      "streamUrl": "https://tv7.live-kd.com/live/tv7/livestream/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Tebeo TV",
+      "streamUrl": "https://tebeo.streamakaci.tv/tebeo/tebeo-multi/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Teva",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/teva/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Toute l'Histoire",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/toute_lhistoire/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Trace Brazuca",
+      "streamUrl": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01131-tracetv-tracebrazuca-samsungbr/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Trace Latina",
+      "streamUrl": "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01131-tracetv-tracelatinait-samsungit/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Trace Sport Stars",
+      "streamUrl": "https://amg01131-tracetv-amg01131c2-stirr-us-4392.playouts.now.amagi.tv/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Trace Urban",
+      "streamUrl": "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01131-tracetv-traceurbanit-samsungit/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Ushuaia TV",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/ushuaia/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "W9",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/w9_fr/live.livx/playlist.m3u8",
+      "group": "قنوات فرنسية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "16tv Budapest",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/freerelay/16tv.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "7.TV",
+      "streamUrl": "https://stream.y5.hu/stream/stream_bekescsaba/stream.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Alfold TV",
+      "streamUrl": "https://cloudfront41.lexanetwork.com:1344/relay01/livestream006.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Bajai TV",
+      "streamUrl": "https://cloudfront41.lexanetwork.com:1344/relay01/livestream002.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Balaton TV",
+      "streamUrl": "https://stream.iptvservice.eu/hls/balatontv.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Budapest Europa Televizio",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/freerelay/bpetv.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "City TV",
+      "streamUrl": "https://citytv.hu/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Gyongyosi TV",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/relay44_1/HDE043.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Hevizi TV",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/relay03/livestream003.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kanizsa TV",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/freerelay/kanizsavtv.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Karcag TV",
+      "streamUrl": "https://cloudfront41.lexanetwork.com:1344/relay03/livestream003.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Komaromi Televizio",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/relay01/HDE017.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Mora-Net TV",
+      "streamUrl": "https://stream.moranettv.hu/live/index.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Oroszlanyi Varosi Televizio",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/relay01/broadcast002.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Oxygen Music",
+      "streamUrl": "https://oxygenmusic.hu:2443/hls/oxygenmusic.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "SIXO TV",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/relay01/HDE038.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Szolnok TV",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/relay01/livestream004.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV Keszthely",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/freerelay/keszthelyivtv.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Tatai TV",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/relay01/broadcast006.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TelePaks",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/relay02/livestream004.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "XV TV",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/relay01/HDE051.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Zalaegerszegi TV",
+      "streamUrl": "https://cloudfront44.lexanetwork.com:1344/freerelay/zegtv.sdp/playlist.m3u8",
+      "group": "قنوات مجرية",
+      "country": "HU",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "1AlmereTV",
+      "streamUrl": "https://d3472rjicrodic.cloudfront.net/nlpo/clr-nlpo/709d5260/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "1Twente TV",
+      "streamUrl": "https://ms7.mx-cd.net/dtv-11/198-989148/1Twente_TV.smil/chunklist_w954512639_b4292608_slNLD.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "A1 TV",
+      "streamUrl": "https://stream.a1mediagroep.nl/hls/a1tv.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "AT5",
+      "streamUrl": "https://takeoff.jetstre.am/?account=atvijf&file=live&output=playlist.m3u8&protocol=https&service=wowza&type=live",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Altena TV",
+      "streamUrl": "https://dnx1f4sl30ba2.cloudfront.net/nlpo/clr-nlpo/altenatv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Assen TV",
+      "streamUrl": "https://takeoff.jetstre.am/?account=OmroepAssen&file=OmroepAssenTV/playlist.m3u8&output=playlist.m3u8&protocol=https&service=webdav&type=live",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "BEATTV",
+      "streamUrl": "https://tv.beatfm.nl/live.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DTV Den Bosch",
+      "streamUrl": "https://rrr.sz.xlcdn.com/?account=dtvmaasland&file=dtv2&output=playlist.m3u8&protocol=https&service=wowza&type=live",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DTV Maashorst",
+      "streamUrl": "https://rrr.sz.xlcdn.com/?account=dtvmaasland&file=dtv3&output=playlist.m3u8&protocol=https&service=wowza&type=live",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "DTV Oss & Bernheze",
+      "streamUrl": "https://rrr.sz.xlcdn.com/?account=dtvmaasland&file=dtv1&output=playlist.m3u8&protocol=https&service=wowza&type=live",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Dance Television",
+      "streamUrl": "https://m1b2.worldcast.tv/dancetelevisionone/2/dancetelevisionone.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "FomixTV",
+      "streamUrl": "https://stream.fomixmedia.nl/FomixTV/video.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Haarlem105 TV",
+      "streamUrl": "https://d2qm50imcbcfqx.cloudfront.net/nlpo/clr-nlpo/haarlem105/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Hype Visual Radio",
+      "streamUrl": "https://streammix.alsolnet.com/hyperadio/live/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "INFAST",
+      "streamUrl": "https://insighttv-samsung-canada.amagi.tv/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "INTRAVEL",
+      "streamUrl": "https://amg00861-amg00861c10-rakuten-uk-3152.playouts.now.amagi.tv/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "INWILD",
+      "streamUrl": "https://amg00861-terninternation-inwild-samsungau-3qrga.amagi.tv/playlist/amg00861-terninternation-inwild-samsungau/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "InTrouble",
+      "streamUrl": "https://amg00861-amg00861c6-rlaxx-uk-3951.playouts.now.amagi.tv/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "InWonder",
+      "streamUrl": "https://amg00861-terninternation-inwonder-samsungau-1k63k.amagi.tv/playlist/amg00861-terninternation-inwonder-samsungau/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "L1 TV",
+      "streamUrl": "https://d34pj260kw1xmk.cloudfront.net/live/l1/tv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "LEO Middelse TV",
+      "streamUrl": "https://ms7.mx-cd.net/tv/238-2061506/Omroep_LEO_TV.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "LON TV",
+      "streamUrl": "https://streamingserver02.omroepnuenen.nl/lon/lonweb/chunklist_w1463772894.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Langstraat TV",
+      "streamUrl": "https://d1qpgfi3ivud4k.cloudfront.net/nlpo/clr-nlpo/langstraat/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Lansingerland TV",
+      "streamUrl": "https://ms7.mx-cd.net/tv/278-3414514/RTV_Lansingerland.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "MerweTV",
+      "streamUrl": "https://d2ycaxub5x98iw.cloudfront.net/nlpo/clr-nlpo/merwetv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NH",
+      "streamUrl": "https://takeoff.jetstre.am/?account=nhnieuws&file=live&output=playlist.m3u8&protocol=https&service=wowza&type=live",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NOOS TV",
+      "streamUrl": "https://ms2.mx-cd.net/tv/276-2860564/Omroep_NOOS.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "OOG TV",
+      "streamUrl": "https://d1xcc1603wntzx.cloudfront.net/nlpo/clr-nlpo/oogtv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "OPEN Rotterdam TV",
+      "streamUrl": "https://ms2.mx-cd.net/tv/141-573555/OPEN_Rotterdam.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "ORTS TV",
+      "streamUrl": "https://ms7.mx-cd.net/tv/200-1006554/ORTS_TV.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep Brabant",
+      "streamUrl": "https://d3slqp9xhts6qb.cloudfront.net/live/omroepbrabant/tv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep Dommelland",
+      "streamUrl": "https://de68fck4398ez.cloudfront.net/nlpo/clr-nlpo/omroepdommelland/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep Flevoland",
+      "streamUrl": "https://d5ms27yy6exnf.cloudfront.net/live/omroepflevoland/tv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep Gelderland",
+      "streamUrl": "https://d2od87akyl46nm.cloudfront.net/live/omroepgelderland/tvgelderland-hls/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep Hoeksche Waard",
+      "streamUrl": "https://ms2.mx-cd.net/tv/272-2641704/Hoeksche_Waard_TV.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep Land van Cuijk",
+      "streamUrl": "https://d3go236bg358u.cloudfront.net/nlpo/clr-nlpo/omroeplandvancuijk/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep Lingewaard",
+      "streamUrl": "https://highvolume02.streampartner.nl/omroeplingewaard_1/omroeplingewaard_1/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep Peelrand",
+      "streamUrl": "https://ms7.mx-cd.net/dtv-11/208-1258878/Omroep_Peelrand_TV.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep Sudwest",
+      "streamUrl": "https://d2ecwd3cgy6wo0.cloudfront.net/nlpo/clr-nlpo/omroepsudwest/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep Tilburg",
+      "streamUrl": "https://ms7.mx-cd.net/tv/184-782326/Omroep_Tilburg_TV.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep Venlo",
+      "streamUrl": "https://d2pqcu7r58rgg1.cloudfront.net/nlpo/clr-nlpo/omroepvenlo/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep Venray",
+      "streamUrl": "https://d3j015sg8r68y.cloudfront.net/nlpo/clr-nlpo/omroepvenray/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep West",
+      "streamUrl": "https://d1axml5ozykh3g.cloudfront.net/live/omroepwest/tv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omroep Zeeland",
+      "streamUrl": "https://d3isaxd2t6q8zm.cloudfront.net/live/omroepzeeland/tv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omrop Fryslan",
+      "streamUrl": "https://s-d15f8b0b.b.cdn.bluebillywig.com/live/omropfryslan/f8f68bd5/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Podium.TV",
+      "streamUrl": "https://rrr.sz.xlcdn.com/?account=ndc_mediagroep&file=NDC1&output=playlist.m3u8&service=wowza&type=live",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Podium.TV 2",
+      "streamUrl": "https://rrr.sz.xlcdn.com/?account=ndc_mediagroep&file=NDC2&output=playlist.m3u8&service=wowza&type=live",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Podium.TV 3",
+      "streamUrl": "https://rrr.sz.xlcdn.com/?account=ndc_mediagroep&file=NDC3&output=playlist.m3u8&service=wowza&type=live",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Qmusic",
+      "streamUrl": "https://stream.qmusic.nl/qmusic/videohls.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RN7",
+      "streamUrl": "https://streams.rn7.nl/memfs/49823eea-a17d-4e39-a435-75b6d60df96e.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RPL Woerden",
+      "streamUrl": "https://d1893oi5c6e5u0.cloudfront.net/nlpo/clr-nlpo/rpltvwoerden/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV 1",
+      "streamUrl": "https://dy7fxpkq4ggk8.cloudfront.net/nlpo/clr-nlpo/rtv1/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV Drenthe",
+      "streamUrl": "https://cdn.rtvdrenthe.nl/live/rtvdrenthe/tv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV Horizon",
+      "streamUrl": "https://tv.rtvhorizon.nl/hls/horizon/1_2/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV LOVE",
+      "streamUrl": "https://d2o8iss0ldenh4.cloudfront.net/nlpo/clr-nlpo/rtvlove/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV Meppel",
+      "streamUrl": "https://d2eanln3bsfb0d.cloudfront.net/nlpo/clr-nlpo/rtvmeppel/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV Noord",
+      "streamUrl": "https://media.rtvnoord.nl/live/rtvnoord/tv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV Noord Extra",
+      "streamUrl": "https://media.rtvnoord.nl/live/rtvnoord/extra/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV Oost",
+      "streamUrl": "https://d34cg2bnc08ruf.cloudfront.net/live/rtvoost/tv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV Purmerend",
+      "streamUrl": "https://ms2.mx-cd.net/dtv-10/268-2641474/RTV_Purmerend_TV.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV Rijnmond",
+      "streamUrl": "https://dcur8bjarl5c2.cloudfront.net/live/rijnmond/tv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV Rijnstreek TV",
+      "streamUrl": "https://ms7.mx-cd.net/tv/290-3222276/RTV_Rijnstreek.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV Utrecht",
+      "streamUrl": "https://d18rwjdhpr8dcw.cloudfront.net/live/rtvutrecht/rtvutrecht/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV Veluwezoom TV",
+      "streamUrl": "https://dt4pogjgi3q8s.cloudfront.net/nlpo/clr-nlpo/rtvveluwezoom/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV Westerwolde",
+      "streamUrl": "https://media.rtvwesterwolde.nl/hls/live/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Radio Aalsmeer TV",
+      "streamUrl": "https://radioaalsmeer.nl:4443/live/tv.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RadioNL TV",
+      "streamUrl": "https://stream.radionl.tv/radionltv/radionltv/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Regio90 TV",
+      "streamUrl": "https://ms2.mx-cd.net/dtv-02/260-2403096/Regio90TV.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "SBS6 Classics",
+      "streamUrl": "https://sbs6classic.prd1.talpatvcdn.nl/v1/master/8ada1ed2ae3b9c3db6fc5e604cfa78fc7d2d745e/sbs6classic_ssai/fea54560ba684701a2143f33a9cf4489/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Salto 1",
+      "streamUrl": "https://d11lnfpmek70tc.cloudfront.net/nlpo/clr-nlpo/2103d417/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Salto 2",
+      "streamUrl": "https://d11lnfpmek70tc.cloudfront.net/nlpo/clr-nlpo/bad78523/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Schie TV",
+      "streamUrl": "https://d2n2i1jp4j20kw.cloudfront.net/nlpo/clr-nlpo/schietv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Studio Rheden",
+      "streamUrl": "https://stream.studiorhedenlive.nl/hlstv/stream.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Studio040 TV",
+      "streamUrl": "https://d591ovpa48r6h.cloudfront.net/nlpo/clr-nlpo/studio040tv/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TMF",
+      "streamUrl": "https://tmf-nl-nl.fast.rakuten.tv/v1/master/0547f18649bd788bec7b67b746e47670f558b6b2/production-hls-aes128-yourchannels-10-restreaming/bitok/eyJzdGlkIjoiMzUzNGNiZTAtNWY4MS00ZmU4LWE1NGYtYjgyMjJmMTM3ZmZjIiwibWt0IjoibmwiLCJjaCI6IjEwIiwicHRmIjo1fQ%3D%3D/mpgmedia/TMF/TMF_NL/TMF_NL.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "UStad",
+      "streamUrl": "https://d18rwjdhpr8dcw.cloudfront.net/live/rtvutrecht/ustad/index.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Vechtdal TV",
+      "streamUrl": "https://ms2.mx-cd.net/tv/81-334271/VechtdalTV.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "WOS",
+      "streamUrl": "https://ms2.mx-cd.net/dtv-11/99-660295/WOS.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "WeertFM TV",
+      "streamUrl": "https://ms2.mx-cd.net/tv/151-573495/WeertFM_TV.smil/playlist.m3u8",
+      "group": "قنوات هولندية",
+      "country": "NL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV Ostfold",
+      "streamUrl": "https://streamnorge.com:8088/hls/tvo.m3u8",
+      "group": "قنوات نرويجية",
+      "country": "NO",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "4 Fun Kids",
+      "streamUrl": "https://stream.4fun.tv:8889/hls/4fk.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "4 Fun TV",
+      "streamUrl": "https://stream.4fun.tv:8888/hls/4f.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "American Crime Channel",
+      "streamUrl": "https://d39g1vxj2ef6in.cloudfront.net/v1/master/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod-rakuten-stitched/master.m3u8?ads.xumo_channelId=88883104",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "BTB",
+      "streamUrl": "https://emisja.btb.j00r.us/iptv/session/1/live.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "BTB 2",
+      "streamUrl": "https://emisja.btb.j00r.us/iptv/session/2/hls.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "BTB 3",
+      "streamUrl": "https://emisja3.btb.j00r.us/iptv/session/3/live.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "BTB Info",
+      "streamUrl": "https://emisja2.btb.j00r.us/iptv/session/4/hls.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Bialogardzka Telewizja Kablowa",
+      "streamUrl": "https://bsmbialogard.pl/live/index.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Bigtime",
+      "streamUrl": "https://103f01c3ff79408e83c9212f8a374ecc.mediatailor.us-east-1.amazonaws.com/v1/master/0fb304b2320b25f067414d481a779b77db81760d/RakutenTV-eu_BjgtjmeDarmoweFilmy/playlist.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Dr G Medical Examiner",
+      "streamUrl": "https://d39g1vxj2ef6in.cloudfront.net/v1/master/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod-rakuten-stitched/master.m3u8?ads.xumo_channelId=88883008",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "EWTN Poland",
+      "streamUrl": "https://cdn3.wowza.com/1/ZHdrMWt1NjlDSzFu/bzdDVG10/hls/live/playlist.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Euronews",
+      "streamUrl": "https://cdn-euronews.akamaized.net/live/eds/euronews-pl/26382/index.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Grjngo",
+      "streamUrl": "https://b6c7c7d1020a4588982ca7c2625f85d1.mediatailor.us-east-1.amazonaws.com/v1/master/0fb304b2320b25f067414d481a779b77db81760d/RakutenTV-eu_GrjngoWesterny/playlist.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Moconomy",
+      "streamUrl": "https://3ee905090d464be5a51478fd9c642e93.mediatailor.us-east-1.amazonaws.com/v1/master/44f73ba4d03e9607dcd9bebdcb8494d86964f1d8/RakutenTV-pl_Moconomy/playlist.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NewTV",
+      "streamUrl": "https://1409502578.rsc.cdn77.org/live/stream-1/chunklist.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Polsat X",
+      "streamUrl": "https://bingbang.kotmiuaczek.workers.dev/?id=1594464",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Puls 2",
+      "streamUrl": "https://edge01.cdn.emitel.pl/bpk-tv/Puls2_HD/hbbtv-hls/index.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RACER International",
+      "streamUrl": "https://amg00378-mavtv-amg00378c2-rakuten-us-1048.playouts.now.amagi.tv/playlist/amg00378-mavtvfast-motorsportsnetwork-rakutenus/playlist.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RADIO CLUB DJ TV",
+      "streamUrl": "https://radioclubdj.pro/stream/tv.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Red Carpet TV International",
+      "streamUrl": "https://fast-rakuten.okast.tv/fa2e8c4385712f9a9076eaf728c751de/channels/1a6ecfaa-40c6-41b8-8634-595c424f856e/21f67fd1-4d21-43ba-8ad8-3afac9982c25/master.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Remonty TV",
+      "streamUrl": "https://prx-y5cf8.4vod.tv/playout/repl-abr67/index.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Royalworld",
+      "streamUrl": "https://ac76260b1102416c93f3d20958bfeb4b.mediatailor.us-east-1.amazonaws.com/v1/master/44f73ba4d03e9607dcd9bebdcb8494d86964f1d8/RakutenTV-pl_Royalworld/playlist.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sfera TV",
+      "streamUrl": "https://stream.sferatv.pl/sferatvlive/live.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Super Express TV",
+      "streamUrl": "https://prx-y5cf8.mediatool.tv/playout/sepl-abr67/index.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TNA Wrestling Channel",
+      "streamUrl": "https://d39g1vxj2ef6in.cloudfront.net/v1/master/3fec3e5cac39a52b2132f9c66c83dae043dc17d4/prod-rakuten-stitched/master.m3u8?ads.xumo_channelId=88883039",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TOP Barca",
+      "streamUrl": "https://amg17560-fcb-amg17560c1-rakuten-uk-4891.playouts.now.amagi.tv/playlist/amg17560-fcbarcelona-topbarcaenglish-rakutenuk/playlist.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV Puls",
+      "streamUrl": "https://edge06.cdn.emitel.pl/bpk-tv/Puls2_HD/hbbtv-hls/index.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV Regionalna Lubin",
+      "streamUrl": "https://tvregfull.mailfull.pl/tvregfull/memfs/e64b3e05-649c-4939-9ff6-584e79285ccd.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TVK SMNT",
+      "streamUrl": "https://tvk.smnt.pl/memfs/cf3a66ef-133a-4579-86da-5995ab23ae2a.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TVK Stella",
+      "streamUrl": "https://stream.tvkstella.pl/stella/stella.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TVN",
+      "streamUrl": "https://bingbang.kotmiuaczek.workers.dev/?id=3342",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Telewizja Biznesowa",
+      "streamUrl": "https://s-pl-01.mediatool.tv/playout/tbpl-abr/index.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Telewizja Jaslo",
+      "streamUrl": "https://cdn01.aztv.pl/live_tvjaslo/live_tvjaslo.stream/playlist.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Telewizja Regionalna Zary",
+      "streamUrl": "https://tvregfull.mailfull.pl/tvregfull/memfs/e64b3e05-649c-4939-9ff6-584e79285ccd_output_0.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Telewizja Relax",
+      "streamUrl": "https://srv1.streamingo.pl/memfs/be50f17e-6579-4bdf-86b1-31207aec85b8.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Twoja.TV",
+      "streamUrl": "https://stream.twoja.tv/ttv_hls/live.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Viasat Explore Classic",
+      "streamUrl": "https://da9c49fa.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLXBsX1ZpYXNhdEV4cGxvcmVfSExT/playlist.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "W Polsce PL",
+      "streamUrl": "https://str.onnetwork.tv/hls/onnet-358726_hi/index.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "World Billiards",
+      "streamUrl": "https://9a81dd4ee3884d0dbcacafaf0d81327a.mediatailor.us-east-1.amazonaws.com/v1/master/04fd913bb278d8775298c26fdca9d9841f37601f/RakutenTV-eu_BilliardsTV/playlist.m3u8",
+      "group": "قنوات بولندية",
+      "country": "PL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "ATG Live",
+      "streamUrl": "https://kanal75xto-llhls.akamaized.net/live/Data/atg-kanal-15-02a-rr/HLS-Legacy-HL/atg-kanal-15-02a-rr.m3u8",
+      "group": "قنوات سويدية",
+      "country": "SE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Di TV",
+      "streamUrl": "https://cdn0-03837-liveedge0.dna.ip-only.net/03837-liveedge0/smil:03837-tx4/playlist.m3u8",
+      "group": "قنوات سويدية",
+      "country": "SE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Expressen TV",
+      "streamUrl": "https://cdn0-03837-liveedge0.dna.ip-only.net/03837-liveedge0/smil:03837-tx2/playlist.m3u8",
+      "group": "قنوات سويدية",
+      "country": "SE",
       "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
       "contentRating": "",
       "enabled": true
