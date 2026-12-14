@@ -41,7 +41,8 @@ internal fun HomeChannelRow(
     number: Int,
     channel: RSTVChannel,
     active: Boolean,
-    onPlay: () -> Unit
+    onPlay: () -> Unit,
+    progress: Float? = null
 ) {
     val logo = rememberRamiLogoBitmap(channel.logoUrl)
     val shape = RoundedCornerShape(14.dp)
@@ -82,6 +83,15 @@ internal fun HomeChannelRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (progress != null) {
+                Spacer(Modifier.height(6.dp))
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)),
+                    color = AccentGold,
+                    trackColor = Color(0xFF2A2A33)
+                )
+            }
         }
         Spacer(Modifier.width(10.dp))
         Text(
@@ -138,4 +148,13 @@ internal fun ProgrammeHeroCard(programme: GuideProgramme, nowMillis: Long) {
             trackColor = Color(0xFF2A2A33)
         )
     }
+}
+
+/** Progress (0..1) of the programme on air now, or null when the guide has nothing for this channel. */
+internal fun currentProgrammeProgress(channel: RSTVChannel, programmes: List<GuideProgramme>): Float? {
+    val tvgId = channel.tvgId?.takeIf { it.isNotBlank() } ?: return null
+    val now = System.currentTimeMillis()
+    val programme = programmes.firstOrNull { it.channelId == tvgId && it.startMillis <= now && it.endMillis > now } ?: return null
+    val total = (programme.endMillis - programme.startMillis).coerceAtLeast(1L)
+    return ((now - programme.startMillis).toFloat() / total).coerceIn(0f, 1f)
 }

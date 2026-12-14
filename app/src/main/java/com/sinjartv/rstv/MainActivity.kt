@@ -1541,6 +1541,7 @@ private fun ScreenBody(
         )
         RSTVTab.HOME, RSTVTab.LIVE -> LiveContent(
             programmes = programmes,
+            onOpenSearch = { onNavigate(RSTVTab.SEARCH) },
             channels = channels,
             selectedChannel = selectedChannel,
             isFullscreenPlayer = isFullscreenPlayer,
@@ -1848,6 +1849,7 @@ private fun LiveContent(
     skippedUnsafeLinks: Int,
     activePlaybackType: String,
     programmes: List<GuideProgramme> = emptyList(),
+    onOpenSearch: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -2059,6 +2061,9 @@ private fun LiveContent(
                     fontWeight = FontWeight.Bold
                 )
                 Icon(Icons.Outlined.Tv, contentDescription = null, tint = AccentGold, modifier = Modifier.size(22.dp))
+                IconButton(onClick = { onOpenSearch() }) {
+                    Icon(Icons.Outlined.Search, contentDescription = "بحث", tint = SoftWhite)
+                }
                 IconButton(onClick = {
                     RoyalUiSounds.play(context, RoyalUiSound.NAV_OPEN_MENU)
                     showChannelTable = true
@@ -2236,6 +2241,7 @@ private fun LiveContent(
                         }
                         items(groupChannels, key = { it.streamUrl }) { channel ->
                             HomeChannelRow(
+                                progress = currentProgrammeProgress(channel, programmes),
                                 number = numberByUrl[channel.streamUrl] ?: 0,
                                 channel = channel,
                                 active = selectedChannel?.streamUrl == channel.streamUrl,
