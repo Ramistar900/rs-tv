@@ -2144,12 +2144,14 @@ private fun LiveContent(
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
-                            RamiPlayerControls(
-                                player = player,
-                                programme = currentProgramme(selectedChannel, programmes),
-                                onFullscreen = onEnterFullscreen,
-                                modifier = Modifier.align(Alignment.BottomCenter)
-                            )
+                            player?.let { activePlayer ->
+                                RamiPlayerControls(
+                                    player = activePlayer,
+                                    programme = currentProgramme(selectedChannel, programmes),
+                                    onFullscreen = onEnterFullscreen,
+                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                )
+                            }
                             Text(
                                 "● مباشر",
                                 color = Color.White,
