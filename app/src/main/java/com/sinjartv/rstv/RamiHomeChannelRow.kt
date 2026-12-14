@@ -14,7 +14,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.Pause
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.VolumeOff
+import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.media3.common.Player
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -157,4 +173,77 @@ internal fun currentProgrammeProgress(channel: RSTVChannel, programmes: List<Gui
     val programme = programmes.firstOrNull { it.channelId == tvgId && it.startMillis <= now && it.endMillis > now } ?: return null
     val total = (programme.endMillis - programme.startMillis).coerceAtLeast(1L)
     return ((now - programme.startMillis).toFloat() / total).coerceIn(0f, 1f)
+}
+
+/** Programme on air now for a channel, or null when the guide has nothing for it. */
+internal fun currentProgramme(channel: RSTVChannel, programmes: List<GuideProgramme>): GuideProgramme? {
+    val tvgId = channel.tvgId?.takeIf { it.isNotBlank() } ?: return null
+    val now = System.currentTimeMillis()
+    return programmes.firstOrNull { it.channelId == tvgId && it.startMillis <= now && it.endMillis > now }
+}
+
+/** Tracks whether the player is playing, so the play/pause icon stays correct. */
+@Composable
+internal fun rememberPlayerIsPlaying(player: Player): State<Boolean> {
+    val state = remember(player) { mutableStateOf(player.isPlaying) }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                state.value = isPlaying
+            }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+    return state
+}
+
+/**
+ * Controls drawn over the bottom edge of the player: play/pause, mute, the clock with the
+ * programme end time (when the guide has it), and fullscreen. Each button does its job on the player.
+ */
+@Composable
+internal fun RamiPlayerControls(
+    player: Player,
+    programme: GuideProgramme?,
+    onFullscreen: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isPlaying by rememberPlayerIsPlaying(player)
+    var muted by remember { mutableStateOf(false) }
+    val fmt = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US).apply {
+        timeZone = java.util.TimeZone.getTimeZone("Asia/Damascus")
+    }
+    val nowText = fmt.format(java.util.Date())
+    val timeText = programme?.let { "$nowText / ${fmt.format(java.util.Date(it.endMillis))}" } ?: nowText
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000))))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = { if (player.isPlaying) player.pause() else player.play() }) {
+            Icon(
+                if (isPlaying) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
+                contentDescription = if (isPlaying) "إيقاف مؤقت" else "تشغيل",
+                tint = Color.White
+            )
+        }
+        IconButton(onClick = {
+            muted = !muted
+            player.volume = if (muted) 0f else 1f
+        }) {
+            Icon(
+                if (muted) Icons.Outlined.VolumeOff else Icons.Outlined.VolumeUp,
+                contentDescription = if (muted) "تشغيل الصوت" else "كتم الصوت",
+                tint = Color.White
+            )
+        }
+        Text(timeText, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.weight(1f))
+        IconButton(onClick = onFullscreen) {
+            Icon(Icons.Outlined.Fullscreen, contentDescription = "ملء الشاشة", tint = Color.White)
+        }
+    }
 }
