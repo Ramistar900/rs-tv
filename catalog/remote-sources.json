@@ -1,8 +1,252 @@
 {
   "schemaVersion": 1,
-  "revision": 1,
-  "updatedAt": "2026-11-26",
+  "revision": 3,
+  "updatedAt": "2026-12-14",
   "refreshMinutes": 15,
   "sources": [],
-  "channels": []
+  "channels": [
+    {
+      "name": "Sterk TV",
+      "streamUrl": "https://hlspackager.akamaized.net/live/DB/STERK_TV/HLS/STERK_TV.m3u8",
+      "group": "القنوات الكردية",
+      "country": "BE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Cira TV",
+      "streamUrl": "https://hlspackager.akamaized.net/live/DB/CIRA_TV/HLS/CIRA_TV.m3u8",
+      "group": "القنوات الكردية",
+      "country": "DE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "4Kurd",
+      "streamUrl": "https://4kuhls.persiana.live/hls/stream.m3u8",
+      "group": "القنوات الكردية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Afarin TV",
+      "streamUrl": "https://65f16f0fdfc51.streamlock.net/afarinTV/livestream/playlist.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Al Iraqia Kurdish",
+      "streamUrl": "https://imn-live.esite-lab.com/hls/iraqia-kurdish.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Avar TV",
+      "streamUrl": "https://avr.host247.net/live/AvarTv/playlist.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "EmanTv",
+      "streamUrl": "https://avr.host247.net/live/emantv/playlist.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "FarmodaTV",
+      "streamUrl": "https://avr.host247.net/live/FarmodaTV/playlist.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kurd Channel",
+      "streamUrl": "https://kurdchhls.wns.live/hls/stream.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kurdistan 24",
+      "streamUrl": "https://hlspackager.akamaized.net/live/DB/K24/HLS/K24.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kurdsat",
+      "streamUrl": "https://hlspackager.akamaized.net/live/DB/KURDSAT_HD/HLS/KURDSAT_HD.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kurdsat News",
+      "streamUrl": "https://hlspackager.akamaized.net/live/DB/KURDSAT_NEWS/HLS/KURDSAT_NEWS.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Mixkurdy",
+      "streamUrl": "https://avr.host247.net/live/Mix-kurdy/playlist.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NRT Sport",
+      "streamUrl": "https://andam.uk/ytlive/nrtsport/index.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Payam TV",
+      "streamUrl": "https://hlspackager.akamaized.net/live/DB/PAYAM_TV/HLS/PAYAM_TV.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Rudaw TV",
+      "streamUrl": "https://hlspackager.akamaized.net/live/DB/RUDAW/HLS/RUDAW.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Waar TV",
+      "streamUrl": "https://hlspackager.akamaized.net/live/DB/WAAR_HD/HLS/WAAR_HD.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IQ",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Atrak TV",
+      "streamUrl": "https://ncdn.telewebion.ir/atrak/live/playlist.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "West Azerbaijan TV",
+      "streamUrl": "https://ncdn.telewebion.ir/azarbayjangharbi/live/playlist.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Zagros TV",
+      "streamUrl": "https://ncdn.telewebion.ir/zagros/live/playlist.m3u8",
+      "group": "القنوات الكردية",
+      "country": "IR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Komala TV",
+      "streamUrl": "https://komhls.wns.live/hls/stream.m3u8",
+      "group": "القنوات الكردية",
+      "country": "SE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Rojava TV",
+      "streamUrl": "https://hlspackager.akamaized.net/live/DB/ROJAVA_HD/HLS/ROJAVA_HD.m3u8",
+      "group": "القنوات الكردية",
+      "country": "SY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Ronahi TV",
+      "streamUrl": "https://hlspackager.akamaized.net/live/DB/RONAHI_TV/HLS/RONAHI_TV.m3u8",
+      "group": "القنوات الكردية",
+      "country": "SY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Ilke TV",
+      "streamUrl": "https://stream.ilketv.com.tr/hls/ilkecanli.m3u8",
+      "group": "القنوات الكردية",
+      "country": "TR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sercem TV",
+      "streamUrl": "https://canli.sercemtv.com.tr/hls/0/stream.m3u8",
+      "group": "القنوات الكردية",
+      "country": "TR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TRT Kurdi",
+      "streamUrl": "https://tv-trtkurdi.medya.trt.com.tr/master.m3u8",
+      "group": "القنوات الكردية",
+      "country": "TR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Zarok TV",
+      "streamUrl": "https://zindikurmanci.zaroktv.com.tr/hls/stream.m3u8",
+      "group": "القنوات الكردية",
+      "country": "TR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo / Telewebion)",
+      "contentRating": "",
+      "enabled": true
+    }
+  ]
 }
