@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 21,
+  "revision": 22,
   "updatedAt": "2026-12-15",
   "refreshMinutes": 15,
   "sources": [
@@ -27,6 +27,79 @@
       "attribution": "Nexonic IPTV playlist/index data: CC0 1.0. أسماء القنوات وشعاراتها وعلاماتها مملوكة لأصحابها. هذا المصدر لا يضمن تفويض مالك الحقوق للبث أو إعادة التوزيع.",
       "allowedHosts": [
         "raw.githubusercontent.com"
+      ],
+      "enabled": true,
+      "autoSync": true,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "doubo-worldwide-live",
+      "name": "Doubo — قنوات إنترنت عالمية مجانية",
+      "description": "دليل عالمي يومي لقنوات التلفزيون المجانية التي ينشرها أصحاب البث عبر الإنترنت. يضم دولاً وفئات متعددة؛ قد تتكرر القنوات مع المصادر الأخرى وتُزال الروابط غير الصالحة عند التحديث.",
+      "playlistUrl": "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/index.m3u",
+      "provider": "Doubo Public Channel Directory — CC BY 4.0 index",
+      "attribution": "Doubo Public Channel Directory — CC BY 4.0 for link selection/index. القنوات وروابط البث والبرامج والعلامات تخص أصحابها؛ ترخيص الفهرس لا يمنح ترخيص إعادة بث المحتوى.",
+      "allowedHosts": [
+        "cdn.jsdelivr.net",
+        "raw.githubusercontent.com"
+      ],
+      "enabled": true,
+      "autoSync": true,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "doubo-arabic-live",
+      "name": "Doubo — القنوات العربية",
+      "description": "قائمة لغة عربية مستقلة لقنوات التلفزيون المجانية المنشورة عبر الإنترنت، تُحدّث يومياً. قد تتداخل مع القنوات الموجودة في القائمة العالمية.",
+      "playlistUrl": "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/ara.m3u",
+      "provider": "Doubo Public Channel Directory — Arabic language package",
+      "attribution": "Doubo Public Channel Directory — CC BY 4.0 for link selection/index. لا ينقل ذلك حقوق البرامج أو العلامات ولا يثبت حق إعادة البث.",
+      "allowedHosts": [
+        "cdn.jsdelivr.net",
+        "raw.githubusercontent.com"
+      ],
+      "enabled": true,
+      "autoSync": true,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "doubo-kurdish-live",
+      "name": "Doubo — القنوات الكردية",
+      "description": "قائمة لغة كردية مستقلة، تضم قنوات كردية منشورة مجاناً عبر الإنترنت من عدة دول. القائمة العالمية قد تحتوي القنوات نفسها.",
+      "playlistUrl": "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/kur.m3u",
+      "provider": "Doubo Public Channel Directory — Kurdish language package",
+      "attribution": "Doubo Public Channel Directory — CC BY 4.0 for link selection/index. القنوات والمحتوى والعلامات تخص أصحابها؛ لا يوجد ترخيص شامل لإعادة البث.",
+      "allowedHosts": [
+        "cdn.jsdelivr.net",
+        "raw.githubusercontent.com"
+      ],
+      "enabled": true,
+      "autoSync": true,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "iptv-org-arabic-language",
+      "name": "IPTV-org — مرشحو القنوات العربية",
+      "description": "قائمة اكتشاف مجتمعية للقنوات المصنفة باللغة العربية. روابطها مرشحة وليست اعتماداً رسمياً؛ تُستبعد الروابط غير HTTPS من الاستيراد.",
+      "playlistUrl": "https://iptv-org.github.io/iptv/languages/ara.m3u",
+      "provider": "IPTV-org community language index — unofficial candidates",
+      "attribution": "IPTV-org community-maintained playlist. المصدر المجتمعي لا يثبت حقوق إعادة التوزيع أو موافقة جهة البث.",
+      "allowedHosts": [
+        "iptv-org.github.io"
+      ],
+      "enabled": true,
+      "autoSync": true,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "iptv-org-kurdish-language",
+      "name": "IPTV-org — مرشحو القنوات الكردية",
+      "description": "قائمة اكتشاف مجتمعية للقنوات المصنفة باللغة الكردية، تشمل أكثر من لهجة ومناطق بث متعددة. ليست اعتماداً من جهات البث.",
+      "playlistUrl": "https://iptv-org.github.io/iptv/languages/kur.m3u",
+      "provider": "IPTV-org community language index — unofficial candidates",
+      "attribution": "IPTV-org community-maintained playlist. الفحص التقني والتوفر العام لا يثبتان حق إعادة التوزيع.",
+      "allowedHosts": [
+        "iptv-org.github.io"
       ],
       "enabled": true,
       "autoSync": true,
