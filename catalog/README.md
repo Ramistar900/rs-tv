@@ -13,9 +13,9 @@ The package directory is grouped by region and country. Arabic country packages 
 
 ## Automatically synced official IPTV channels
 
-The central «مصادر IPTV» catalogue includes a separate official-tier M3U feed generated from the **Nexonic Verified** playlist. The import keeps only entries that the upstream project classifies as its official tier (no `x-tier="community"`), and further requires HTTPS HLS `.m3u8` URLs, country/group metadata, and no embedded credentials or token/signature/expiry query parameters. Community-tier streams are excluded even when they pass a technical check.
+The central «مصادر IPTV» catalogue includes a separate official-tier M3U feed generated from the **Nexonic Verified** playlist. The import keeps only entries that the upstream project classifies as its official tier (no `x-tier="community"`), and further requires HTTPS HLS `.m3u8` URLs, country/group metadata, and no embedded credentials or token/signature/expiry query parameters. Community-tier streams and radio-only stations are excluded even when they pass a technical check.
 
-Initial catalogue snapshot (15 December 2026): **558 official-tier channel entries**, including **28 Arabic-language entries**. The upstream verified playlist is checked repeatedly and describes this subset as channels that broadcasters themselves publish free to the public. RS TV refreshes its filtered M3U snapshot daily through GitHub Actions; the app auto-syncs it every 6 hours without user setup or an APK update.
+Initial catalogue snapshot (15 December 2026): **552 official-tier TV channel entries**, including **28 Arabic-language entries**. The upstream verified playlist is checked repeatedly and describes this subset as channels that broadcasters themselves publish free to the public. RS TV refreshes its filtered M3U snapshot daily through GitHub Actions; the app auto-syncs it every 6 hours without user setup or an APK update.
 
 - Upstream verified playlist: https://nexonic-technologies.github.io/nexonic-iptv/playlists/verified.m3u
 - Upstream tier and admission rules: https://github.com/nexonic-technologies/nexonic-iptv/blob/main/docs/TIERS.md
