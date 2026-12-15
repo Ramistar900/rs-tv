@@ -44,7 +44,10 @@ def is_official_https_hls(extinf: str, stream_url: str) -> bool:
             return False
     except ValueError:
         return False
-    return bool(attrs.get("group-title") and attrs.get("tvg-country") and (attrs.get("tvg-name") or extinf.split(",", 1)[-1].strip()))
+    name = attrs.get("tvg-name") or extinf.split(",", 1)[-1].strip()
+    if "radio" in name.lower() and "tv" not in name.lower():
+        return False
+    return bool(attrs.get("group-title") and attrs.get("tvg-country") and name)
 
 
 def select_official_entries(content: str) -> list[tuple[str, str]]:
