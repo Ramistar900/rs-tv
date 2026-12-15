@@ -133,6 +133,17 @@
       },
       "status": "candidate_source_requires_channel_level_review",
       "notes": "Expanded category-specific views of the same IPTV-org worldwide channel dataset. These endpoints improve discovery and browsing but are subsets/overlaps of the master and must never be added to unique channel totals as independent channels. Excludes adult and undefined categories. Technical checks and public reachability do not establish rights."
+    },
+    {
+      "id": "nexonic-official-verified",
+      "name": "Nexonic IPTV — official verified tier",
+      "type": "curated_official_free_live_tv_m3u",
+      "url": "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/official-broadcaster-verified.m3u",
+      "upstream": "https://raw.githubusercontent.com/nexonic-technologies/nexonic-iptv/main/playlists/verified.m3u",
+      "upstream_policy": "Only records without x-tier=community are admitted; these are the upstream project's official-tier records. HTTPS HLS only; community tier, HTTP, credential-bearing and signed/tokenized URLs are excluded.",
+      "upstream_license": "CC0 1.0 for Nexonic playlist/data; broadcaster trademarks and underlying programme rights remain with their owners.",
+      "refresh": "Daily GitHub Actions workflow; the Android app auto-syncs the playlist every 6 hours.",
+      "notes": "The upstream publisher states that official-tier entries are free streams published by the broadcaster itself and have recorded evidence. Its technical verification does not guarantee playback from every territory/device or grant RS TV a blanket rebroadcast licence."
     }
   ],
   "channel_record_required_fields": [
