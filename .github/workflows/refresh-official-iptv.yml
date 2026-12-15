@@ -1,4 +1,4 @@
-name: Refresh official free IPTV catalogue
+name: Refresh official and community IPTV catalogues
 
 on:
   pull_request:
@@ -7,6 +7,7 @@ on:
       - "tools/refresh_official_iptv.py"
       - "tools/test_refresh_official_iptv.py"
       - "catalog/official-broadcaster-verified.m3u"
+      - "catalog/community-verified-iptv.m3u"
       - ".github/workflows/refresh-official-iptv.yml"
   workflow_dispatch:
   schedule:
@@ -40,12 +41,12 @@ jobs:
       - name: Commit updated catalogue
         if: github.event_name != 'pull_request'
         run: |
-          if [ -z "$(git status --porcelain -- catalog/official-broadcaster-verified.m3u)" ]; then
-            echo "Official IPTV catalogue is unchanged."
+          if [ -z "$(git status --porcelain -- catalog/official-broadcaster-verified.m3u catalog/community-verified-iptv.m3u)" ]; then
+            echo "IPTV catalogues are unchanged."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add catalog/official-broadcaster-verified.m3u
-          git commit -m "Refresh official free IPTV channel catalogue"
+          git add catalog/official-broadcaster-verified.m3u catalog/community-verified-iptv.m3u
+          git commit -m "Refresh official and community IPTV catalogues"
           git push origin HEAD:main
