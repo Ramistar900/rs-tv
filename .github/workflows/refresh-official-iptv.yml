@@ -36,7 +36,7 @@ jobs:
       - name: Test catalogue filters
         working-directory: tools
         run: python -m unittest test_refresh_official_iptv.py -v
-      - name: Refresh official-tier channel list
+      - name: Refresh official and community channel lists
         run: python tools/refresh_official_iptv.py
       - name: Commit updated catalogue
         if: github.event_name != 'pull_request'
