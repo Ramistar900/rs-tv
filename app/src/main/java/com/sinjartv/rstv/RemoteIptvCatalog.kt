@@ -26,7 +26,7 @@ internal data class RemoteIptvCatalogSnapshot(
  */
 internal object RemoteIptvCatalog {
     const val CATALOG_URL =
-        "https://raw.githubusercontent.com/Ramistar900/rs-tv/feat/auto-populated-iptv-channels/catalog/remote-sources.json"
+        "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/remote-sources.json"
 
     private const val PREFS = "rs_tv_remote_iptv_catalog"
     private const val CACHE_KEY = "catalog_json"
