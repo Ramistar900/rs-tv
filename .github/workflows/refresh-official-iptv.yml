@@ -1,6 +1,13 @@
 name: Refresh official free IPTV catalogue
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/refresh_official_iptv.py"
+      - "tools/test_refresh_official_iptv.py"
+      - "catalog/official-broadcaster-verified.m3u"
+      - ".github/workflows/refresh-official-iptv.yml"
   workflow_dispatch:
   schedule:
     - cron: "31 4 * * *"
@@ -20,7 +27,7 @@ jobs:
       - name: Check out main
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event.pull_request.head.sha || 'main' }}
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -31,6 +38,7 @@ jobs:
       - name: Refresh official-tier channel list
         run: python tools/refresh_official_iptv.py
       - name: Commit updated catalogue
+        if: github.event_name != 'pull_request'
         run: |
           if [ -z "$(git status --porcelain -- catalog/official-broadcaster-verified.m3u)" ]; then
             echo "Official IPTV catalogue is unchanged."
