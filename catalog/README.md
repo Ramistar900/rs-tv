@@ -4,7 +4,7 @@ RS TV discovers and imports live television through IPTV playlist sources (M3U/M
 
 ## IPTV packages are the channel-discovery entry point
 
-The standalone «العالمية» tab and YouTube live-discovery tab are not part of the current navigation. The «مصادر IPTV» screen is the channel-package directory. It downloads a selected playlist; it does not play video inside the source page and does not replace the user's own local playlist. Imported channels are available from «البث المباشر».
+The standalone «العالمية» tab and YouTube live-discovery tab are not part of the current navigation. The «مصادر IPTV» screen displays centrally discovered IPTV channels automatically, grouped by their channel category. Viewers can play a channel directly from this screen; the same channels are also included in «البث المباشر». No manual source addition or playlist download is required for the central catalogue. Optional local M3U imports remain separate from the central catalogue and the user's own local playlist.
 
 The package directory is grouped by region and country. Arabic country packages are listed separately, including:
 - سوريا، لبنان، العراق، فلسطين، الأردن، مصر، السعودية، الإمارات، البحرين، الكويت، قطر، عُمان، اليمن، السودان، ليبيا، تونس، الجزائر، المغرب، موريتانيا، الصومال، جيبوتي، وجزر القمر.
