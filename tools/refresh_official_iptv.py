@@ -15,7 +15,7 @@ UPSTREAM = "https://raw.githubusercontent.com/nexonic-technologies/nexonic-iptv/
 OUTPUT = Path("catalog/official-broadcaster-verified.m3u")
 MAX_BYTES = 8 * 1024 * 1024
 MIN_CHANNELS = 100
-ATTRIBUTE = re.compile(r"""([A-Za-z0-9_-]+)\\s*=\\s*("([^"]*)"|'([^']*)'|([^ ,]+))""")
+ATTRIBUTE = re.compile(r"""([A-Za-z0-9_-]+)[ ]*=[ ]*("([^"]*)"|'([^']*)'|([^ ,]+))""")
 BLOCKED_HOSTS = ("youtube.com", "youtu.be", "googlevideo.com", "twitch.tv", "facebook.com", "dailymotion.com")
 
 
