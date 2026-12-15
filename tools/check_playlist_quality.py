@@ -62,6 +62,8 @@ SOURCES = [
     ("freecasthub", "https://raw.githubusercontent.com/freecasthub/public-iptv/main/playlist.m3u"),
     ("m3upt-portuguese", "https://raw.githubusercontent.com/LITUATUI/M3UPT/main/M3U/M3UPT.m3u"),
     ("romaxa-world-auto-checked", "https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/index.m3u"),
+    ("nexonic-official-verified", "https://raw.githubusercontent.com/Ramistar900/rs-tv/feat/auto-populated-iptv-channels/catalog/official-broadcaster-verified.m3u"),
+    ("nexonic-community-verified", "https://raw.githubusercontent.com/Ramistar900/rs-tv/feat/auto-populated-iptv-channels/catalog/community-verified-iptv.m3u"),
 ]
 
 # Doubo publishes one separate M3U file per country/region. The country lists overlap
