@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 13,
+  "revision": 15,
   "updatedAt": "2026-12-14",
   "refreshMinutes": 15,
   "sources": [],
@@ -23905,6 +23905,213 @@
       "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_music/live.livx/playlist.m3u8",
       "group": "قنوات سعودية",
       "country": "SA",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "ZNS-TV",
+      "streamUrl": "https://zns-edge1.streamcomedia.cloud/znstv13/zns1080p_stream/playlist.m3u8",
+      "group": "قنوات بهاماسية",
+      "country": "BS",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Bonce TV",
+      "streamUrl": "https://seswa.bonce.tv/hls/bonceswa.m3u8",
+      "group": "قنوات كوراساوية",
+      "country": "CW",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "MBC Masr",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/mbc_masr/live.livx/playlist.m3u8",
+      "group": "قنوات مصرية",
+      "country": "EG",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "ETV",
+      "streamUrl": "https://edge12.vedge.infomaniak.com/livecast/ik:etvgp/manifest.m3u8",
+      "group": "قنوات غوادلوبية",
+      "country": "GP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Madras FM TV",
+      "streamUrl": "https://edge12.vedge.infomaniak.com/livecast/ik:madrasfmtv/manifest.m3u8",
+      "group": "قنوات غوادلوبية",
+      "country": "GP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RHT Guadeloupe",
+      "streamUrl": "https://edge12.vedge.infomaniak.com/livecast/ik:livehautetension/manifest.m3u8",
+      "group": "قنوات غوادلوبية",
+      "country": "GP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Nevis Television",
+      "streamUrl": "https://media.slactech.com:1936/NTvDirect/ngrp:NTvDirect_all/playlist.m3u8",
+      "group": "قنوات سانت كيتس",
+      "country": "KN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "ZIZ TV",
+      "streamUrl": "https://media.slactech.com:1936/ZIZDirect/ZIZDirect/playlist.m3u8",
+      "group": "قنوات سانت كيتس",
+      "country": "KN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Korean Central Television",
+      "streamUrl": "https://stream.intchoson.com/kctv/index.m3u8",
+      "group": "قنوات كورية شمالية",
+      "country": "KP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Ryongnamsan Television",
+      "streamUrl": "https://live.koryocdn.org/ryongnamsan/index.m3u8",
+      "group": "قنوات كورية شمالية",
+      "country": "KP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sports Television",
+      "streamUrl": "https://live.koryocdn.org/sports/index.m3u8",
+      "group": "قنوات كورية شمالية",
+      "country": "KP",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV Niksic",
+      "streamUrl": "https://tv.rtv-niksic.me/hls/stream.m3u8",
+      "group": "قنوات الجبل الأسود",
+      "country": "ME",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TVCG MNE",
+      "streamUrl": "https://rtcg-live-open.morescreens.com/RTCG_1_004/playlist.m3u8",
+      "group": "قنوات الجبل الأسود",
+      "country": "ME",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Meie TV Mali",
+      "streamUrl": "https://meietv.eglisemeiemali.org/hls/meie.m3u8",
+      "group": "قنوات مالية",
+      "country": "ML",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Med.TV",
+      "streamUrl": "https://med-tv-it.fast.rakuten.tv/v1/master/0547f18649bd788bec7b67b746e47670f558b6b2/production-hls-aes128-medtv-1-restreaming/bitok/eyJzdGlkIjoiMGUzYjU2OWQtYTY3NC00ZDQxLThmZmMtNjA2NWU5YzMwNTViIiwibWt0IjoiaXQiLCJjaCI6IjUiLCJwdGYiOjV9/hls/main.m3u8",
+      "group": "قنوات مالطية",
+      "country": "MT",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Althania",
+      "streamUrl": "https://live.kwikmotion.com/syriatv02live/syriatv02.smil/playlist.m3u8",
+      "group": "قنوات سورية",
+      "country": "SY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Halab Today TV",
+      "streamUrl": "https://mn-nl.mncdn.com/halabtoday/livestream/index.m3u8",
+      "group": "قنوات سورية",
+      "country": "SY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kohavision",
+      "streamUrl": "https://gjirafa-video-live.gjirafa.net/gjvideo-livestream/lj9-pxm-o53-rp0/tracks-v4a1/mono.m3u8",
+      "group": "قنوات كوسوفية",
+      "country": "XK",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTK 3",
+      "streamUrl": "https://gjirafa-video-live.gjirafa.net/gjvideo-livestream/rtk3/index.m3u8",
+      "group": "قنوات كوسوفية",
+      "country": "XK",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RTV21",
+      "streamUrl": "https://gjirafa-video-live.gjirafa.net/gjvideo-live/2cz-npl-jfn-9he/tracks-v2a1/mono.m3u8",
+      "group": "قنوات كوسوفية",
+      "country": "XK",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "T7",
+      "streamUrl": "https://gjirafa-video-live.gjirafa.net/gjvideo-livestream-specific/1z8-byc-4ee-lc9/index.m3u8",
+      "group": "قنوات كوسوفية",
+      "country": "XK",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV Arta",
+      "streamUrl": "https://gjirafa-video-live.gjirafa.net/gjvideo-live/mps-vgx-u9p-qv1/index.m3u8",
+      "group": "قنوات كوسوفية",
+      "country": "XK",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TV Syri",
+      "streamUrl": "https://gjirafa-video-live.gjirafa.net/gjvideo-live/xej-xnb-ba0-kup/index.m3u8",
+      "group": "قنوات كوسوفية",
+      "country": "XK",
       "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
       "contentRating": "",
       "enabled": true
