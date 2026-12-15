@@ -17,6 +17,14 @@ class OfficialIptvRefreshTests(unittest.TestCase):
         self.assertFalse(is_official_https_hls(meta, "http://cdn.example.org/live/index.m3u8"))
         self.assertFalse(is_official_https_hls(meta, "https://cdn.example.org/live/index.m3u8?token=secret"))
 
+    def test_rejects_radio_only_stations(self):
+        meta = '#EXTINF:-1 tvg-name="Radio Ideal" tvg-country="HN" group-title="Honduras",Radio Ideal'
+        self.assertFalse(is_official_https_hls(meta, "https://cdn.example.org/live/index.m3u8"))
+
+    def test_keeps_tv_branded_radio_channel(self):
+        meta = '#EXTINF:-1 tvg-name="Radio Suyai TV" tvg-country="CL" group-title="Chile",Radio Suyai TV'
+        self.assertTrue(is_official_https_hls(meta, "https://cdn.example.org/live/index.m3u8"))
+
     def test_deduplicates_by_stream_url(self):
         meta = '#EXTINF:-1 tvg-name="Public TV" tvg-country="GB" group-title="United Kingdom",Public TV'
         content = "#EXTM3U\n" + meta + "\nhttps://cdn.example.org/live/index.m3u8\n" + meta + "\nhttps://cdn.example.org/live/index.m3u8\n"
