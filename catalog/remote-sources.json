@@ -8,7 +8,7 @@
       "id": "nexonic-official-verified",
       "name": "Nexonic IPTV — قنوات رسمية مجانية موثقة",
       "description": "قنوات بث مباشر يذكر المصدر أنها منشورة مجانًا من جهات البث نفسها، ومجتازة لفحص حديث. تُستبعد قنوات المجتمع غير الرسمية، وتُحدّث القائمة يوميًا.",
-      "playlistUrl": "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/official-broadcaster-verified.m3u",
+      "playlistUrl": "https://raw.githubusercontent.com/Ramistar900/rs-tv/feat/auto-populated-iptv-channels/catalog/official-broadcaster-verified.m3u",
       "provider": "Nexonic IPTV — Official tier (verified)",
       "attribution": "Nexonic IPTV playlist data: CC0 1.0. أسماء القنوات وشعاراتها وعلاماتها مملوكة لأصحابها. المصدر لا يمنح ترخيصًا مستقلًا لحقوق البرامج أو إعادة البث.",
       "allowedHosts": [
