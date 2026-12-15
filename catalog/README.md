@@ -23,6 +23,18 @@ Initial catalogue snapshot (15 December 2026): **552 official-tier TV channel en
 
 The upstream playlist/index data is CC0 1.0. This does **not** transfer ownership of channel names, trademarks, programmes, sports rights or other underlying content, and it is not a blanket rebroadcast licence for RS TV. Streams remain direct links to third-party broadcaster/CDN hosts; RS TV does not host, proxy, record or relay the video. Geographic restrictions and broadcaster terms still apply. A successful stream check is not a guarantee of playback on every device or in every country.
 
+## Automatically synced community IPTV channels
+
+The «مصادر IPTV» screen also includes a separate **community / unofficial** feed alongside the official broadcaster feed. The current snapshot contains **3,611 verified community live TV entries**, including **186 Arabic-language entries**. These are entries from public IPTV lists that the upstream project labels `x-tier="community"` and `x-status="verified"`; the upstream defines verified as a recent technical check (normally within seven days), not permission from a broadcaster.
+
+Import filters require HTTPS HLS `.m3u8`, country and group metadata, no embedded credentials or token/signature/expiry query parameters, no page-only platforms, and no radio-only station names. Community and official entries remain in separate M3U files and are visibly labelled in the app. The list refreshes daily; the app auto-syncs every six hours.
+
+- Upstream tier rules: https://github.com/nexonic-technologies/nexonic-iptv/blob/main/docs/TIERS.md
+- Upstream community playlist: https://raw.githubusercontent.com/nexonic-technologies/nexonic-iptv/main/playlists/all.m3u
+- Upstream data licence: CC0 1.0 for playlist/index data only.
+
+**Important:** the upstream project explicitly says the community tier has no broadcaster-authorization basis. A working public stream is not proof of permission to redistribute, and this feed is not described as officially authorized or rights-cleared. Channel names/logos remain their owners' property; regional availability and terms may vary. RS TV links directly to third-party streams and does not host or relay video. No paywall, account login, tokenized stream or protection bypass is intentionally included. Reported rights concerns should be removed from the community feed.
+
 ## Country-package sources
 
 ### Doubo Public Channel Directory
