@@ -2718,10 +2718,18 @@ private fun CompactChannelCard(channel: RSTVChannel, onClick: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(channel.name, color = SoftWhite, fontWeight = FontWeight.SemiBold)
                 Text(channel.group ?: "قناة", color = MutedText, fontSize = 10.sp)
-                val communitySource = "nexonic-community-verified" in channel.sourceIds
+                val sourceLabel = when {
+                    channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS } -> "مجتمعي • غير رسمي"
+                    "nexonic-official-verified" in channel.sourceIds -> "رسمي • مجاني"
+                    else -> "مصدر IPTV • راجع المصدر"
+                }
                 Text(
-                    if (communitySource) "مجتمعي • غير رسمي" else "رسمي • مجاني",
-                    color = if (communitySource) Color(0xFFFFC36A) else Color(0xFF75D6A5),
+                    sourceLabel,
+                    color = when {
+                        channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS } -> Color(0xFFFFC36A)
+                        "nexonic-official-verified" in channel.sourceIds -> Color(0xFF75D6A5)
+                        else -> Silver
+                    },
                     fontSize = 9.sp,
                     fontWeight = FontWeight.SemiBold
                 )
