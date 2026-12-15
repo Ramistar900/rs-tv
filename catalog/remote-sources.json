@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 16,
+  "revision": 17,
   "updatedAt": "2026-12-14",
   "refreshMinutes": 15,
   "sources": [],
@@ -24119,6 +24119,15 @@
     {
       "name": "Syria TV",
       "streamUrl": "https://live.kwikmotion.com/syriatvlive/syriatv.smil/playlist_dvr.m3u8",
+      "group": "قنوات سورية",
+      "country": "SY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Al-Souriya TV",
+      "streamUrl": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-al-souriya-tv/e3150760fa5fd62776225433b8c3d406/index.m3u8",
       "group": "قنوات سورية",
       "country": "SY",
       "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
