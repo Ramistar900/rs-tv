@@ -1110,7 +1110,7 @@ private fun RSTVHome() {
                     onShowSourceLibrary = ::showSourceLibrary,
                     channels = when (selectedTab) {
                         RSTVTab.FAVORITES -> favoriteChannels
-                        RSTVTab.SOURCES -> visibleSourceLibraryChannels
+                        RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { "nexonic-official-verified" in it.sourceIds }
                         RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                         else -> (visibleChannels + visibleSourceLibraryChannels)
@@ -1234,7 +1234,7 @@ private fun RSTVHome() {
                             onShowSourceLibrary = ::showSourceLibrary,
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
-                                RSTVTab.SOURCES -> visibleSourceLibraryChannels
+                                RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { "nexonic-official-verified" in it.sourceIds }
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
@@ -2453,7 +2453,7 @@ private fun OnlineSourcesContent(
             Text("مصادر IPTV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         }
         Text(
-            "تظهر القنوات تلقائيًا من كتالوجات IPTV العامة؛ لا تحتاج إلى إضافة مصدر أو تنزيل قائمة يدويًا. اختر أي قناة لتشغيل بثها المباشر.",
+            "تظهر هنا القنوات التلفزيونية المجانية من مصادر البث الرسمية التي اجتازت الفحص؛ تُستبعد القوائم المجتمعية ومحطات الراديو فقط. لا تحتاج إلى إضافة مصدر يدويًا، اختر القناة لتشغيل بثها المباشر.",
             color = MutedText,
             fontSize = 11.sp
         )
