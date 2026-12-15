@@ -1110,7 +1110,7 @@ private fun RSTVHome() {
                     onShowSourceLibrary = ::showSourceLibrary,
                     channels = when (selectedTab) {
                         RSTVTab.FAVORITES -> favoriteChannels
-                        RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { "nexonic-official-verified" in it.sourceIds }
+                        RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { "nexonic-official-verified" in it.sourceIds || "nexonic-community-verified" in it.sourceIds }
                         RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                         else -> (visibleChannels + visibleSourceLibraryChannels)
@@ -1234,7 +1234,7 @@ private fun RSTVHome() {
                             onShowSourceLibrary = ::showSourceLibrary,
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
-                                RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { "nexonic-official-verified" in it.sourceIds }
+                                RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { "nexonic-official-verified" in it.sourceIds || "nexonic-community-verified" in it.sourceIds }
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
@@ -2453,7 +2453,7 @@ private fun OnlineSourcesContent(
             Text("مصادر IPTV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         }
         Text(
-            "تظهر هنا القنوات التلفزيونية المجانية من مصادر البث الرسمية التي اجتازت الفحص؛ تُستبعد القوائم المجتمعية ومحطات الراديو فقط. لا تحتاج إلى إضافة مصدر يدويًا، اختر القناة لتشغيل بثها المباشر.",
+            "تضم هذه الصفحة قنوات رسمية مجانية وقنوات مجتمعية غير رسمية، مع تمييز واضح لكل نوع. القنوات المجتمعية اجتازت فحص التشغيل لدى المصدر، لكن ذلك لا يعني اعتماد جهة البث أو ثبوت حقوق إعادة التوزيع. لا تحتاج إلى إضافة مصدر يدويًا.",
             color = MutedText,
             fontSize = 11.sp
         )
@@ -2466,7 +2466,7 @@ private fun OnlineSourcesContent(
                 Text(status, color = SoftWhite, fontSize = 11.sp)
                 Text(sourceLibraryStatus, color = Silver, fontSize = 10.sp)
                 Text(
-                    "القنوات المتاحة تلقائيًا: ${channels.size}",
+                    "القنوات المتاحة تلقائيًا: ${channels.size} • رسمي: ${channels.count { "nexonic-official-verified" in it.sourceIds }} • مجتمعي: ${channels.count { "nexonic-community-verified" in it.sourceIds }}",
                     color = SoftWhite,
                     fontWeight = FontWeight.Bold,
                     fontSize = 12.sp
@@ -2635,6 +2635,13 @@ private fun CompactChannelCard(channel: RSTVChannel, onClick: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(channel.name, color = SoftWhite, fontWeight = FontWeight.SemiBold)
                 Text(channel.group ?: "قناة", color = MutedText, fontSize = 10.sp)
+                val communitySource = "nexonic-community-verified" in channel.sourceIds
+                Text(
+                    if (communitySource) "مجتمعي • غير رسمي" else "رسمي • مجاني",
+                    color = if (communitySource) Color(0xFFFFC36A) else Color(0xFF75D6A5),
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = AccentRed, modifier = Modifier.size(17.dp))
