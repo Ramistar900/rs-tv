@@ -66,7 +66,7 @@ These are candidate/metadata counts, not the number of unique working channels i
 - When packages are merged, entries are deduplicated by canonical stream URL and HTTP-header profile. Identical URLs across country, language, category and global lists are not counted as additional channels.
 - Country metadata is taken from the playlist entry when present; for country-specific packages, the country is inferred from the package identifier when the entry omits it.
 - Selecting a package again refreshes that package. The user can clear the imported-source library without deleting their personal playlist or favourites.
-- The screen is a package downloader, not a live player. To watch imported entries, open «البث المباشر» and choose the imported source library.
+- The automatic «مصادر IPTV» catalogue also displays centrally synced channels for direct playback; optional manually imported packages remain separate from the central catalogue.
 
 Different URLs for the same broadcaster may still represent separate feeds or mirrors. Deduplication by URL does not prove that differently addressed feeds are different broadcasters, nor does matching channel names prove that two streams are the same.
 
@@ -158,3 +158,22 @@ Direct stream URLs and logos must use HTTPS. Channels are filtered by the apps' 
 Publish shared RAMİ TV channels through **RAMİ NETWORK**. Device-local file URIs from the standalone RS TV admin panel are not shareable with ROYAL+ or other devices; upload/publish the media through the network service first.
 
 Only add channels and playlists that you own or are authorized to distribute.
+
+
+## Expanded automatic Arabic, Kurdish and worldwide Internet-TV feeds
+
+The shared remote catalog now auto-imports additional M3U language and worldwide feeds without requiring viewers to add a playlist manually:
+
+- **Worldwide:** Doubo's global directory (all countries and supported categories).
+- **Arabic:** Doubo's Arabic-language package and IPTV-org's Arabic-language discovery playlist.
+- **Kurdish:** Doubo's Kurdish-language package and IPTV-org's Kurdish-language discovery playlist (Kurdish is listed as a separate language package; the upstream IPTV-org playlist index lists 35 Kurdish channel records at the time checked).
+
+Doubo's directory reported **3,171 channels across 133 countries/regions** on 14 December 2026 and lists a separate Kurdish package of 17 channels. Its publisher says it selects streams published by broadcasters on their own sites, broadcast-grade CDNs or official free platforms, and its playlist/index selection is CC BY 4.0. This licence applies to the directory data, not to the programmes or channel trademarks. IPTV-org is a community-maintained discovery index; its language playlists are **unofficial candidates**, not broadcaster approvals. The Arabic and Kurdish feeds overlap with the worldwide and existing official/community feeds, so RS TV deduplicates identical stream URLs rather than counting playlist entries as new channels.
+
+All added feeds are IPTV M3U playlists containing Internet stream references; they are not satellite-frequency lists. The import continues to reject non-HTTPS entries, and a playlist entry or a successful endpoint check does not guarantee playback in every country or establish permission to redistribute underlying programmes. Geo-restrictions and broadcaster terms still apply.
+
+- Doubo worldwide playlist: https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/index.m3u
+- Doubo Arabic playlist: https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/ara.m3u
+- Doubo Kurdish playlist: https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/kur.m3u
+- IPTV-org Arabic playlist: https://iptv-org.github.io/iptv/languages/ara.m3u
+- IPTV-org Kurdish playlist: https://iptv-org.github.io/iptv/languages/kur.m3u
