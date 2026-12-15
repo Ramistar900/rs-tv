@@ -11,6 +11,18 @@ The package directory is grouped by region and country. Arabic country packages 
 - Europe, North America (including the United States and Canada), Latin America and South America, East Asia, the rest of Asia, Africa, and Oceania.
 - Additional category packages for movies, series, sports, news, documentary, music, children, and other classifications.
 
+## Automatically synced official IPTV channels
+
+The central «مصادر IPTV» catalogue includes a separate official-tier M3U feed generated from the **Nexonic Verified** playlist. The import keeps only entries that the upstream project classifies as its official tier (no `x-tier="community"`), and further requires HTTPS HLS `.m3u8` URLs, country/group metadata, and no embedded credentials or token/signature/expiry query parameters. Community-tier streams are excluded even when they pass a technical check.
+
+Initial catalogue snapshot (15 December 2026): **558 official-tier channel entries**, including **28 Arabic-language entries**. The upstream verified playlist is checked repeatedly and describes this subset as channels that broadcasters themselves publish free to the public. RS TV refreshes its filtered M3U snapshot daily through GitHub Actions; the app auto-syncs it every 6 hours without user setup or an APK update.
+
+- Upstream verified playlist: https://nexonic-technologies.github.io/nexonic-iptv/playlists/verified.m3u
+- Upstream tier and admission rules: https://github.com/nexonic-technologies/nexonic-iptv/blob/main/docs/TIERS.md
+- Upstream attribution/licensing: https://github.com/nexonic-technologies/nexonic-iptv/blob/main/NOTICE.md
+
+The upstream playlist/index data is CC0 1.0. This does **not** transfer ownership of channel names, trademarks, programmes, sports rights or other underlying content, and it is not a blanket rebroadcast licence for RS TV. Streams remain direct links to third-party broadcaster/CDN hosts; RS TV does not host, proxy, record or relay the video. Geographic restrictions and broadcaster terms still apply. A successful stream check is not a guarantee of playback on every device or in every country.
+
 ## Country-package sources
 
 ### Doubo Public Channel Directory
