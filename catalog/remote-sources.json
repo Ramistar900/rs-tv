@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 20,
+  "revision": 21,
   "updatedAt": "2026-12-15",
   "refreshMinutes": 15,
   "sources": [
@@ -11,6 +11,20 @@
       "playlistUrl": "https://raw.githubusercontent.com/Ramistar900/rs-tv/feat/auto-populated-iptv-channels/catalog/official-broadcaster-verified.m3u",
       "provider": "Nexonic IPTV — Official tier (verified)",
       "attribution": "Nexonic IPTV playlist data: CC0 1.0. أسماء القنوات وشعاراتها وعلاماتها مملوكة لأصحابها. المصدر لا يمنح ترخيصًا مستقلًا لحقوق البرامج أو إعادة البث.",
+      "allowedHosts": [
+        "raw.githubusercontent.com"
+      ],
+      "enabled": true,
+      "autoSync": true,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "nexonic-community-verified",
+      "name": "Nexonic IPTV — قنوات مجتمعية غير رسمية",
+      "description": "قنوات تلفزيونية من قوائم IPTV عامة اجتازت فحص التشغيل التقني لدى المصدر. ليست معتمدة من جهات البث ولا يثبت الفحص امتلاك حقوق إعادة البث. قد تختلف الإتاحة حسب البلد.",
+      "playlistUrl": "https://raw.githubusercontent.com/Ramistar900/rs-tv/feat/auto-populated-iptv-channels/catalog/community-verified-iptv.m3u",
+      "provider": "Nexonic IPTV — Community live verified",
+      "attribution": "Nexonic IPTV playlist/index data: CC0 1.0. أسماء القنوات وشعاراتها وعلاماتها مملوكة لأصحابها. هذا المصدر لا يضمن تفويض مالك الحقوق للبث أو إعادة التوزيع.",
       "allowedHosts": [
         "raw.githubusercontent.com"
       ],
