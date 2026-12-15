@@ -1,6 +1,6 @@
 import unittest
 
-from refresh_official_iptv import build_playlist, is_official_https_hls, select_official_entries
+from refresh_official_iptv import (build_community_playlist, build_playlist, is_community_https_hls, is_official_https_hls, select_community_entries, select_official_entries)
 
 
 class OfficialIptvRefreshTests(unittest.TestCase):
@@ -24,6 +24,32 @@ class OfficialIptvRefreshTests(unittest.TestCase):
     def test_keeps_tv_branded_radio_channel(self):
         meta = '#EXTINF:-1 tvg-name="Radio Suyai TV" tvg-country="CL" group-title="Chile",Radio Suyai TV'
         self.assertTrue(is_official_https_hls(meta, "https://cdn.example.org/live/index.m3u8"))
+
+
+    def test_accepts_verified_community_https_hls_entry(self):
+        meta = '#EXTINF:-1 tvg-name="Public List TV" tvg-country="GB" group-title="United Kingdom" x-tier="community" x-status="verified",Public List TV'
+        self.assertTrue(is_community_https_hls(meta, "https://cdn.example.org/live/index.m3u8"))
+
+    def test_rejects_unverified_or_official_entries_from_community_feed(self):
+        meta = '#EXTINF:-1 tvg-name="Unverified TV" tvg-country="GB" group-title="United Kingdom" x-tier="community" x-status="untested",Unverified TV'
+        official = '#EXTINF:-1 tvg-name="Official TV" tvg-country="GB" group-title="United Kingdom" x-tier="official" x-status="verified",Official TV'
+        self.assertFalse(is_community_https_hls(meta, "https://cdn.example.org/live/index.m3u8"))
+        self.assertFalse(is_community_https_hls(official, "https://cdn.example.org/live/index.m3u8"))
+
+    def test_community_feed_excludes_radio_and_tokenized_streams(self):
+        radio = '#EXTINF:-1 tvg-name="Radio Example" tvg-country="GB" group-title="United Kingdom" x-tier="community" x-status="verified",Radio Example'
+        tv = '#EXTINF:-1 tvg-name="Example TV" tvg-country="GB" group-title="United Kingdom" x-tier="community" x-status="verified",Example TV'
+        self.assertFalse(is_community_https_hls(radio, "https://cdn.example.org/live/index.m3u8"))
+        self.assertFalse(is_community_https_hls(tv, "https://cdn.example.org/live/index.m3u8?token=secret"))
+
+    def test_deduplicates_community_entries(self):
+        meta = '#EXTINF:-1 tvg-name="Community TV" tvg-country="GB" group-title="United Kingdom" x-tier="community" x-status="verified",Community TV'
+        content = "#EXTM3U\n" + meta + "\nhttps://cdn.example.org/live/index.m3u8\n" + meta + "\nhttps://cdn.example.org/live/index.m3u8\n"
+        self.assertEqual(len(select_community_entries(content)), 1)
+
+    def test_refuses_small_community_feed(self):
+        with self.assertRaises(RuntimeError):
+            build_community_playlist([])
 
     def test_deduplicates_by_stream_url(self):
         meta = '#EXTINF:-1 tvg-name="Public TV" tvg-country="GB" group-title="United Kingdom",Public TV'
