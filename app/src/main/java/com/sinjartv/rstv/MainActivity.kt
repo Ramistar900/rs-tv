@@ -2472,13 +2472,30 @@ private fun OnlineSourcesContent(
             .groupBy { channel -> channel.group?.takeIf { it.isNotBlank() } ?: "قنوات متنوعة" }
             .toList().sortedBy { it.first }
     }
+    val groupOrder = listOf(
+        "الدول العربية", "باقات عربية مجمعة", "باقات تركيا", "الدول الأوروبية", "أمريكا الشمالية",
+        "أمريكا الجنوبية واللاتينية", "شرق آسيا", "آسيا وبقية العالم",
+        "الدول الإفريقية", "أوقيانوسيا", "أوروبا", "أمريكا الجنوبية",
+        "قنوات الأفلام", "قنوات المسلسلات", "قنوات الرياضة", "فهارس IPTV الإضافية"
+    )
+    val packages = remember(sources) {
+        RemotePlaylistSources.displayPackages(sources.filterNot { it.id in COMMUNITY_IPTV_SOURCE_IDS })
+    }
+    val groupedPackages = remember(packages) {
+        packages.groupBy { it.packageGroup }
+            .toList()
+            .sortedWith(compareBy(
+                { groupOrder.indexOf(it.first).let { index -> if (index < 0) Int.MAX_VALUE else index } },
+                { it.first }
+            ))
+    }
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             Icon(Icons.Outlined.CloudDownload, contentDescription = null, tint = AccentRed, modifier = Modifier.size(25.dp))
             Text("مصادر IPTV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         }
         Text(
-            "اختر المصادر المجتمعية لتنزيل قنواتها إلى مكتبة IPTV. بعد التنزيل تظهر القنوات في شاشة البث المباشر دون استبدال قائمتك أو مصادرك الأخرى.",
+            "أضف القنوات المجتمعية عند الحاجة، أو استخدم المصادر الحالية كما هي. القنوات التي تُنزّل تُضاف إلى البث المباشر دون استبدال قائمتك أو مكتبتك.",
             color = MutedText,
             fontSize = 11.sp
         )
@@ -2542,40 +2559,78 @@ private fun OnlineSourcesContent(
                 }
             }
         }
-        if (channels.isEmpty()) {
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                Text("نزّل القنوات المجتمعية أو انتظر تحديث المصادر الرسمية.", color = MutedText, fontSize = 12.sp)
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (communityChannels.isNotEmpty()) {
-                    item(key = "community-iptv-heading") {
-                        Text("القنوات المجتمعية المحمّلة", color = Silver, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    }
-                    communityChannels.groupBy { it.group?.takeIf(String::isNotBlank) ?: "قنوات متنوعة" }
-                        .toSortedMap()
-                        .forEach { (group, entries) ->
-                            item(key = "community-iptv-group-$group") {
-                                Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            }
-                            items(entries, key = { it.streamUrl }) { channel ->
-                                CompactChannelCard(channel = channel, onClick = { onPlay(channel) })
-                            }
-                        }
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (communityChannels.isNotEmpty()) {
+                item(key = "community-iptv-heading") {
+                    Text("القنوات المجتمعية المحمّلة", color = Silver, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
-                if (groupedChannels.isNotEmpty()) {
-                    item(key = "other-iptv-heading") {
-                        Text("مصادر IPTV الأخرى", color = Silver, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    }
-                    groupedChannels.forEach { (group, entries) ->
-                        item(key = "iptv-channel-group-$group") {
+                communityChannels.groupBy { it.group?.takeIf(String::isNotBlank) ?: "قنوات متنوعة" }
+                    .toSortedMap()
+                    .forEach { (group, entries) ->
+                        item(key = "community-iptv-group-$group") {
                             Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                         items(entries, key = { it.streamUrl }) { channel ->
                             CompactChannelCard(channel = channel, onClick = { onPlay(channel) })
+                        }
+                    }
+            }
+            if (groupedChannels.isNotEmpty()) {
+                item(key = "catalog-iptv-heading") {
+                    Text("القنوات المتاحة من الكتالوج", color = Silver, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+                groupedChannels.forEach { (group, entries) ->
+                    item(key = "catalog-iptv-group-$group") {
+                        Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                    items(entries, key = { it.streamUrl }) { channel ->
+                        CompactChannelCard(channel = channel, onClick = { onPlay(channel) })
+                    }
+                }
+            }
+            if (groupedPackages.isNotEmpty()) {
+                item(key = "existing-iptv-sources-heading") {
+                    Text("المصادر الحالية", color = Silver, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+                groupedPackages.forEach { (group, groupEntries) ->
+                    item(key = "package-group-$group") {
+                        Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    items(groupEntries, key = { it.id }) { playlistPackage ->
+                        val providers = playlistPackage.sources.map { it.provider }.distinct()
+                        val attributions = playlistPackage.sources.mapNotNull { it.attribution }.distinct()
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = PanelBlack),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(13.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(playlistPackage.name, color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(playlistPackage.description, color = MutedText, fontSize = 11.sp)
+                                Text(
+                                    "المصادر: ${providers.joinToString(" + ")} • عدد القوائم: ${playlistPackage.sources.size}",
+                                    color = Silver,
+                                    fontSize = 10.sp
+                                )
+                                attributions.forEach { attribution ->
+                                    Text(attribution, color = MutedText, fontSize = 9.sp)
+                                }
+                                Button(
+                                    onClick = { onAddToLibrary(playlistPackage) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("تنزيل الباقة إلى المكتبة")
+                                }
+                            }
                         }
                     }
                 }
