@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 10,
+  "revision": 11,
   "updatedAt": "2026-12-14",
   "refreshMinutes": 15,
   "sources": [],
@@ -20413,6 +20413,366 @@
       "streamUrl": "https://amagi-live.ondemandkorea.com/amgplt0456.m3u8",
       "group": "قنوات فيتنامية",
       "country": "VN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "BRT 1",
+      "streamUrl": "https://edge.kuzeykibrissmart.tv/brt1hd/bant1/chunks.m3u8",
+      "group": "قنوات قبرصية",
+      "country": "CY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Omega Channel",
+      "streamUrl": "https://l1.cloudskep.com/omegatv/omcy/playlist.m3u8",
+      "group": "قنوات قبرصية",
+      "country": "CY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "RIK Sat",
+      "streamUrl": "https://l3.cloudskep.com/cybcsat/abr/playlist.m3u8",
+      "group": "قنوات قبرصية",
+      "country": "CY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sat 7 Arabic",
+      "streamUrl": "https://svs.itworkscdn.net/sat7arabiclive/sat7arabic.smil/playlist_dvr.m3u8",
+      "group": "قنوات قبرصية",
+      "country": "CY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sat 7 Kids",
+      "streamUrl": "https://svs.itworkscdn.net/sat7kidslive/sat7kids.smil/playlist_dvr.m3u8",
+      "group": "قنوات قبرصية",
+      "country": "CY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sat 7 Pars",
+      "streamUrl": "https://sat7phls.wns.live/hls/stream.m3u8",
+      "group": "قنوات قبرصية",
+      "country": "CY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sigma TV",
+      "streamUrl": "https://sl2.sigmatv.com/hls/live.m3u8",
+      "group": "قنوات قبرصية",
+      "country": "CY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "5Gold",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/sport_5_gold/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "5Live",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/sport_5_live/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "5Max",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/sport_5_max/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "5Plus",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/sport_5_plus/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "5Sport",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/sport_5/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "5Sport 4K",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/sport_5_4k_avc/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "5Stars",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/sport_5_starz/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Arutz HaYeladim",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/kids_channel/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Economy Channel",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/calcala-live/live/channel10/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Foody",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/foody/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Junior",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/junior/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kabbalah for the People Israel",
+      "streamUrl": "https://edge3.uk.kab.tv/live/tv66-heb-high/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kan 11",
+      "streamUrl": "https://kancdn.medonecdn.net/livehls/oil/kancdn-live/live/kan11/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Kan Educational",
+      "streamUrl": "https://kancdn.medonecdn.net/livehls/oil/kancdn-live/live/kan_edu/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Makan 33",
+      "streamUrl": "https://kancdn.medonecdn.net/livehls/oil/kancdn-live/live/makan/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Music IL",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/music_il/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Now 14",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/ch14/live/ch14/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "One 2",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/one_2/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "One Doco",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/one_doco/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "One Edge",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/one_edge/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "The Israeli Network",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/the_israeli_network/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Viva Istanbul",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/viva_plus/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Viva Telenovelas",
+      "streamUrl": "https://r.il.cdn-redge.media/livehls/oil/freetv/live/viva/live.livx/playlist.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "i24NEWS Arabic",
+      "streamUrl": "https://hlspackager.akamaized.net/live/DB/i24_ARABIC/HLS/i24_ARABIC.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "i24NEWS English World",
+      "streamUrl": "https://hlspackager.akamaized.net/live/DB/i24_ENGLISH/HLS/i24_ENGLISH.m3u8",
+      "group": "قنوات عبرية",
+      "country": "IL",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Altyn Asyr",
+      "streamUrl": "https://alpha.tv.online.tm/hls/ch001.m3u8",
+      "group": "قنوات تركمانية",
+      "country": "TM",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Arkadag TV",
+      "streamUrl": "https://alpha.tv.online.tm/hls/ch000.m3u8",
+      "group": "قنوات تركمانية",
+      "country": "TM",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Asgabat",
+      "streamUrl": "https://alpha.tv.online.tm/hls/ch006.m3u8",
+      "group": "قنوات تركمانية",
+      "country": "TM",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Miras",
+      "streamUrl": "https://alpha.tv.online.tm/hls/ch003.m3u8",
+      "group": "قنوات تركمانية",
+      "country": "TM",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Turkmen Owazy",
+      "streamUrl": "https://alpha.tv.online.tm/hls/ch005.m3u8",
+      "group": "قنوات تركمانية",
+      "country": "TM",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Turkmenistan",
+      "streamUrl": "https://alpha.tv.online.tm/hls/ch007.m3u8",
+      "group": "قنوات تركمانية",
+      "country": "TM",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Turkmenistan Sport",
+      "streamUrl": "https://alpha.tv.online.tm/hls/ch004.m3u8",
+      "group": "قنوات تركمانية",
+      "country": "TM",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Yaslyk",
+      "streamUrl": "https://alpha.tv.online.tm/hls/ch002.m3u8",
+      "group": "قنوات تركمانية",
+      "country": "TM",
       "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
       "contentRating": "",
       "enabled": true
