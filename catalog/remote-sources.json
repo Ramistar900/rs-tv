@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 17,
+  "revision": 19,
   "updatedAt": "2026-12-14",
   "refreshMinutes": 15,
   "sources": [],
@@ -24130,6 +24130,195 @@
       "streamUrl": "https://shd-gcp-live.edgenextcdn.net/live/bitmovin-al-souriya-tv/e3150760fa5fd62776225433b8c3d406/index.m3u8",
       "group": "قنوات سورية",
       "country": "SY",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TyC Sports",
+      "streamUrl": "https://amg26268-amg26268c14-freelivesports-emea-10267.playouts.now.amagi.tv/ts-us-e2-n2/playlist/amg26268-sportsstudio-tycsports-freelivesportsemea/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "AR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "More Than Sports TV",
+      "streamUrl": "https://mts1.iptv-playoutcenter.de/mts/mts-web/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "DE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Motorvision",
+      "streamUrl": "https://mvg-mv.otteravision.com/mvg/mv/mv_1080p.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "DE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Motorvision+",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/motorvision_en/live.livx/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "DE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sport1",
+      "streamUrl": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/sport1/live.livx/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "DE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "World of Freesports",
+      "streamUrl": "https://mainstreammedia-worldoffreesportsintl-rakuten.amagi.tv/hls/amagi_hls_data_rakutenAA-mainstreammediafreesportsintl-rakuten/CDN/master.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "DE",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Trace Sport Stars",
+      "streamUrl": "https://lightning-tracesport-samsungau.amagi.tv/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "FR",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Sportitalia",
+      "streamUrl": "https://sportsitalia-samsungitaly.amagi.tv/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "IT",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "MNB Sport",
+      "streamUrl": "https://live.mnb.mn/hls/mnb_sport.stream.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "MN",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Premier Sports",
+      "streamUrl": "https://amg19223-amg19223c3-amgplt0351.playout.now3.amagi.tv/playlist/amg19223-amg19223c3-amgplt0351/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "PH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Premier Sports 2",
+      "streamUrl": "https://amg19223-amg19223c4-amgplt0351.playout.now3.amagi.tv/playlist/amg19223-amg19223c4-amgplt0351/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "PH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "TAP Sports",
+      "streamUrl": "https://amg19223-amg19223c2-amgplt0351.playout.now3.amagi.tv/playlist/amg19223-amg19223c2-amgplt0351/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "PH",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Eurovision Sport",
+      "streamUrl": "https://amg26268-amg26268c34-amgplt0018.playout.now3.amagi.tv/ts-us-e2-n1/playlist/amg26268-amg26268c34-amgplt0018/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "UK",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "talkSPORT",
+      "streamUrl": "https://af7a8b4e.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctZ2JfdGFsa1NQT1JUX0hMUw/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "UK",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NBA TV",
+      "streamUrl": "https://pb-5pdyic0cu7tri.akamaized.net/NBA.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "US",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NFL Channel",
+      "streamUrl": "https://pb-we3ltka9xobj6.akamaized.net/master.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "US",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "NHL Network",
+      "streamUrl": "https://nhl-firetv.amagi.tv/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "US",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "SportsGrid",
+      "streamUrl": "https://sportsgrid-tribal.amagi.tv/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "US",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Tennis Channel",
+      "streamUrl": "https://cdn-ue1-prod.tsv2.amagi.tv/linear/amg01444-tennischannelth-tennischannelnl-samsungnl/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "US",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Tennis Channel 2",
+      "streamUrl": "https://amg01444-tennischannel-amg01444c2-vizio-us-2327.playouts.now.amagi.tv/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "US",
+      "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
+      "contentRating": "",
+      "enabled": true
+    },
+    {
+      "name": "Women's Sports Network",
+      "streamUrl": "https://aegis-cloudfront-1.tubi.video/e974981b-bbcd-42a3-a6c1-6c25e14f10bd/playlist.m3u8",
+      "group": "قنوات رياضية عالمية",
+      "country": "US",
       "provider": "مرشح مفحوص تقنياً (IPTV-org / Doubo)",
       "contentRating": "",
       "enabled": true
