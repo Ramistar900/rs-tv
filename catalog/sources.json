@@ -144,6 +144,17 @@
       "upstream_license": "CC0 1.0 for Nexonic playlist/data; broadcaster trademarks and underlying programme rights remain with their owners.",
       "refresh": "Daily GitHub Actions workflow; the Android app auto-syncs the playlist every 6 hours.",
       "notes": "The upstream publisher states that official-tier entries are free streams published by the broadcaster itself and have recorded evidence. Its technical verification does not guarantee playback from every territory/device or grant RS TV a blanket rebroadcast licence."
+    },
+    {
+      "id": "nexonic-community-verified",
+      "name": "Nexonic IPTV — verified community live",
+      "type": "community_live_iptv_m3u",
+      "url": "https://raw.githubusercontent.com/Ramistar900/rs-tv/feat/auto-populated-iptv-channels/catalog/community-verified-iptv.m3u",
+      "upstream": "https://raw.githubusercontent.com/nexonic-technologies/nexonic-iptv/main/playlists/all.m3u",
+      "upstream_policy": "Only x-tier=community and x-status=verified entries. HTTPS HLS only; no credentials, token/signature/expiry query parameters, page-only platforms, radio-only stations, or entries missing country/group metadata. Community tier is sourced from public IPTV lists and has no broadcaster authorization basis.",
+      "upstream_license": "CC0 1.0 for Nexonic playlist/index data; broadcaster trademarks and underlying programme rights remain with their owners.",
+      "refresh": "Daily GitHub Actions workflow; Android app auto-syncs the playlist every 6 hours.",
+      "notes": "Verified means a recent technical playback check by the upstream publisher, not authorization by the broadcaster. Public availability and a working stream do not establish permission to rebroadcast. Geographic restrictions and broadcaster terms may apply."
     }
   ],
   "channel_record_required_fields": [
