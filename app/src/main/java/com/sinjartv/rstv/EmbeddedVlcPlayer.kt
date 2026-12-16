@@ -21,11 +21,20 @@ internal class EmbeddedVlcPlayer(context: Context) : AutoCloseable {
     private var attachedLayout: VLCVideoLayout? = null
     private var released = false
     private var errorListener: ((String) -> Unit)? = null
+    private var pendingStartPositionMs: Long = 0L
 
     init {
         mediaPlayer.setEventListener { event ->
-            if (event.type == MediaPlayer.Event.EncounteredError) {
-                errorListener?.invoke("تعذر تشغيل WebM بواسطة VLC")
+            when (event.type) {
+                MediaPlayer.Event.EncounteredError ->
+                    errorListener?.invoke("تعذر تشغيل WebM بواسطة VLC")
+                MediaPlayer.Event.Playing -> {
+                    val target = pendingStartPositionMs
+                    if (target > 0L) {
+                        pendingStartPositionMs = 0L
+                        mediaPlayer.setTime(target)
+                    }
+                }
             }
         }
     }
@@ -54,14 +63,15 @@ internal class EmbeddedVlcPlayer(context: Context) : AutoCloseable {
         } finally {
             media.release()
         }
+        pendingStartPositionMs = positionMs.coerceAtLeast(0L)
         mediaPlayer.play()
-        if (positionMs > 0L) mediaPlayer.setTime(positionMs.coerceAtLeast(0L))
     }
 
     override fun close() {
         if (released) return
         released = true
         errorListener = null
+        pendingStartPositionMs = 0L
         runCatching { mediaPlayer.stop() }
         runCatching { mediaPlayer.detachViews() }
         attachedLayout = null
