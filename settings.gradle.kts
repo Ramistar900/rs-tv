@@ -16,3 +16,4 @@ rootProject.name = "RSTV"
 include(":app")
 include(":royal-adaptive-ui")
 include(":royal-ui-sounds")
+include(":sinjar-tv-core")
