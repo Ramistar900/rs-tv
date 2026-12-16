@@ -1,5 +1,8 @@
 package com.sinjartv.rstv
 
+import com.royal.adaptive.LocalRoyalAdaptiveProfile
+import com.royal.adaptive.RoyalAdaptiveHost
+
 import com.sinjartv.rstv.royalsounds.RoyalUiSound
 import com.sinjartv.rstv.royalsounds.RoyalUiSounds
 
@@ -307,20 +310,22 @@ class MainActivity : ComponentActivity() {
             RoyalUiSound.ACTION_ADD
         ))
         setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = AccentRed,
-                    secondary = Silver,
-                    background = ScreenBlack,
-                    surface = PanelBlack,
-                    surfaceVariant = PanelRaised,
-                    onPrimary = SoftWhite,
-                    onBackground = SoftWhite,
-                    onSurface = SoftWhite,
-                    onSurfaceVariant = MutedText
-                )
-            ) {
-                RSTVHome()
+            RoyalAdaptiveHost {
+                MaterialTheme(
+                    colorScheme = darkColorScheme(
+                        primary = AccentRed,
+                        secondary = Silver,
+                        background = ScreenBlack,
+                        surface = PanelBlack,
+                        surfaceVariant = PanelRaised,
+                        onPrimary = SoftWhite,
+                        onBackground = SoftWhite,
+                        onSurface = SoftWhite,
+                        onSurfaceVariant = MutedText
+                    )
+                ) {
+                    RSTVHome()
+                }
             }
         }
     }
@@ -343,15 +348,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun RSTVHome() {
     val context = LocalContext.current
-    // Choose a dedicated presentation for Android TV, tablets, and phones.
-    val isTelevision = remember(context) {
-        context.packageManager.hasSystemFeature("android.software.leanback") ||
-            (context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) ==
-            Configuration.UI_MODE_TYPE_TELEVISION
-    }
-    val isTablet = remember(context) {
-        context.resources.configuration.smallestScreenWidthDp >= 600
-    }
+    val adaptiveProfile = LocalRoyalAdaptiveProfile.current
+    // Use the shared device + current-window profile for TV, tablet and phone layouts.
+    val isTelevision = adaptiveProfile.isTelevision
+    val isTablet = adaptiveProfile.isTablet
     val activity = remember(context) {
         var current: Context? = context
         while (current != null && current !is Activity) {
@@ -1097,7 +1097,7 @@ private fun RSTVHome() {
                 modifier = Modifier.fillMaxSize()
             )
             Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.68f)))
-            val wideLayout = isTelevision || isTablet || maxWidth >= 840.dp
+            val wideLayout = adaptiveProfile.prefersWideLayout || maxWidth >= 840.dp
             if (isFullscreenPlayer && selectedChannel != null) {
                 ScreenBody(
                     onAdminRequest = { showAdminPin = true; adminPin = ""; adminPinError = false },
@@ -1177,12 +1177,12 @@ private fun RSTVHome() {
             } else if (wideLayout) {
                 Row(modifier = Modifier.fillMaxSize()) {
                     NavigationRail(
-                        modifier = Modifier.width(if (isTelevision) 112.dp else 84.dp),
+                        modifier = Modifier.width(if (isTelevision) adaptiveProfile.largeIconSize * 2.8f else adaptiveProfile.standardIconSize * 3.5f),
                         containerColor = if (isTelevision) Color(0xF20A0E18) else PanelBlack,
                         contentColor = SoftWhite,
                         header = {
                             Column(
-                                modifier = Modifier.padding(vertical = if (isTelevision) 30.dp else 18.dp),
+                                modifier = Modifier.padding(vertical = adaptiveProfile.sectionSpacing),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 BrandMark()
@@ -1203,18 +1203,18 @@ private fun RSTVHome() {
                                     Icon(
                                         tab.icon,
                                         contentDescription = tab.title,
-                                        modifier = Modifier.size(if (isTelevision) 28.dp else 22.dp)
+                                        modifier = Modifier.size(adaptiveProfile.iconSize(22.dp))
                                     )
                                 },
                                 label = {
-                                    Text(tab.title, fontSize = if (isTelevision) 12.sp else 10.sp)
+                                    Text(tab.title, fontSize = if (isTelevision) 14.sp else if (isTablet) 12.sp else 10.sp)
                                 },
                                 alwaysShowLabel = true
                             )
                         }
                     }
                     Column(
-                        modifier = Modifier.fillMaxSize().padding(horizontal = if (isTelevision) 34.dp else 24.dp, vertical = if (isTelevision) 26.dp else 18.dp)
+                        modifier = Modifier.fillMaxSize().padding(horizontal = adaptiveProfile.pageHorizontalPadding, vertical = adaptiveProfile.pageVerticalPadding)
                     ) {
                         if (selectedTab != RSTVTab.HOME && selectedTab != RSTVTab.LIVE) TopHeader(
                             onAdminDoubleTap = { showAdminPin = true; adminPin = ""; adminPinError = false },
