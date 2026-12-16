@@ -1586,6 +1586,9 @@ private fun ScreenBody(
             status = status,
             skippedUnsafeLinks = skippedUnsafeLinks,
             activePlaybackType = activePlaybackType,
+            ramiVlcFallbackUrl = ramiVlcFallbackUrl,
+            ramiVlcFallbackPositionMs = ramiVlcFallbackPositionMs,
+            onRamiVlcFallbackError = { message -> ramiVlcFallbackError = message },
             modifier = modifier
         )
         RSTVTab.SEARCH -> RamiSearchContent(
@@ -1878,6 +1881,9 @@ private fun LiveContent(
     status: String,
     skippedUnsafeLinks: Int,
     activePlaybackType: String,
+    ramiVlcFallbackUrl: String?,
+    ramiVlcFallbackPositionMs: Long,
+    onRamiVlcFallbackError: (String) -> Unit,
     programmes: List<GuideProgramme> = emptyList(),
     onOpenSearch: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -1982,7 +1988,7 @@ private fun LiveContent(
                     url = ramiVlcFallbackUrl!!,
                     positionMs = ramiVlcFallbackPositionMs,
                     onError = { message ->
-                        ramiVlcFallbackError = message
+                        onRamiVlcFallbackError(message)
                         status = message
                     },
                     modifier = Modifier.fillMaxSize()
@@ -2152,7 +2158,7 @@ private fun LiveContent(
                                     url = ramiVlcFallbackUrl!!,
                                     positionMs = ramiVlcFallbackPositionMs,
                                     onError = { message ->
-                                        ramiVlcFallbackError = message
+                                        onRamiVlcFallbackError(message)
                                         status = message
                                     },
                                     modifier = Modifier.fillMaxSize()
