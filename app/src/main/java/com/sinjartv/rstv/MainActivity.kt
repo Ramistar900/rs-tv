@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -82,7 +83,9 @@ import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.CloudDownload
 import androidx.compose.material.icons.outlined.Favorite
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material3.AlertDialog
@@ -95,10 +98,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedTextField
@@ -113,6 +118,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -131,6 +137,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -192,16 +199,17 @@ private enum class RSTVTab(
     MOVIES("أفلام ومسلسلات", Icons.Outlined.VideoLibrary),
     FAVORITES("المفضلة", Icons.Outlined.Favorite),
     GUIDE("دليل البرامج", Icons.Outlined.CalendarToday),
+    SEARCH("البحث", Icons.Outlined.Search),
     SETTINGS("الإعدادات", Icons.Outlined.Settings)
 }
 
+// Bottom bar matches the design: home, favourites, guide, search, settings (RTL order).
+// IPTV sources live inside settings; the movies tab was removed from navigation.
 private val primaryNavigationTabs = listOf(
     RSTVTab.HOME,
-    RSTVTab.LIVE,
-    RSTVTab.SOURCES,
-    RSTVTab.MOVIES,
     RSTVTab.FAVORITES,
     RSTVTab.GUIDE,
+    RSTVTab.SEARCH,
     RSTVTab.SETTINGS
 )
 
@@ -1092,6 +1100,7 @@ private fun RSTVHome() {
             val wideLayout = isTelevision || isTablet || maxWidth >= 840.dp
             if (isFullscreenPlayer && selectedChannel != null) {
                 ScreenBody(
+                    onAdminRequest = { showAdminPin = true; adminPin = ""; adminPinError = false },
                     tab = selectedTab,
                     backgroundRes = selectedBackground,
                     onSelectBackground = { resourceId ->
@@ -1207,7 +1216,7 @@ private fun RSTVHome() {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(horizontal = if (isTelevision) 34.dp else 24.dp, vertical = if (isTelevision) 26.dp else 18.dp)
                     ) {
-                        TopHeader(
+                        if (selectedTab != RSTVTab.HOME && selectedTab != RSTVTab.LIVE) TopHeader(
                             onAdminDoubleTap = { showAdminPin = true; adminPin = ""; adminPinError = false },
                             onImportPlaylist = {
                                 RoyalUiSounds.play(context, RoyalUiSound.ACTION_ADD)
@@ -1216,6 +1225,7 @@ private fun RSTVHome() {
                             channelCount = regularChannels.size
                         )
                         ScreenBody(
+                            onAdminRequest = { showAdminPin = true; adminPin = ""; adminPinError = false },
                             tab = selectedTab,
                             backgroundRes = selectedBackground,
                             onSelectBackground = { resourceId ->
@@ -1296,7 +1306,7 @@ private fun RSTVHome() {
                     Column(
                         modifier = Modifier.weight(1f).padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
-                        TopHeader(
+                        if (selectedTab != RSTVTab.HOME && selectedTab != RSTVTab.LIVE) TopHeader(
                             onAdminDoubleTap = { showAdminPin = true; adminPin = ""; adminPinError = false },
                             onImportPlaylist = {
                                 RoyalUiSounds.play(context, RoyalUiSound.ACTION_ADD)
@@ -1305,6 +1315,7 @@ private fun RSTVHome() {
                             channelCount = regularChannels.size
                         )
                         ScreenBody(
+                            onAdminRequest = { showAdminPin = true; adminPin = ""; adminPinError = false },
                             tab = selectedTab,
                             backgroundRes = selectedBackground,
                             onSelectBackground = { resourceId ->
@@ -1387,10 +1398,15 @@ private fun RSTVHome() {
                                 selected = selectedTab == tab,
                                 onClick = { navigateToTab(tab) },
                                 icon = { Icon(tab.icon, contentDescription = tab.title) },
-                                label = { Text(tab.title, fontSize = 9.sp) },
-                                // Seven destinations remain reachable on phones; show only the
-                                // selected label so the bottom bar does not crowd narrow screens.
-                                alwaysShowLabel = false
+                                label = { Text(tab.title, fontSize = 10.sp) },
+                                alwaysShowLabel = true,
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = Color(0xFF3B2F7A),
+                                    selectedIconColor = Color.White,
+                                    selectedTextColor = Color.White,
+                                    unselectedIconColor = Color(0xFF9A9A9A),
+                                    unselectedTextColor = Color(0xFF9A9A9A)
+                                )
                             )
                         }
                     }
@@ -1435,7 +1451,7 @@ private fun TopHeader(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("RS TV", color = SoftWhite, fontSize = 23.sp, fontWeight = FontWeight.Black, modifier = Modifier.pointerInput(Unit) { detectTapGestures(onDoubleTap = { onAdminDoubleTap() }) })
+                Text("RS TV", color = SoftWhite, fontSize = 23.sp, fontWeight = FontWeight.Black)
                 Text("SINJAR TV SHOW", color = MutedText, fontSize = 9.sp, letterSpacing = 2.sp)
             }
             Text(
@@ -1464,6 +1480,7 @@ private fun TopHeader(
 
 @Composable
 private fun ScreenBody(
+    onAdminRequest: () -> Unit,
     tab: RSTVTab,
     backgroundRes: Int,
     onSelectBackground: (Int) -> Unit,
@@ -1504,14 +1521,6 @@ private fun ScreenBody(
 ) {
     val context = LocalContext.current
     when (tab) {
-        RSTVTab.HOME -> HomeContent(
-            channelCount = channels.size,
-            recentChannels = recentChannels,
-            onPlay = onPlay,
-            onNavigate = onNavigate,
-            onImportPlaylist = onImportPlaylist,
-            modifier = modifier
-        )
         RSTVTab.SOURCES -> OnlineSourcesContent(
             status = remotePlaylistStatus,
             sourceLibraryStatus = sourceLibraryStatus,
@@ -1534,7 +1543,9 @@ private fun ScreenBody(
             onImportPlaylist = onImportPlaylist,
             modifier = modifier
         )
-        RSTVTab.LIVE -> LiveContent(
+        RSTVTab.HOME, RSTVTab.LIVE -> LiveContent(
+            programmes = programmes,
+            onOpenSearch = { onNavigate(RSTVTab.SEARCH) },
             channels = channels,
             selectedChannel = selectedChannel,
             isFullscreenPlayer = isFullscreenPlayer,
@@ -1549,6 +1560,15 @@ private fun ScreenBody(
             status = status,
             skippedUnsafeLinks = skippedUnsafeLinks,
             activePlaybackType = activePlaybackType,
+            modifier = modifier
+        )
+        RSTVTab.SEARCH -> RamiSearchContent(
+            channels = channels,
+            searchQuery = searchQuery,
+            onSearchChange = onSearchChange,
+            onPlay = onPlay,
+            onToggleFavorite = onToggleFavorite,
+            isFavorite = isFavorite,
             modifier = modifier
         )
         RSTVTab.FAVORITES -> ChannelLibraryContent(
@@ -1567,6 +1587,8 @@ private fun ScreenBody(
             modifier = modifier
         )
         RSTVTab.SETTINGS -> SettingsContent(
+            onAdminRequest = onAdminRequest,
+            onOpenSources = { onNavigate(RSTVTab.SOURCES) },
             status = status,
             backgroundRes = backgroundRes,
             onSelectBackground = onSelectBackground,
@@ -1830,6 +1852,8 @@ private fun LiveContent(
     status: String,
     skippedUnsafeLinks: Int,
     activePlaybackType: String,
+    programmes: List<GuideProgramme> = emptyList(),
+    onOpenSearch: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1871,6 +1895,7 @@ private fun LiveContent(
     val channelLogoBitmap = rememberRamiLogoBitmap(selectedChannel?.logoUrl)
     val channelLogo2Bitmap = rememberRamiLogoBitmap(selectedChannel?.logo2Url)
     var showChannelTable by remember { mutableStateOf(false) }
+    var selectedCategory by remember { mutableStateOf("الكل") }
     var showExitChannelConfirmation by remember { mutableStateOf(false) }
     fun requestExitFullscreen() {
         showExitChannelConfirmation = true
@@ -2009,26 +2034,45 @@ private fun LiveContent(
             )
         }
     } else {
-        Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .background(Brush.verticalGradient(listOf(Color(0xFF07060F), Color(0xFF1A1245), Color(0xFF07060F)))),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                BrandMark()
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "البث المباشر",
-                        color = SoftWhite,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0xFF123B2A))
+                        .border(1.dp, Color(0xFF2EE59D).copy(alpha = 0.6f), RoundedCornerShape(50))
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(Color(0xFF2EE59D)))
+                    Spacer(Modifier.width(6.dp))
+                    Text("مباشر", color = Color(0xFF2EE59D), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
-                TextButton(onClick = {
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "القنوات التلفزيونية",
+                    color = AccentGold,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Icon(Icons.Outlined.Tv, contentDescription = null, tint = AccentGold, modifier = Modifier.size(22.dp))
+                IconButton(onClick = { onOpenSearch() }) {
+                    Icon(Icons.Outlined.Search, contentDescription = "بحث", tint = SoftWhite)
+                }
+                IconButton(onClick = {
                     RoyalUiSounds.play(context, RoyalUiSound.NAV_OPEN_MENU)
                     showChannelTable = true
                 }) {
-                    Text("${channels.size} قناة", color = MutedText, fontSize = 11.sp)
+                    Icon(Icons.Outlined.Menu, contentDescription = "قائمة القنوات", tint = SoftWhite)
                 }
             }
             if (selectedChannel != null) {
@@ -2060,7 +2104,9 @@ private fun LiveContent(
                             modifier = Modifier
                                 .width(fittedWidth)
                                 .height(playerHeight)
-                                .background(Color.Black, RoundedCornerShape(16.dp))
+                                .clip(RoundedCornerShape(16.dp))
+                                .border(2.dp, AccentGold, RoundedCornerShape(16.dp))
+                                .background(Color.Black)
                         ) {
                             if ("rami-ad-scene" in selectedChannel.sourceIds) {
                                 val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
@@ -2102,9 +2148,35 @@ private fun LiveContent(
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
+                            player?.let { activePlayer ->
+                                RamiPlayerControls(
+                                    player = activePlayer,
+                                    programme = currentProgramme(selectedChannel, programmes),
+                                    onFullscreen = onEnterFullscreen,
+                                    modifier = Modifier.align(Alignment.BottomCenter)
+                                )
+                            }
+                            Text(
+                                "● مباشر",
+                                color = Color.White,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.TopEnd).padding(10.dp)
+                                    .background(Color(0xCC1B1B22), RoundedCornerShape(50))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
                             PlayerWatermark(Modifier.align(Alignment.BottomEnd).padding(10.dp))
                         }
                     }
+                }
+            }
+            selectedChannel?.let { channel ->
+                val nowMillis = System.currentTimeMillis()
+                val nowProgramme = if (channel.tvgId.isNullOrBlank()) null else programmes.firstOrNull {
+                    it.channelId == channel.tvgId && it.startMillis <= nowMillis && it.endMillis > nowMillis
+                }
+                if (nowProgramme != null) {
+                    ProgrammeHeroCard(programme = nowProgramme, nowMillis = nowMillis)
                 }
             }
             OutlinedTextField(
@@ -2130,7 +2202,41 @@ private fun LiveContent(
                     EmptyState("لا توجد نتائج", "جرّب اسماً أو تصنيفاً آخر.")
                 }
             } else {
-                val groupedChannels = orderedGroups
+                val religionCategories = remember(channels) {
+                    RamiReligionCategory.ALL.filter { label ->
+                        channels.any { RamiReligionCategory.of(it.name, it.group) == label }
+                    }
+                }
+                val categories = remember(orderedGroups, religionCategories) {
+                    listOf("الكل") + religionCategories + orderedGroups.map { it.first }.take(12)
+                }
+                val activeCategory = if (selectedCategory in categories) selectedCategory else "الكل"
+                val numberByUrl = remember(channels) {
+                    channels.withIndex().associate { it.value.streamUrl to it.index + 1 }
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(categories) { category ->
+                        val selected = category == activeCategory
+                        Text(
+                            category,
+                            color = if (selected) AccentGold else MutedText,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .border(1.dp, if (selected) AccentGold else Color(0xFF2E2E36), RoundedCornerShape(50))
+                                .clickable { selectedCategory = category }
+                                .padding(horizontal = 14.dp, vertical = 7.dp)
+                        )
+                    }
+                }
+                val groupedChannels = when {
+                    activeCategory == "الكل" -> orderedGroups
+                    activeCategory in religionCategories -> listOf(
+                        activeCategory to channels.filter { RamiReligionCategory.of(it.name, it.group) == activeCategory }
+                    )
+                    else -> orderedGroups.filter { it.first == activeCategory }
+                }
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -2146,12 +2252,12 @@ private fun LiveContent(
                             )
                         }
                         items(groupChannels, key = { it.streamUrl }) { channel ->
-                            ChannelCard(
+                            HomeChannelRow(
+                                progress = currentProgrammeProgress(channel, programmes),
+                                number = numberByUrl[channel.streamUrl] ?: 0,
                                 channel = channel,
                                 active = selectedChannel?.streamUrl == channel.streamUrl,
-                                favorite = isFavorite(channel),
-                                onPlay = { onPlay(channel) },
-                                onToggleFavorite = { onToggleFavorite(channel) }
+                                onPlay = { onPlay(channel) }
                             )
                         }
                     }
@@ -2891,6 +2997,8 @@ private fun ProgrammeCard(programme: GuideProgramme) {
 
 @Composable
 private fun SettingsContent(
+    onAdminRequest: () -> Unit,
+    onOpenSources: () -> Unit,
     status: String,
     backgroundRes: Int,
     onSelectBackground: (Int) -> Unit,
@@ -2910,8 +3018,32 @@ private fun SettingsContent(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
-            Text("الإعدادات", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            var titleTaps by remember { mutableIntStateOf(0) }
+            var lastTitleTapMs by remember { mutableLongStateOf(0L) }
+            Text(
+                "الإعدادات",
+                color = SoftWhite,
+                fontSize = 21.sp,
+                fontWeight = FontWeight.Bold,
+                // Hidden entry: seven taps on the title within a few seconds (owner only).
+                modifier = Modifier.clickable {
+                    val now = System.currentTimeMillis()
+                    titleTaps = if (now - lastTitleTapMs > 3_000L) 1 else titleTaps + 1
+                    lastTitleTapMs = now
+                    if (titleTaps >= 7) {
+                        titleTaps = 0
+                        onAdminRequest()
+                    }
+                }
+            )
             Text("إدارة مكتبتك المحلية وتجربة التشغيل", color = MutedText, fontSize = 12.sp)
+        }
+        item {
+            OutlinedButton(onClick = onOpenSources, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Outlined.CloudDownload, null)
+                Spacer(Modifier.width(8.dp))
+                Text("مصادر IPTV")
+            }
         }
         item {
             SettingsAction(
