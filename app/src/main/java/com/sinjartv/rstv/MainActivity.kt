@@ -1977,6 +1977,16 @@ private fun LiveContent(
             if ("rami-ad-scene" in selectedChannel.sourceIds) {
                 val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
                 RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
+            } else if (ramiVlcFallbackUrl != null) {
+                RamiVlcFallbackView(
+                    url = ramiVlcFallbackUrl!!,
+                    positionMs = ramiVlcFallbackPositionMs,
+                    onError = { message ->
+                        ramiVlcFallbackError = message
+                        status = message
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
             } else {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
