@@ -500,7 +500,10 @@ private fun RSTVHome() {
                 }
                 override fun onPlayerError(error: PlaybackException) {
                     RoyalUiSounds.play(context, RoyalUiSound.ACTION_ERROR)
-                    status = "تعذر تشغيل القناة: ${error.errorCodeName}"
+                    val detail = error.cause?.message?.take(120)
+                        ?: error.message?.take(120)
+                        ?: error.errorCodeName
+                    status = "تعذر تشغيل القناة: ${error.errorCodeName} • ${detail}"
                 }
             }
             activePlayer.addListener(listener)
@@ -824,16 +827,19 @@ private fun RSTVHome() {
                     val playback = withContext(Dispatchers.IO) {
                         RamiTvCloudCatalog.loadPlayback(channelId)
                     }
-                    val orderedUrls = if (playback.scheduled) {
-                        listOf(playback.videos[playback.itemIndex].url)
+                    val orderedVideos = if (playback.scheduled) {
+                        listOf(playback.videos[playback.itemIndex])
                     } else {
-                        (playback.videos.drop(playback.itemIndex) +
-                            playback.videos.take(playback.itemIndex)).map { it.url }
+                        playback.videos.drop(playback.itemIndex) +
+                            playback.videos.take(playback.itemIndex)
                     }
+                    val orderedUrls = orderedVideos.map { it.url }
+                    val orderedTypes = orderedVideos.map { it.type }
                     val started = RamiPlaybackCommands.playIptvPlaylist(
                         exoPlayer,
                         orderedUrls,
-                        (playback.offsetSeconds * 1000.0).toLong()
+                        (playback.offsetSeconds * 1000.0).toLong(),
+                        orderedTypes
                     )
                     require(started) { "مشغل القنوات غير جاهز" }
                     status = "متصل بقناة ${channel.name} • التوقيت الموحد UTC"
