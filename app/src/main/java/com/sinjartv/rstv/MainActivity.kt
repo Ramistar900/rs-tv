@@ -4961,7 +4961,7 @@ private fun RamiVlcFallbackView(
     val context = LocalContext.current
     val vlcPlayer = remember(context, url) { EmbeddedVlcPlayer(context) }
 
-    DisposableEffect(vlcPlayer, onError) {
+    DisposableEffect(vlcPlayer) {
         vlcPlayer.setOnErrorListener(onError)
         onDispose {
             vlcPlayer.setOnErrorListener(null)
