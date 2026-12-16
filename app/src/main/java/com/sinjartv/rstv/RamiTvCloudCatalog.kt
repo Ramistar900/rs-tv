@@ -327,7 +327,7 @@ internal object RamiTvCloudCatalog {
                     ?: throw IllegalArgumentException("Invalid RAMI TV media URL")
                 require(isSupportedMediaUri(uri)) { "Unsupported RAMI TV media host" }
                 require(duration.isFinite() && duration > 0.0) { "Invalid RAMI TV video duration" }
-                require(type == "mp4" || type == "hls") { "Unsupported RAMI TV media type" }
+                require(type in setOf("mp4", "webm", "hls")) { "Unsupported RAMI TV media type" }
                 add(RamiTvCloudVideo(mediaUrl, duration, type, item.optString("title")))
             }
         }
@@ -546,7 +546,7 @@ internal object RamiTvCloudCatalog {
                 val url = item.optString("url").takeIf { it.startsWith("https://") } ?: continue
                 val duration = item.optDouble("duration", 0.0)
                 val type = item.optString("type", "mp4")
-                if (duration > 0.0 && type in setOf("mp4", "hls")) {
+                if (duration > 0.0 && type in setOf("mp4", "webm", "hls")) {
                     add(RamiTvCloudVideo(url, duration, type, item.optString("title")))
                 }
             }
