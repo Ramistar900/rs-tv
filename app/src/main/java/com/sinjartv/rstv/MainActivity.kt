@@ -169,6 +169,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import org.videolan.libvlc.util.VLCVideoLayout
 import com.google.common.util.concurrent.MoreExecutors
 import com.bumptech.glide.Glide
 import com.sinjartv.rstv.StreamPlaybackDiagnostic
@@ -380,6 +381,11 @@ private fun RSTVHome() {
     var remotePlaylistStatus by remember { mutableStateOf("اختر قائمة من المصادر لتنزيل قنواتها إلى التطبيق.") }
     val programmes = remember { mutableStateListOf<GuideProgramme>() }
     var selectedChannel by remember { mutableStateOf<RSTVChannel?>(null) }
+    var ramiWebmFallbackCandidate by remember { mutableStateOf<String?>(null) }
+    var ramiWebmFallbackPositionMs by remember { mutableStateOf(0L) }
+    var ramiVlcFallbackUrl by remember { mutableStateOf<String?>(null) }
+    var ramiVlcFallbackPositionMs by remember { mutableStateOf(0L) }
+    var ramiVlcFallbackError by remember { mutableStateOf<String?>(null) }
     var selectedTab by remember { mutableStateOf(RSTVTab.HOME) }
     val backgroundPrefs = remember(context) { context.getSharedPreferences("sinjar_ui", Context.MODE_PRIVATE) }
     var selectedBackground by remember {
@@ -801,6 +807,10 @@ private fun RSTVHome() {
 
 
     fun playChannel(channel: RSTVChannel) {
+        ramiWebmFallbackCandidate = null
+        ramiWebmFallbackPositionMs = 0L
+        ramiVlcFallbackUrl = null
+        ramiVlcFallbackError = null
         if ("rami-ad-scene" in channel.sourceIds) {
             val channelId = channel.tvgId?.removePrefix("rami-ad-scene-")
                 ?.toIntOrNull()?.toString()
@@ -842,6 +852,9 @@ private fun RSTVHome() {
                     }
                     val orderedUrls = orderedVideos.map { it.url }
                     val orderedTypes = orderedVideos.map { it.type }
+                    val currentVideo = orderedVideos.firstOrNull()
+                    ramiWebmFallbackCandidate = currentVideo?.url?.takeIf { currentVideo.type == "webm" }
+                    ramiWebmFallbackPositionMs = (playback.offsetSeconds * 1000.0).toLong().coerceAtLeast(0L)
                     val started = RamiPlaybackCommands.playIptvPlaylist(
                         exoPlayer,
                         orderedUrls,
