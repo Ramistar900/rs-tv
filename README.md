@@ -7,10 +7,10 @@ RS TV is an Android app for phones, tablets, Android TV and TV boxes. Live telev
 - Adaptive Arabic-first interface for phones and Android TV.
 - Home, Live Broadcast, IPTV Sources, Favorites, Movies Library, Programme Guide and Settings.
 - The standalone «العالمية», YouTube discovery and old private/PIN tabs are removed from navigation.
-- IPTV Sources is the only channel-discovery entry point. It presents country and regional M3U packages; the source page downloads a playlist but does not start playback.
-- Downloaded source packages are saved in a separate imported-channel library. The user's local playlist, favorites and viewing history remain separate.
-- Imported channels are watched from Live Broadcast. The source downloader does not replace the local playlist.
-- Re-downloading a source refreshes its saved package. Duplicate stream URLs are removed when packages are merged, using the canonical URL and HTTP-header profile.
+- IPTV Sources is the automatic channel-discovery entry point. It displays channels from the centrally published IPTV catalogue, grouped by category, and each channel can be played directly from that screen.
+- Centrally enabled IPTV channels are also available in Live Broadcast. The central catalogue refreshes in the background; users do not need to add a source or download a package manually.
+- Optional local M3U imports remain separate from the central IPTV catalogue, the user's own playlist, favorites and viewing history.
+- Duplicate stream URLs are removed when channel sources are merged, using the canonical URL and HTTP-header profile.
 - XMLTV programme-guide import, secure XML parsing and channel matching through M3U tvg-id and XMLTV channel IDs.
 - Adult-classified entries are excluded from ordinary channel browsing. There is no separate private/PIN content tab.
 

@@ -27,9 +27,12 @@ SOURCES = [
     ("doubo-world", "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/index.m3u"),
     ("doubo-turkey", "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/countries/tr.m3u"),
     ("doubo-arabic", "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/ara.m3u"),
+    ("doubo-kurdish", "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/kur.m3u"),
     ("doubo-sports", "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/categories/sports.m3u"),
     ("iptv-org-world", "https://iptv-org.github.io/iptv/index.m3u"),
     ("iptv-org-arab", "https://iptv-org.github.io/iptv/regions/arab.m3u"),
+    ("iptv-org-arabic-language", "https://iptv-org.github.io/iptv/languages/ara.m3u"),
+    ("iptv-org-kurdish-language", "https://iptv-org.github.io/iptv/languages/kur.m3u"),
     ("iptv-org-turkey", "https://iptv-org.github.io/iptv/countries/tr.m3u"),
     ("iptv-org-sports", "https://iptv-org.github.io/iptv/categories/sports.m3u"),
     ("iptv-org-movies", "https://iptv-org.github.io/iptv/categories/movies.m3u"),
@@ -62,6 +65,8 @@ SOURCES = [
     ("freecasthub", "https://raw.githubusercontent.com/freecasthub/public-iptv/main/playlist.m3u"),
     ("m3upt-portuguese", "https://raw.githubusercontent.com/LITUATUI/M3UPT/main/M3U/M3UPT.m3u"),
     ("romaxa-world-auto-checked", "https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/index.m3u"),
+    ("nexonic-official-verified", "https://raw.githubusercontent.com/Ramistar900/rs-tv/feat/auto-populated-iptv-channels/catalog/official-broadcaster-verified.m3u"),
+    ("nexonic-community-verified", "https://raw.githubusercontent.com/Ramistar900/rs-tv/feat/auto-populated-iptv-channels/catalog/community-verified-iptv.m3u"),
 ]
 
 # Doubo publishes one separate M3U file per country/region. The country lists overlap

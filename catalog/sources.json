@@ -27,12 +27,16 @@
       "url": "https://iptv-org.github.io/iptv/index.m3u",
       "groupings": {
         "country": "https://iptv-org.github.io/iptv/index.country.m3u",
-        "language": "https://iptv-org.github.io/iptv/index.language.m3u",
+        "language": "https://iptv-org.github.io/iptv/languages/{iso_639_3}.m3u",
         "category": "https://iptv-org.github.io/iptv/index.category.m3u",
         "arab_region": "https://iptv-org.github.io/iptv/regions/arab.m3u"
       },
       "status": "candidate_source_requires_channel_level_review",
-      "notes": "Community-maintained playlist discovery source. Do not assume stream reachability means authorized redistribution."
+      "notes": "Community-maintained playlist discovery source. Do not assume stream reachability means authorized redistribution. Dedicated Arabic and Kurdish language playlists are now included as unofficial discovery candidates; they do not establish rights clearance.",
+      "related_endpoints": {
+        "arabic_language": "https://iptv-org.github.io/iptv/languages/ara.m3u",
+        "kurdish_language": "https://iptv-org.github.io/iptv/languages/kur.m3u"
+      }
     },
     {
       "id": "doubo-public-directory",
@@ -43,11 +47,14 @@
         "index": "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/index.json",
         "countries": "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/countries/{country_code_lowercase}.m3u",
         "categories": "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/categories/{category_id}.m3u",
-        "languages": "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/{language_code_iso_639_3}.m3u"
+        "languages": {
+          "arabic": "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/ara.m3u",
+          "kurdish": "https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/kur.m3u"
+        }
       },
       "status": "daily_checked_candidate_import_on_user_request",
       "license": "CC BY 4.0 for link selection/index; credit Doubo Public Channel Directory",
-      "notes": "The publisher says each entry is served from the broadcaster's own domain or an allowlisted broadcast-grade CDN/official free platform, excludes paid/blocked/takedown entries, and checks the first media segment daily. Technical checks and the directory's link-selection license do not grant rights to the channel's underlying content. RS TV downloads the M3U on demand and applies its own HTTPS parser."
+      "notes": "The publisher says each entry is served from the broadcaster's own domain or an allowlisted broadcast-grade CDN/official free platform, excludes paid/blocked/takedown entries, and checks the first media segment daily. Technical checks and the directory's link-selection license do not grant rights to the channel's underlying content. RS TV downloads the M3U on demand and applies its own HTTPS parser. Dedicated Arabic (ara) and Kurdish (kur) language packages are also imported automatically, alongside the global directory; duplicate stream URLs are merged."
     },
     {
       "id": "free-tv-iptv",
@@ -133,6 +140,28 @@
       },
       "status": "candidate_source_requires_channel_level_review",
       "notes": "Expanded category-specific views of the same IPTV-org worldwide channel dataset. These endpoints improve discovery and browsing but are subsets/overlaps of the master and must never be added to unique channel totals as independent channels. Excludes adult and undefined categories. Technical checks and public reachability do not establish rights."
+    },
+    {
+      "id": "nexonic-official-verified",
+      "name": "Nexonic IPTV — official verified tier",
+      "type": "curated_official_free_live_tv_m3u",
+      "url": "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/official-broadcaster-verified.m3u",
+      "upstream": "https://raw.githubusercontent.com/nexonic-technologies/nexonic-iptv/main/playlists/verified.m3u",
+      "upstream_policy": "Only records without x-tier=community are admitted; these are the upstream project's official-tier records. Radio-only stations are excluded. HTTPS HLS only; community tier, HTTP, credential-bearing and signed/tokenized URLs are excluded.",
+      "upstream_license": "CC0 1.0 for Nexonic playlist/data; broadcaster trademarks and underlying programme rights remain with their owners.",
+      "refresh": "Daily GitHub Actions workflow; the Android app auto-syncs the playlist every 6 hours.",
+      "notes": "The upstream publisher states that official-tier entries are free streams published by the broadcaster itself and have recorded evidence. Its technical verification does not guarantee playback from every territory/device or grant RS TV a blanket rebroadcast licence."
+    },
+    {
+      "id": "nexonic-community-verified",
+      "name": "Nexonic IPTV — verified community live",
+      "type": "community_live_iptv_m3u",
+      "url": "https://raw.githubusercontent.com/Ramistar900/rs-tv/feat/auto-populated-iptv-channels/catalog/community-verified-iptv.m3u",
+      "upstream": "https://raw.githubusercontent.com/nexonic-technologies/nexonic-iptv/main/playlists/all.m3u",
+      "upstream_policy": "Only x-tier=community and x-status=verified entries. HTTPS HLS only; no credentials, token/signature/expiry query parameters, page-only platforms, radio-only stations, or entries missing country/group metadata. Community tier is sourced from public IPTV lists and has no broadcaster authorization basis.",
+      "upstream_license": "CC0 1.0 for Nexonic playlist/index data; broadcaster trademarks and underlying programme rights remain with their owners.",
+      "refresh": "Daily GitHub Actions workflow; Android app auto-syncs the playlist every 6 hours.",
+      "notes": "Verified means a recent technical playback check by the upstream publisher, not authorization by the broadcaster. Public availability and a working stream do not establish permission to rebroadcast. Geographic restrictions and broadcaster terms may apply."
     }
   ],
   "channel_record_required_fields": [

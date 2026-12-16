@@ -4,12 +4,36 @@ RS TV discovers and imports live television through IPTV playlist sources (M3U/M
 
 ## IPTV packages are the channel-discovery entry point
 
-The standalone «العالمية» tab and YouTube live-discovery tab are not part of the current navigation. The «مصادر IPTV» screen is the channel-package directory. It downloads a selected playlist; it does not play video inside the source page and does not replace the user's own local playlist. Imported channels are available from «البث المباشر».
+The standalone «العالمية» tab and YouTube live-discovery tab are not part of the current navigation. The «مصادر IPTV» screen displays centrally discovered IPTV channels automatically, grouped by their channel category. Viewers can play a channel directly from this screen; the same channels are also included in «البث المباشر». No manual source addition or playlist download is required for the central catalogue. Optional local M3U imports remain separate from the central catalogue and the user's own local playlist.
 
 The package directory is grouped by region and country. Arabic country packages are listed separately, including:
 - سوريا، لبنان، العراق، فلسطين، الأردن، مصر، السعودية، الإمارات، البحرين، الكويت، قطر، عُمان، اليمن، السودان، ليبيا، تونس، الجزائر، المغرب، موريتانيا، الصومال، جيبوتي، وجزر القمر.
 - Europe, North America (including the United States and Canada), Latin America and South America, East Asia, the rest of Asia, Africa, and Oceania.
 - Additional category packages for movies, series, sports, news, documentary, music, children, and other classifications.
+
+## Automatically synced official IPTV channels
+
+The central «مصادر IPTV» catalogue includes a separate official-tier M3U feed generated from the **Nexonic Verified** playlist. The import keeps only entries that the upstream project classifies as its official tier (no `x-tier="community"`), and further requires HTTPS HLS `.m3u8` URLs, country/group metadata, and no embedded credentials or token/signature/expiry query parameters. Community-tier streams and radio-only stations are excluded even when they pass a technical check.
+
+Initial catalogue snapshot (15 December 2026): **552 official-tier TV channel entries**, including **28 Arabic-language entries**. The upstream verified playlist is checked repeatedly and describes this subset as channels that broadcasters themselves publish free to the public. RS TV refreshes its filtered M3U snapshot daily through GitHub Actions; the app auto-syncs it every 6 hours without user setup or an APK update.
+
+- Upstream verified playlist: https://nexonic-technologies.github.io/nexonic-iptv/playlists/verified.m3u
+- Upstream tier and admission rules: https://github.com/nexonic-technologies/nexonic-iptv/blob/main/docs/TIERS.md
+- Upstream attribution/licensing: https://github.com/nexonic-technologies/nexonic-iptv/blob/main/NOTICE.md
+
+The upstream playlist/index data is CC0 1.0. This does **not** transfer ownership of channel names, trademarks, programmes, sports rights or other underlying content, and it is not a blanket rebroadcast licence for RS TV. Streams remain direct links to third-party broadcaster/CDN hosts; RS TV does not host, proxy, record or relay the video. Geographic restrictions and broadcaster terms still apply. A successful stream check is not a guarantee of playback on every device or in every country.
+
+## Automatically synced community IPTV channels
+
+The «مصادر IPTV» screen also includes a separate **community / unofficial** feed alongside the official broadcaster feed. The current snapshot contains **3,611 verified community live TV entries**, including **186 Arabic-language entries**. These are entries from public IPTV lists that the upstream project labels `x-tier="community"` and `x-status="verified"`; the upstream defines verified as a recent technical check (normally within seven days), not permission from a broadcaster.
+
+Import filters require HTTPS HLS `.m3u8`, country and group metadata, no embedded credentials or token/signature/expiry query parameters, no page-only platforms, and no radio-only station names. Community and official entries remain in separate M3U files and are visibly labelled in the app. The list refreshes daily; the app auto-syncs every six hours.
+
+- Upstream tier rules: https://github.com/nexonic-technologies/nexonic-iptv/blob/main/docs/TIERS.md
+- Upstream community playlist: https://raw.githubusercontent.com/nexonic-technologies/nexonic-iptv/main/playlists/all.m3u
+- Upstream data licence: CC0 1.0 for playlist/index data only.
+
+**Important:** the upstream project explicitly says the community tier has no broadcaster-authorization basis. A working public stream is not proof of permission to redistribute, and this feed is not described as officially authorized or rights-cleared. Channel names/logos remain their owners' property; regional availability and terms may vary. RS TV links directly to third-party streams and does not host or relay video. No paywall, account login, tokenized stream or protection bypass is intentionally included. Reported rights concerns should be removed from the community feed.
 
 ## Country-package sources
 
@@ -42,7 +66,7 @@ These are candidate/metadata counts, not the number of unique working channels i
 - When packages are merged, entries are deduplicated by canonical stream URL and HTTP-header profile. Identical URLs across country, language, category and global lists are not counted as additional channels.
 - Country metadata is taken from the playlist entry when present; for country-specific packages, the country is inferred from the package identifier when the entry omits it.
 - Selecting a package again refreshes that package. The user can clear the imported-source library without deleting their personal playlist or favourites.
-- The screen is a package downloader, not a live player. To watch imported entries, open «البث المباشر» and choose the imported source library.
+- The automatic «مصادر IPTV» catalogue also displays centrally synced channels for direct playback; optional manually imported packages remain separate from the central catalogue.
 
 Different URLs for the same broadcaster may still represent separate feeds or mirrors. Deduplication by URL does not prove that differently addressed feeds are different broadcasters, nor does matching channel names prove that two streams are the same.
 
@@ -134,3 +158,22 @@ Direct stream URLs and logos must use HTTPS. Channels are filtered by the apps' 
 Publish shared RAMİ TV channels through **RAMİ NETWORK**. Device-local file URIs from the standalone RS TV admin panel are not shareable with ROYAL+ or other devices; upload/publish the media through the network service first.
 
 Only add channels and playlists that you own or are authorized to distribute.
+
+
+## Expanded automatic Arabic, Kurdish and worldwide Internet-TV feeds
+
+The shared remote catalog now auto-imports additional M3U language and worldwide feeds without requiring viewers to add a playlist manually:
+
+- **Worldwide:** Doubo's global directory (all countries and supported categories).
+- **Arabic:** Doubo's Arabic-language package and IPTV-org's Arabic-language discovery playlist.
+- **Kurdish:** Doubo's Kurdish-language package and IPTV-org's Kurdish-language discovery playlist (Kurdish is listed as a separate language package; the upstream IPTV-org playlist index lists 35 Kurdish channel records at the time checked).
+
+Doubo's directory reported **3,171 channels across 133 countries/regions** on 14 December 2026 and lists a separate Kurdish package of 17 channels. Its publisher says it selects streams published by broadcasters on their own sites, broadcast-grade CDNs or official free platforms, and its playlist/index selection is CC BY 4.0. This licence applies to the directory data, not to the programmes or channel trademarks. IPTV-org is a community-maintained discovery index; its language playlists are **unofficial candidates**, not broadcaster approvals. The Arabic and Kurdish feeds overlap with the worldwide and existing official/community feeds, so RS TV deduplicates identical stream URLs rather than counting playlist entries as new channels.
+
+All added feeds are IPTV M3U playlists containing Internet stream references; they are not satellite-frequency lists. The import continues to reject non-HTTPS entries, and a playlist entry or a successful endpoint check does not guarantee playback in every country or establish permission to redistribute underlying programmes. Geo-restrictions and broadcaster terms still apply.
+
+- Doubo worldwide playlist: https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/index.m3u
+- Doubo Arabic playlist: https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/ara.m3u
+- Doubo Kurdish playlist: https://cdn.jsdelivr.net/gh/streamline-iptv/iptv-playlists@dist/languages/kur.m3u
+- IPTV-org Arabic playlist: https://iptv-org.github.io/iptv/languages/ara.m3u
+- IPTV-org Kurdish playlist: https://iptv-org.github.io/iptv/languages/kur.m3u

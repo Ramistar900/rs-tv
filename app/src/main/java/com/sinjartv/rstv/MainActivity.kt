@@ -1110,6 +1110,7 @@ private fun RSTVHome() {
                     onShowSourceLibrary = ::showSourceLibrary,
                     channels = when (selectedTab) {
                         RSTVTab.FAVORITES -> favoriteChannels
+                        RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS || it == "nexonic-official-verified" } }
                         RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                         else -> (visibleChannels + visibleSourceLibraryChannels)
@@ -1233,6 +1234,7 @@ private fun RSTVHome() {
                             onShowSourceLibrary = ::showSourceLibrary,
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
+                                RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS || it == "nexonic-official-verified" } }
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
@@ -1518,6 +1520,8 @@ private fun ScreenBody(
             sources = playlistSources,
             onAddToLibrary = onAddSourceToLibrary,
             onShowLibrary = onShowSourceLibrary,
+            channels = channels,
+            onPlay = onPlay,
             modifier = modifier
         )
         RSTVTab.MOVIES -> MoviesLibraryContent(
@@ -2425,6 +2429,15 @@ private fun FullscreenChannelSelectorDialog(
 }
 
 
+private val COMMUNITY_IPTV_SOURCE_IDS = setOf(
+    "nexonic-community-verified",
+    "doubo-worldwide-live",
+    "doubo-arabic-live",
+    "doubo-kurdish-live",
+    "iptv-org-arabic-language",
+    "iptv-org-kurdish-language"
+)
+
 @Composable
 private fun OnlineSourcesContent(
     status: String,
@@ -2434,16 +2447,40 @@ private fun OnlineSourcesContent(
     sources: List<RemotePlaylistSource>,
     onAddToLibrary: (RemotePlaylistPackage) -> Unit,
     onShowLibrary: () -> Unit,
+    channels: List<RSTVChannel>,
+    onPlay: (RSTVChannel) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val communitySources = remember(sources) {
+        sources.filter { it.id in COMMUNITY_IPTV_SOURCE_IDS }.sortedBy { it.name }
+    }
+    val communityPackage = remember(communitySources) {
+        RemotePlaylistPackage(
+            id = "community-iptv-all",
+            name = "القنوات المجتمعية",
+            description = "حزمة موحدة للمصادر المجتمعية العربية والكردية والعالمية. تُدمج القنوات وتُزال روابط البث المتطابقة قبل إضافتها إلى البث المباشر.",
+            packageGroup = "إضافة القنوات المجتمعية",
+            sources = communitySources
+        )
+    }
+    val communityChannels = remember(channels) {
+        channels.filter { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS } }
+            .sortedWith(compareBy<RSTVChannel>({ it.group.orEmpty() }, { it.name.lowercase() }))
+    }
+    val groupedChannels = remember(channels) {
+        channels.filterNot { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS } }
+            .groupBy { channel -> channel.group?.takeIf { it.isNotBlank() } ?: "قنوات متنوعة" }
+            .toList().sortedBy { it.first }
+    }
     val groupOrder = listOf(
         "الدول العربية", "باقات عربية مجمعة", "باقات تركيا", "الدول الأوروبية", "أمريكا الشمالية",
         "أمريكا الجنوبية واللاتينية", "شرق آسيا", "آسيا وبقية العالم",
         "الدول الإفريقية", "أوقيانوسيا", "أوروبا", "أمريكا الجنوبية",
-        "قنوات الأفلام", "قنوات المسلسلات", "قنوات الرياضة",
-        "فهارس IPTV الإضافية"
+        "قنوات الأفلام", "قنوات المسلسلات", "قنوات الرياضة", "فهارس IPTV الإضافية"
     )
-    val packages = remember(sources) { RemotePlaylistSources.displayPackages(sources) }
+    val packages = remember(sources) {
+        RemotePlaylistSources.displayPackages(sources.filterNot { it.id in COMMUNITY_IPTV_SOURCE_IDS })
+    }
     val groupedPackages = remember(packages) {
         packages.groupBy { it.packageGroup }
             .toList()
@@ -2455,10 +2492,10 @@ private fun OnlineSourcesContent(
     Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             Icon(Icons.Outlined.CloudDownload, contentDescription = null, tint = AccentRed, modifier = Modifier.size(25.dp))
-            Text("باقات ومصادر IPTV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text("مصادر IPTV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
         }
         Text(
-            "كل القنوات تُكتشف عبر قوائم IPTV بصيغة M3U. اختر القارة أو الدولة؛ سوريا ولبنان والعراق وبقية الدول العربية مفصولة كلٌّ على حدة.",
+            "أضف القنوات المجتمعية عند الحاجة، أو استخدم المصادر الحالية كما هي. القنوات التي تُنزّل تُضاف إلى البث المباشر دون استبدال قائمتك أو مكتبتك.",
             color = MutedText,
             fontSize = 11.sp
         )
@@ -2471,71 +2508,128 @@ private fun OnlineSourcesContent(
                 Text(status, color = SoftWhite, fontSize = 11.sp)
                 Text(sourceLibraryStatus, color = Silver, fontSize = 10.sp)
                 Text(
-                    "الباقات المتاحة: ${packages.size} • مصادر محفوظة: $sourceLibraryCount",
+                    "القنوات المحفوظة: $sourceLibraryChannelCount • المصادر المحفوظة: $sourceLibraryCount",
                     color = SoftWhite,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp
+                    fontSize = 12.sp
                 )
                 Text(
-                    "القنوات الفريدة المحمّلة: $sourceLibraryChannelCount",
-                    color = Silver,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp
-                )
-                Button(
-                    onClick = onShowLibrary,
-                    enabled = sourceLibraryChannelCount > 0,
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed)
-                ) {
-                    Icon(Icons.Outlined.Tv, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(7.dp))
-                    Text("فتح البث المباشر ($sourceLibraryChannelCount)")
-                }
-                Text(
-                    "هذه الصفحة لتنزيل حزم IPTV فقط؛ لا تشغّل الفيديو هنا ولا تستبدل قائمتك المحلية. افتح «البث المباشر» لمشاهدة القنوات. تُزال روابط البث المتطابقة عند دمج المصادر. وجود رابط HTTPS في فهرس عام لا يثبت وحده ترخيص القناة أو استمرار عملها.",
+                    "المصادر المجتمعية غير رسمية؛ فحص الرابط لا يعني موافقة جهة البث أو ثبوت حقوق إعادة التوزيع. قد تختلف الإتاحة حسب البلد.",
                     color = MutedText,
                     fontSize = 10.sp
                 )
+            }
+        }
+        Text("إضافة القنوات المجتمعية", color = Silver, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = PanelBlack),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("عربي • كردي • عالمي", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(
+                    "تنزيل المصادر المجتمعية الستة في حزمة واحدة، مع ترتيب القنوات حسب التصنيف وإزالة التكرار تلقائياً.",
+                    color = MutedText,
+                    fontSize = 10.sp
+                )
+                Text(
+                    "المصادر المتاحة: ${communitySources.size} • القنوات المجتمعية المحمّلة: ${communityChannels.size}",
+                    color = Silver,
+                    fontSize = 11.sp
+                )
+                Button(
+                    onClick = { onAddToLibrary(communityPackage) },
+                    enabled = communitySources.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text("تحميل القنوات المجتمعية", color = ScreenBlack, fontWeight = FontWeight.Bold)
+                }
+                if (communityChannels.isNotEmpty()) {
+                    Text("تم تحميل القنوات ويمكن مشاهدتها الآن في البث المباشر.", color = Silver, fontSize = 10.sp)
+                    TextButton(onClick = onShowLibrary) {
+                        Icon(Icons.Outlined.Tv, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text("فتح البث المباشر")
+                    }
+                }
             }
         }
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            groupedPackages.forEach { (group, groupEntries) ->
-                item(key = "package-group-$group") {
-                    Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            if (communityChannels.isNotEmpty()) {
+                item(key = "community-iptv-heading") {
+                    Text("القنوات المجتمعية المحمّلة", color = Silver, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
-                items(groupEntries, key = { it.id }) { playlistPackage ->
-                    val providers = playlistPackage.sources.map { it.provider }.distinct()
-                    val attributions = playlistPackage.sources.mapNotNull { it.attribution }.distinct()
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.cardColors(containerColor = PanelBlack),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(13.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                communityChannels.groupBy { it.group?.takeIf(String::isNotBlank) ?: "قنوات متنوعة" }
+                    .toSortedMap()
+                    .forEach { (group, entries) ->
+                        item(key = "community-iptv-group-$group") {
+                            Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                        items(entries, key = { it.streamUrl }) { channel ->
+                            CompactChannelCard(channel = channel, onClick = { onPlay(channel) })
+                        }
+                    }
+            }
+            if (groupedChannels.isNotEmpty()) {
+                item(key = "catalog-iptv-heading") {
+                    Text("القنوات المتاحة من الكتالوج", color = Silver, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+                groupedChannels.forEach { (group, entries) ->
+                    item(key = "catalog-iptv-group-$group") {
+                        Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                    items(entries, key = { it.streamUrl }) { channel ->
+                        CompactChannelCard(channel = channel, onClick = { onPlay(channel) })
+                    }
+                }
+            }
+            if (groupedPackages.isNotEmpty()) {
+                item(key = "existing-iptv-sources-heading") {
+                    Text("المصادر الحالية", color = Silver, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+                groupedPackages.forEach { (group, groupEntries) ->
+                    item(key = "package-group-$group") {
+                        Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                    items(groupEntries, key = { it.id }) { playlistPackage ->
+                        val providers = playlistPackage.sources.map { it.provider }.distinct()
+                        val attributions = playlistPackage.sources.mapNotNull { it.attribution }.distinct()
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = PanelBlack),
+                            shape = RoundedCornerShape(14.dp)
                         ) {
-                            Text(playlistPackage.name, color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Text(playlistPackage.description, color = MutedText, fontSize = 11.sp)
-                            Text(
-                                "المصادر: ${providers.joinToString(" + ")} • عدد القوائم: ${playlistPackage.sources.size}",
-                                color = Silver,
-                                fontSize = 10.sp
-                            )
-                            attributions.forEach { attribution ->
-                                Text(attribution, color = MutedText, fontSize = 9.sp)
-                            }
-                            Button(
-                                onClick = { onAddToLibrary(playlistPackage) },
-                                colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
-                                shape = RoundedCornerShape(10.dp)
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(13.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text("تنزيل الباقة الموحّدة إلى المكتبة")
+                                Text(playlistPackage.name, color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(playlistPackage.description, color = MutedText, fontSize = 11.sp)
+                                Text(
+                                    "المصادر: ${providers.joinToString(" + ")} • عدد القوائم: ${playlistPackage.sources.size}",
+                                    color = Silver,
+                                    fontSize = 10.sp
+                                )
+                                attributions.forEach { attribution ->
+                                    Text(attribution, color = MutedText, fontSize = 9.sp)
+                                }
+                                Button(
+                                    onClick = { onAddToLibrary(playlistPackage) },
+                                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("تنزيل الباقة إلى المكتبة")
+                                }
                             }
                         }
                     }
@@ -2679,6 +2773,21 @@ private fun CompactChannelCard(channel: RSTVChannel, onClick: () -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(channel.name, color = SoftWhite, fontWeight = FontWeight.SemiBold)
                 Text(channel.group ?: "قناة", color = MutedText, fontSize = 10.sp)
+                val sourceLabel = when {
+                    channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS } -> "مجتمعي • غير رسمي"
+                    "nexonic-official-verified" in channel.sourceIds -> "رسمي • مجاني"
+                    else -> "مصدر IPTV • راجع المصدر"
+                }
+                Text(
+                    sourceLabel,
+                    color = when {
+                        channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS } -> Color(0xFFFFC36A)
+                        "nexonic-official-verified" in channel.sourceIds -> Color(0xFF75D6A5)
+                        else -> Silver
+                    },
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Icon(Icons.Outlined.PlayArrow, contentDescription = null, tint = AccentRed, modifier = Modifier.size(17.dp))
