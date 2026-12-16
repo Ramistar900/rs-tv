@@ -482,7 +482,7 @@ private fun RSTVHome() {
         }
     }
 
-    DisposableEffect(exoPlayer) {
+    DisposableEffect(exoPlayer, selectedChannel, ramiWebmFallbackCandidate, ramiWebmFallbackPositionMs) {
         val activePlayer = exoPlayer
         if (activePlayer == null) {
             onDispose { }
