@@ -511,7 +511,7 @@ private fun RSTVHome() {
                         ?: error.errorCodeName
                     if (selectedChannel?.sourceIds?.contains("rami-cloud-tv") == true && ramiWebmFallbackCandidate != null) {
                         ramiVlcFallbackUrl = ramiWebmFallbackCandidate
-                        ramiVlcFallbackPositionMs = ramiWebmFallbackPositionMs
+                        ramiVlcFallbackPositionMs = activePlayer.currentPosition.takeIf { it > 0L } ?: ramiWebmFallbackPositionMs
                         ramiVlcFallbackError = null
                         status = "تعذر فك WebM بالمشغل الأساسي؛ جارٍ تجربة VLC."
                     } else {
