@@ -1193,6 +1193,10 @@ private fun RSTVHome() {
                         RoyalUiSounds.setVolume(context, value)
                     },
                     activePlaybackType = activePlaybackType,
+                    ramiVlcFallbackUrl = ramiVlcFallbackUrl,
+                    ramiVlcFallbackPositionMs = ramiVlcFallbackPositionMs,
+                    onRamiVlcFallbackError = { message -> ramiVlcFallbackError = message },
+                    onStatusChange = { message -> status = message },
                     onToggleBackgroundPlayback = {
                         keepPlaybackInBackground = !keepPlaybackInBackground
                         context.getSharedPreferences(RamiTvOnePlaybackService.SETTINGS_PREFS, Context.MODE_PRIVATE)
@@ -1318,6 +1322,10 @@ private fun RSTVHome() {
                                 RoyalUiSounds.setVolume(context, value)
                             },
                             activePlaybackType = activePlaybackType,
+                            ramiVlcFallbackUrl = ramiVlcFallbackUrl,
+                            ramiVlcFallbackPositionMs = ramiVlcFallbackPositionMs,
+                            onRamiVlcFallbackError = { message -> ramiVlcFallbackError = message },
+                            onStatusChange = { message -> status = message },
                             onToggleBackgroundPlayback = {
                                 keepPlaybackInBackground = !keepPlaybackInBackground
                                 context.getSharedPreferences(RamiTvOnePlaybackService.SETTINGS_PREFS, Context.MODE_PRIVATE)
@@ -1407,6 +1415,10 @@ private fun RSTVHome() {
                                 RoyalUiSounds.setVolume(context, value)
                             },
                             activePlaybackType = activePlaybackType,
+                            ramiVlcFallbackUrl = ramiVlcFallbackUrl,
+                            ramiVlcFallbackPositionMs = ramiVlcFallbackPositionMs,
+                            onRamiVlcFallbackError = { message -> ramiVlcFallbackError = message },
+                            onStatusChange = { message -> status = message },
                             onToggleBackgroundPlayback = {
                                 keepPlaybackInBackground = !keepPlaybackInBackground
                                 context.getSharedPreferences(RamiTvOnePlaybackService.SETTINGS_PREFS, Context.MODE_PRIVATE)
@@ -1543,6 +1555,10 @@ private fun ScreenBody(
     onToggleUiSounds: () -> Unit,
     onUiSoundVolumeChange: (Float) -> Unit,
     activePlaybackType: String,
+    ramiVlcFallbackUrl: String?,
+    ramiVlcFallbackPositionMs: Long,
+    onRamiVlcFallbackError: (String) -> Unit,
+    onStatusChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1588,7 +1604,8 @@ private fun ScreenBody(
             activePlaybackType = activePlaybackType,
             ramiVlcFallbackUrl = ramiVlcFallbackUrl,
             ramiVlcFallbackPositionMs = ramiVlcFallbackPositionMs,
-            onRamiVlcFallbackError = { message -> ramiVlcFallbackError = message },
+            onRamiVlcFallbackError = onRamiVlcFallbackError,
+            onStatusChange = onStatusChange,
             modifier = modifier
         )
         RSTVTab.SEARCH -> RamiSearchContent(
@@ -1884,6 +1901,7 @@ private fun LiveContent(
     ramiVlcFallbackUrl: String?,
     ramiVlcFallbackPositionMs: Long,
     onRamiVlcFallbackError: (String) -> Unit,
+    onStatusChange: (String) -> Unit,
     programmes: List<GuideProgramme> = emptyList(),
     onOpenSearch: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -1989,7 +2007,7 @@ private fun LiveContent(
                     positionMs = ramiVlcFallbackPositionMs,
                     onError = { message ->
                         onRamiVlcFallbackError(message)
-                        status = message
+                        onStatusChange(message)
                     },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -2159,7 +2177,7 @@ private fun LiveContent(
                                     positionMs = ramiVlcFallbackPositionMs,
                                     onError = { message ->
                                         onRamiVlcFallbackError(message)
-                                        status = message
+                                        onStatusChange(message)
                                     },
                                     modifier = Modifier.fillMaxSize()
                                 )
