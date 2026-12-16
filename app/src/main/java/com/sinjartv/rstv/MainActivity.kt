@@ -4949,3 +4949,36 @@ private fun MoviesLibraryContent(
         }
     }
 }
+
+
+@Composable
+private fun RamiVlcFallbackView(
+    url: String,
+    positionMs: Long,
+    onError: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val vlcPlayer = remember(context, url) { EmbeddedVlcPlayer(context) }
+
+    DisposableEffect(vlcPlayer, onError) {
+        vlcPlayer.setOnErrorListener(onError)
+        onDispose {
+            vlcPlayer.setOnErrorListener(null)
+            vlcPlayer.close()
+        }
+    }
+
+    LaunchedEffect(vlcPlayer, url, positionMs) {
+        runCatching { vlcPlayer.play(url, positionMs) }
+            .onFailure { onError(it.message ?: "تعذر بدء تشغيل WebM بواسطة VLC") }
+    }
+
+    AndroidView(
+        modifier = modifier,
+        factory = { viewContext ->
+            VLCVideoLayout(viewContext).also(vlcPlayer::attach)
+        },
+        update = { layout -> vlcPlayer.attach(layout) }
+    )
+}
