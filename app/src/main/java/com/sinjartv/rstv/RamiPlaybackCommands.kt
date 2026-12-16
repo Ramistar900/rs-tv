@@ -36,13 +36,17 @@ internal object RamiPlaybackCommands {
     fun playIptvPlaylist(
         controller: MediaController?,
         streamUrls: List<String>,
-        startPositionMs: Long
+        startPositionMs: Long,
+        mediaTypes: List<String> = emptyList()
     ): Boolean {
         val validUrls = streamUrls.filter { it.startsWith("https://") }
         if (controller == null || validUrls.isEmpty() || validUrls.size != streamUrls.size) return false
+        if (mediaTypes.isNotEmpty() && (mediaTypes.size != validUrls.size ||
+                mediaTypes.any { it !in setOf("mp4", "webm", "hls") })) return false
         val args = Bundle().apply {
             putString("stream_url", validUrls.first())
             putStringArrayList("stream_urls", ArrayList(validUrls))
+            putStringArrayList("media_types", ArrayList(mediaTypes))
             putBundle("headers", Bundle.EMPTY)
             putBoolean("live_mode", false)
             putLong("position_ms", startPositionMs.coerceAtLeast(0L))

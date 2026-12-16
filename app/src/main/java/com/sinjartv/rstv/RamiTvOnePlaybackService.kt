@@ -77,8 +77,9 @@ class RamiTvOnePlaybackService : MediaSessionService() {
      */
     private fun buildPlayer(): ExoPlayer {
         val httpFactory = DefaultHttpDataSource.Factory()
-            .setConnectTimeoutMs(10_000)
-            .setReadTimeoutMs(20_000)
+            .setUserAgent("SINJAR-TV Android TV RAMI")
+            .setConnectTimeoutMs(20_000)
+            .setReadTimeoutMs(30_000)
             .setAllowCrossProtocolRedirects(true)
         val mediaSourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpFactory))
             .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(8))
@@ -109,25 +110,40 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         }
         val player = iptvPlayer ?: throw IllegalStateException("IPTV player is unavailable")
         val playlistUrls = args.getStringArrayList(KEY_STREAM_URLS).orEmpty()
+        val playlistTypes = args.getStringArrayList(KEY_MEDIA_TYPES).orEmpty()
         val positionMs = args.getLong(KEY_POSITION_MS, 0L).coerceAtLeast(0L)
 
         if (playlistUrls.isNotEmpty()) {
             require(playlistUrls.size <= 500 && playlistUrls.all { it.startsWith("https://") }) {
                 "Invalid cloud RAMI TV playlist"
             }
+            require(playlistTypes.isEmpty() || (
+                playlistTypes.size == playlistUrls.size &&
+                    playlistTypes.all { it in setOf("mp4", "webm", "hls") }
+            )) { "Invalid cloud RAMI TV media types" }
             player.repeatMode = Player.REPEAT_MODE_ALL
-            player.setMediaItems(playlistUrls.map { streamUrl ->
+            player.setMediaItems(playlistUrls.mapIndexed { index, streamUrl ->
+                val declaredType = playlistTypes.getOrNull(index)
+                val mimeType = when (declaredType) {
+                    "webm" -> MimeTypes.VIDEO_WEBM
+                    "mp4" -> MimeTypes.VIDEO_MP4
+                    "hls" -> MimeTypes.APPLICATION_M3U8
+                    else -> if (CloudMediaUrlClassifier.isHlsPlaylistUrl(streamUrl)) {
+                        MimeTypes.APPLICATION_M3U8
+                    } else null
+                }
                 MediaItem.Builder()
                     .setUri(streamUrl)
-                    .apply {
-                        if (CloudMediaUrlClassifier.isHlsPlaylistUrl(streamUrl)) {
-                            setMimeType(MimeTypes.APPLICATION_M3U8)
-                        }
-                    }
+                    .apply { mimeType?.let(::setMimeType) }
                     .build()
             }, 0, positionMs)
         } else {
-            val httpFactory = DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers)
+            val httpFactory = DefaultHttpDataSource.Factory()
+                .setUserAgent("SINJAR-TV Android TV RAMI")
+                .setConnectTimeoutMs(20_000)
+                .setReadTimeoutMs(30_000)
+                .setAllowCrossProtocolRedirects(true)
+                .setDefaultRequestProperties(headers)
             val sourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpFactory))
             val mediaSource = sourceFactory.createMediaSource(MediaItem.fromUri(streamUrl))
             player.repeatMode = Player.REPEAT_MODE_OFF
@@ -172,6 +188,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         private const val KEY_ACTIVE_TYPE = "active_media_type"
         private const val KEY_STREAM_URL = "stream_url"
         private const val KEY_STREAM_URLS = "stream_urls"
+        private const val KEY_MEDIA_TYPES = "media_types"
         private const val KEY_HEADERS = "headers"
         private const val KEY_POSITION_MS = "position_ms"
         private const val TYPE_IPTV = "iptv"

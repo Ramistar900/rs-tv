@@ -169,6 +169,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import org.videolan.libvlc.util.VLCVideoLayout
 import com.google.common.util.concurrent.MoreExecutors
 import com.bumptech.glide.Glide
 import com.sinjartv.rstv.StreamPlaybackDiagnostic
@@ -380,6 +381,11 @@ private fun RSTVHome() {
     var remotePlaylistStatus by remember { mutableStateOf("اختر قائمة من المصادر لتنزيل قنواتها إلى التطبيق.") }
     val programmes = remember { mutableStateListOf<GuideProgramme>() }
     var selectedChannel by remember { mutableStateOf<RSTVChannel?>(null) }
+    var ramiWebmFallbackCandidate by remember { mutableStateOf<String?>(null) }
+    var ramiWebmFallbackPositionMs by remember { mutableStateOf(0L) }
+    var ramiVlcFallbackUrl by remember { mutableStateOf<String?>(null) }
+    var ramiVlcFallbackPositionMs by remember { mutableStateOf(0L) }
+    var ramiVlcFallbackError by remember { mutableStateOf<String?>(null) }
     var selectedTab by remember { mutableStateOf(RSTVTab.HOME) }
     val backgroundPrefs = remember(context) { context.getSharedPreferences("sinjar_ui", Context.MODE_PRIVATE) }
     var selectedBackground by remember {
@@ -476,7 +482,7 @@ private fun RSTVHome() {
         }
     }
 
-    DisposableEffect(exoPlayer) {
+    DisposableEffect(exoPlayer, selectedChannel, ramiWebmFallbackCandidate, ramiWebmFallbackPositionMs) {
         val activePlayer = exoPlayer
         if (activePlayer == null) {
             onDispose { }
@@ -500,7 +506,17 @@ private fun RSTVHome() {
                 }
                 override fun onPlayerError(error: PlaybackException) {
                     RoyalUiSounds.play(context, RoyalUiSound.ACTION_ERROR)
-                    status = "تعذر تشغيل القناة: ${error.errorCodeName}"
+                    val detail = error.cause?.message?.take(120)
+                        ?: error.message?.take(120)
+                        ?: error.errorCodeName
+                    if (selectedChannel?.sourceIds?.contains("rami-cloud-tv") == true && ramiWebmFallbackCandidate != null) {
+                        ramiVlcFallbackUrl = ramiWebmFallbackCandidate
+                        ramiVlcFallbackPositionMs = activePlayer.currentPosition.takeIf { it > 0L } ?: ramiWebmFallbackPositionMs
+                        ramiVlcFallbackError = null
+                        status = "تعذر فك WebM بالمشغل الأساسي؛ جارٍ تجربة VLC."
+                    } else {
+                        status = "تعذر تشغيل القناة: ${error.errorCodeName} • ${detail}"
+                    }
                 }
             }
             activePlayer.addListener(listener)
@@ -791,6 +807,10 @@ private fun RSTVHome() {
 
 
     fun playChannel(channel: RSTVChannel) {
+        ramiWebmFallbackCandidate = null
+        ramiWebmFallbackPositionMs = 0L
+        ramiVlcFallbackUrl = null
+        ramiVlcFallbackError = null
         if ("rami-ad-scene" in channel.sourceIds) {
             val channelId = channel.tvgId?.removePrefix("rami-ad-scene-")
                 ?.toIntOrNull()?.toString()
@@ -824,16 +844,22 @@ private fun RSTVHome() {
                     val playback = withContext(Dispatchers.IO) {
                         RamiTvCloudCatalog.loadPlayback(channelId)
                     }
-                    val orderedUrls = if (playback.scheduled) {
-                        listOf(playback.videos[playback.itemIndex].url)
+                    val orderedVideos = if (playback.scheduled) {
+                        listOf(playback.videos[playback.itemIndex])
                     } else {
-                        (playback.videos.drop(playback.itemIndex) +
-                            playback.videos.take(playback.itemIndex)).map { it.url }
+                        playback.videos.drop(playback.itemIndex) +
+                            playback.videos.take(playback.itemIndex)
                     }
+                    val orderedUrls = orderedVideos.map { it.url }
+                    val orderedTypes = orderedVideos.map { it.type }
+                    val currentVideo = orderedVideos.firstOrNull()
+                    ramiWebmFallbackCandidate = currentVideo?.url?.takeIf { currentVideo.type == "webm" }
+                    ramiWebmFallbackPositionMs = (playback.offsetSeconds * 1000.0).toLong().coerceAtLeast(0L)
                     val started = RamiPlaybackCommands.playIptvPlaylist(
                         exoPlayer,
                         orderedUrls,
-                        (playback.offsetSeconds * 1000.0).toLong()
+                        (playback.offsetSeconds * 1000.0).toLong(),
+                        orderedTypes
                     )
                     require(started) { "مشغل القنوات غير جاهز" }
                     status = "متصل بقناة ${channel.name} • التوقيت الموحد UTC"
@@ -1167,6 +1193,10 @@ private fun RSTVHome() {
                         RoyalUiSounds.setVolume(context, value)
                     },
                     activePlaybackType = activePlaybackType,
+                    ramiVlcFallbackUrl = ramiVlcFallbackUrl,
+                    ramiVlcFallbackPositionMs = ramiVlcFallbackPositionMs,
+                    onRamiVlcFallbackError = { message -> ramiVlcFallbackError = message },
+                    onStatusChange = { message -> status = message },
                     onToggleBackgroundPlayback = {
                         keepPlaybackInBackground = !keepPlaybackInBackground
                         context.getSharedPreferences(RamiTvOnePlaybackService.SETTINGS_PREFS, Context.MODE_PRIVATE)
@@ -1292,6 +1322,10 @@ private fun RSTVHome() {
                                 RoyalUiSounds.setVolume(context, value)
                             },
                             activePlaybackType = activePlaybackType,
+                            ramiVlcFallbackUrl = ramiVlcFallbackUrl,
+                            ramiVlcFallbackPositionMs = ramiVlcFallbackPositionMs,
+                            onRamiVlcFallbackError = { message -> ramiVlcFallbackError = message },
+                            onStatusChange = { message -> status = message },
                             onToggleBackgroundPlayback = {
                                 keepPlaybackInBackground = !keepPlaybackInBackground
                                 context.getSharedPreferences(RamiTvOnePlaybackService.SETTINGS_PREFS, Context.MODE_PRIVATE)
@@ -1381,6 +1415,10 @@ private fun RSTVHome() {
                                 RoyalUiSounds.setVolume(context, value)
                             },
                             activePlaybackType = activePlaybackType,
+                            ramiVlcFallbackUrl = ramiVlcFallbackUrl,
+                            ramiVlcFallbackPositionMs = ramiVlcFallbackPositionMs,
+                            onRamiVlcFallbackError = { message -> ramiVlcFallbackError = message },
+                            onStatusChange = { message -> status = message },
                             onToggleBackgroundPlayback = {
                                 keepPlaybackInBackground = !keepPlaybackInBackground
                                 context.getSharedPreferences(RamiTvOnePlaybackService.SETTINGS_PREFS, Context.MODE_PRIVATE)
@@ -1517,6 +1555,10 @@ private fun ScreenBody(
     onToggleUiSounds: () -> Unit,
     onUiSoundVolumeChange: (Float) -> Unit,
     activePlaybackType: String,
+    ramiVlcFallbackUrl: String?,
+    ramiVlcFallbackPositionMs: Long,
+    onRamiVlcFallbackError: (String) -> Unit,
+    onStatusChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1560,6 +1602,10 @@ private fun ScreenBody(
             status = status,
             skippedUnsafeLinks = skippedUnsafeLinks,
             activePlaybackType = activePlaybackType,
+            ramiVlcFallbackUrl = ramiVlcFallbackUrl,
+            ramiVlcFallbackPositionMs = ramiVlcFallbackPositionMs,
+            onRamiVlcFallbackError = onRamiVlcFallbackError,
+            onStatusChange = onStatusChange,
             modifier = modifier
         )
         RSTVTab.SEARCH -> RamiSearchContent(
@@ -1852,6 +1898,10 @@ private fun LiveContent(
     status: String,
     skippedUnsafeLinks: Int,
     activePlaybackType: String,
+    ramiVlcFallbackUrl: String?,
+    ramiVlcFallbackPositionMs: Long,
+    onRamiVlcFallbackError: (String) -> Unit,
+    onStatusChange: (String) -> Unit,
     programmes: List<GuideProgramme> = emptyList(),
     onOpenSearch: () -> Unit = {},
     modifier: Modifier = Modifier
@@ -1951,6 +2001,16 @@ private fun LiveContent(
             if ("rami-ad-scene" in selectedChannel.sourceIds) {
                 val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
                 RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
+            } else if (ramiVlcFallbackUrl != null) {
+                RamiVlcFallbackView(
+                    url = ramiVlcFallbackUrl!!,
+                    positionMs = ramiVlcFallbackPositionMs,
+                    onError = { message ->
+                        onRamiVlcFallbackError(message)
+                        onStatusChange(message)
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
             } else {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
@@ -2111,6 +2171,16 @@ private fun LiveContent(
                             if ("rami-ad-scene" in selectedChannel.sourceIds) {
                                 val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
                                 RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
+                            } else if (ramiVlcFallbackUrl != null) {
+                                RamiVlcFallbackView(
+                                    url = ramiVlcFallbackUrl!!,
+                                    positionMs = ramiVlcFallbackPositionMs,
+                                    onError = { message ->
+                                        onRamiVlcFallbackError(message)
+                                        onStatusChange(message)
+                                    },
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             } else {
                                 AndroidView(
                                     modifier = Modifier.fillMaxSize(),
@@ -4902,4 +4972,37 @@ private fun MoviesLibraryContent(
             }
         }
     }
+}
+
+
+@Composable
+private fun RamiVlcFallbackView(
+    url: String,
+    positionMs: Long,
+    onError: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val vlcPlayer = remember(context, url) { EmbeddedVlcPlayer(context) }
+
+    DisposableEffect(vlcPlayer) {
+        vlcPlayer.setOnErrorListener(onError)
+        onDispose {
+            vlcPlayer.setOnErrorListener(null)
+            vlcPlayer.close()
+        }
+    }
+
+    LaunchedEffect(vlcPlayer, url, positionMs) {
+        runCatching { vlcPlayer.play(url, positionMs) }
+            .onFailure { onError(it.message ?: "تعذر بدء تشغيل WebM بواسطة VLC") }
+    }
+
+    AndroidView(
+        modifier = modifier,
+        factory = { viewContext ->
+            VLCVideoLayout(viewContext).also(vlcPlayer::attach)
+        },
+        update = { layout -> vlcPlayer.attach(layout) }
+    )
 }
