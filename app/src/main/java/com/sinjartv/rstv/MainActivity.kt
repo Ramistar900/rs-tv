@@ -503,7 +503,14 @@ private fun RSTVHome() {
                     val detail = error.cause?.message?.take(120)
                         ?: error.message?.take(120)
                         ?: error.errorCodeName
-                    status = "تعذر تشغيل القناة: ${error.errorCodeName} • ${detail}"
+                    if (selectedChannel?.sourceIds?.contains("rami-cloud-tv") == true && ramiWebmFallbackCandidate != null) {
+                        ramiVlcFallbackUrl = ramiWebmFallbackCandidate
+                        ramiVlcFallbackPositionMs = ramiWebmFallbackPositionMs
+                        ramiVlcFallbackError = null
+                        status = "تعذر فك WebM بالمشغل الأساسي؛ جارٍ تجربة VLC."
+                    } else {
+                        status = "تعذر تشغيل القناة: ${error.errorCodeName} • ${detail}"
+                    }
                 }
             }
             activePlayer.addListener(listener)
