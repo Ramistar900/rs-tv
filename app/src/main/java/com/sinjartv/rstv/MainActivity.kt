@@ -40,6 +40,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -1122,6 +1123,9 @@ private fun RSTVHome() {
                         RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS || it == "nexonic-official-verified" } }
                         RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                        RSTVTab.HOME, RSTVTab.LIVE -> cloudRamiChannels
+                            .filter { "rami-cloud-tv" in it.sourceIds }
+                            .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                         else -> (visibleChannels + visibleSourceLibraryChannels)
                             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                         },
@@ -1247,6 +1251,9 @@ private fun RSTVHome() {
                                 RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS || it == "nexonic-official-verified" } }
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                                RSTVTab.HOME, RSTVTab.LIVE -> cloudRamiChannels
+                                    .filter { "rami-cloud-tv" in it.sourceIds }
+                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 },
@@ -1335,6 +1342,9 @@ private fun RSTVHome() {
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
+                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                                RSTVTab.HOME, RSTVTab.LIVE -> cloudRamiChannels
+                                    .filter { "rami-cloud-tv" in it.sourceIds }
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
@@ -2600,7 +2610,7 @@ private fun OnlineSourcesContent(
                 { it.first }
             ))
     }
-    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             Icon(Icons.Outlined.CloudDownload, contentDescription = null, tint = AccentRed, modifier = Modifier.size(25.dp))
             Text("مصادر IPTV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
@@ -2611,11 +2621,11 @@ private fun OnlineSourcesContent(
             fontSize = 11.sp
         )
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(0.96f).align(Alignment.CenterHorizontally),
             colors = CardDefaults.cardColors(containerColor = PanelRaised),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Column(Modifier.padding(11.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(status, color = SoftWhite, fontSize = 11.sp)
                 Text(sourceLibraryStatus, color = Silver, fontSize = 10.sp)
                 Text(
@@ -2631,18 +2641,18 @@ private fun OnlineSourcesContent(
                 )
             }
         }
-        Text("إضافة القنوات المجتمعية", color = Silver, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text("إضافة القنوات المجتمعية", color = Silver, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(0.96f).align(Alignment.CenterHorizontally),
             colors = CardDefaults.cardColors(containerColor = PanelBlack),
             shape = RoundedCornerShape(12.dp)
         ) {
-            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("عربي • كردي • عالمي", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 Text(
-                    "تنزيل المصادر المجتمعية الستة في حزمة واحدة، مع ترتيب القنوات حسب التصنيف وإزالة التكرار تلقائياً.",
+                    "مصادر عربية وكردية وعالمية. تُضاف القنوات إلى مكتبتك عند اختيار التحميل فقط.",
                     color = MutedText,
-                    fontSize = 10.sp
+                    fontSize = 9.sp
                 )
                 Text(
                     "المصادر المتاحة: ${communitySources.size} • القنوات المجتمعية المحمّلة: ${communityChannels.size}",
@@ -2654,7 +2664,8 @@ private fun OnlineSourcesContent(
                     enabled = communitySources.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(7.dp))
@@ -2714,13 +2725,13 @@ private fun OnlineSourcesContent(
                         val providers = playlistPackage.sources.map { it.provider }.distinct()
                         val attributions = playlistPackage.sources.mapNotNull { it.attribution }.distinct()
                         Card(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth(0.96f),
                             colors = CardDefaults.cardColors(containerColor = PanelBlack),
                             shape = RoundedCornerShape(14.dp)
                         ) {
                             Column(
-                                modifier = Modifier.fillMaxWidth().padding(13.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                modifier = Modifier.fillMaxWidth().padding(9.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text(playlistPackage.name, color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                                 Text(playlistPackage.description, color = MutedText, fontSize = 11.sp)
