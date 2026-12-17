@@ -2202,11 +2202,14 @@ private fun LiveContent(
                     EmptyState("لا توجد نتائج", "جرّب اسماً أو تصنيفاً آخر.")
                 }
             } else {
-                val religionCategories = remember(channels) {
-                    RamiReligionCategory.ALL.filter { label ->
-                        channels.any { RamiReligionCategory.of(it.name, it.group) == label }
-                    }
+                val religionByUrl = remember(channels) {
+                    channels.associate { it.streamUrl to RamiReligionCategory.of(it.name, it.group) }
                 }
+                val religionCategories = remember(religionByUrl) {
+                    val present = religionByUrl.values.toSet()
+                    RamiReligionCategory.ALL.filter { it in present }
+                }
+                val programmesByChannel = remember(programmes) { programmes.groupBy { it.channelId } }
                 val categories = remember(orderedGroups, religionCategories) {
                     listOf("الكل") + religionCategories + orderedGroups.map { it.first }.take(12)
                 }
@@ -2230,12 +2233,14 @@ private fun LiveContent(
                         )
                     }
                 }
-                val groupedChannels = when {
-                    activeCategory == "الكل" -> orderedGroups
-                    activeCategory in religionCategories -> listOf(
-                        activeCategory to channels.filter { RamiReligionCategory.of(it.name, it.group) == activeCategory }
-                    )
-                    else -> orderedGroups.filter { it.first == activeCategory }
+                val groupedChannels = remember(activeCategory, orderedGroups, channels, religionByUrl) {
+                    when {
+                        activeCategory == "الكل" -> orderedGroups
+                        activeCategory in religionCategories -> listOf(
+                            activeCategory to channels.filter { religionByUrl[it.streamUrl] == activeCategory }
+                        )
+                        else -> orderedGroups.filter { it.first == activeCategory }
+                    }
                 }
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().weight(1f),
@@ -2253,7 +2258,7 @@ private fun LiveContent(
                         }
                         items(groupChannels, key = { it.streamUrl }) { channel ->
                             HomeChannelRow(
-                                progress = currentProgrammeProgress(channel, programmes),
+                                progress = currentProgrammeProgressFrom(channel, programmesByChannel),
                                 number = numberByUrl[channel.streamUrl] ?: 0,
                                 channel = channel,
                                 active = selectedChannel?.streamUrl == channel.streamUrl,
