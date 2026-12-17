@@ -175,6 +175,20 @@ internal fun currentProgrammeProgress(channel: RSTVChannel, programmes: List<Gui
     return ((now - programme.startMillis).toFloat() / total).coerceIn(0f, 1f)
 }
 
+
+/** Same as [currentProgrammeProgress], but reads a pre-grouped guide so each row does not scan every programme. */
+internal fun currentProgrammeProgressFrom(
+    channel: RSTVChannel,
+    programmesByChannel: Map<String, List<GuideProgramme>>
+): Float? {
+    val tvgId = channel.tvgId?.takeIf { it.isNotBlank() } ?: return null
+    val candidates = programmesByChannel[tvgId] ?: return null
+    val now = System.currentTimeMillis()
+    val programme = candidates.firstOrNull { it.startMillis <= now && it.endMillis > now } ?: return null
+    val total = (programme.endMillis - programme.startMillis).coerceAtLeast(1L)
+    return ((now - programme.startMillis).toFloat() / total).coerceIn(0f, 1f)
+}
+
 /** Programme on air now for a channel, or null when the guide has nothing for it. */
 internal fun currentProgramme(channel: RSTVChannel, programmes: List<GuideProgramme>): GuideProgramme? {
     val tvgId = channel.tvgId?.takeIf { it.isNotBlank() } ?: return null
