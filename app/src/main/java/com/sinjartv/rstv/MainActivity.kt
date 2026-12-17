@@ -1122,6 +1122,9 @@ private fun RSTVHome() {
                         RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS || it == "nexonic-official-verified" } }
                         RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                        RSTVTab.HOME, RSTVTab.LIVE -> cloudRamiChannels
+                            .filter { "rami-cloud-tv" in it.sourceIds }
+                            .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                         else -> (visibleChannels + visibleSourceLibraryChannels)
                             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                         },
@@ -1247,6 +1250,9 @@ private fun RSTVHome() {
                                 RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS || it == "nexonic-official-verified" } }
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                                RSTVTab.HOME, RSTVTab.LIVE -> cloudRamiChannels
+                                    .filter { "rami-cloud-tv" in it.sourceIds }
+                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 },
@@ -1335,6 +1341,9 @@ private fun RSTVHome() {
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
+                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                                RSTVTab.HOME, RSTVTab.LIVE -> cloudRamiChannels
+                                    .filter { "rami-cloud-tv" in it.sourceIds }
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
