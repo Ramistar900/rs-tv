@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 23,
-  "updatedAt": "2026-12-15",
+  "revision": 24,
+  "updatedAt": "2026-12-17",
   "refreshMinutes": 15,
   "sources": [
     {
@@ -29,7 +29,7 @@
         "raw.githubusercontent.com"
       ],
       "enabled": true,
-      "autoSync": false,
+      "autoSync": true,
       "refreshIntervalMinutes": 360
     },
     {
@@ -44,7 +44,7 @@
         "raw.githubusercontent.com"
       ],
       "enabled": true,
-      "autoSync": false,
+      "autoSync": true,
       "refreshIntervalMinutes": 360
     },
     {
@@ -59,7 +59,7 @@
         "raw.githubusercontent.com"
       ],
       "enabled": true,
-      "autoSync": false,
+      "autoSync": true,
       "refreshIntervalMinutes": 360
     },
     {
@@ -74,7 +74,7 @@
         "raw.githubusercontent.com"
       ],
       "enabled": true,
-      "autoSync": false,
+      "autoSync": true,
       "refreshIntervalMinutes": 360
     },
     {
@@ -88,7 +88,7 @@
         "iptv-org.github.io"
       ],
       "enabled": true,
-      "autoSync": false,
+      "autoSync": true,
       "refreshIntervalMinutes": 360
     },
     {
@@ -102,7 +102,7 @@
         "iptv-org.github.io"
       ],
       "enabled": true,
-      "autoSync": false,
+      "autoSync": true,
       "refreshIntervalMinutes": 360
     }
   ],

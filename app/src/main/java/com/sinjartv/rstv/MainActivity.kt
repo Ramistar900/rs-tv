@@ -295,6 +295,7 @@ private fun deriveChannelCollections(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AutomaticIptvSyncScheduler.enqueue(applicationContext)
         RoyalUiSounds.initialize(applicationContext, setOf(
             RoyalUiSound.NAV_BACK,
             RoyalUiSound.NAV_SELECT,
