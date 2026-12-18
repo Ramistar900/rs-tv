@@ -1,5 +1,9 @@
 package com.sinjartv.rstv
 
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.foundation.BorderStroke
 import com.royal.adaptive.LocalRoyalAdaptiveProfile
 import com.royal.adaptive.RoyalAdaptiveHost
 
@@ -3027,8 +3031,8 @@ private fun SettingsContent(
             var lastTitleTapMs by remember { mutableLongStateOf(0L) }
             Text(
                 "الإعدادات",
-                color = SoftWhite,
-                fontSize = 21.sp,
+                color = AccentGold,
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 // Hidden entry: seven taps on the title within a few seconds (owner only).
                 modifier = Modifier.clickable {
@@ -3044,10 +3048,16 @@ private fun SettingsContent(
             Text("إدارة مكتبتك المحلية وتجربة التشغيل", color = MutedText, fontSize = 12.sp)
         }
         item {
-            OutlinedButton(onClick = onOpenSources, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Outlined.CloudDownload, null)
+            OutlinedButton(
+                onClick = onOpenSources,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.5.dp, AccentGold),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentGold)
+            ) {
+                Icon(Icons.Outlined.CloudDownload, null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("مصادر IPTV")
+                Text("مصادر IPTV", fontWeight = FontWeight.Bold)
             }
         }
         item {
@@ -3073,7 +3083,7 @@ private fun SettingsContent(
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("مستوى صوت المؤثرات", color = SoftWhite, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text("${(uiSoundVolume * 100).toInt()}٪", color = Silver, fontSize = 12.sp)
+                        Text("${(uiSoundVolume * 100).toInt()}٪", color = AccentGold, fontSize = 12.sp)
                     }
                     Slider(
                         value = uiSoundVolume,
@@ -3102,22 +3112,54 @@ private fun SettingsContent(
             SettingsAction("الطبيعة الذهبية السينمائية", if (backgroundRes == R.drawable.sinjar_bg_golden_nature) "الخلفية الحالية" else "تطبيق الخلفية", { onSelectBackground(R.drawable.sinjar_bg_golden_nature) })
         }
         item {
-            SettingsAction("استيراد / استبدال قائمة M3U", "يتم حفظ القائمة داخل مساحة التطبيق الخاصة", onImportPlaylist)
+            Text("أدوات القائمة والبيانات", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         }
         item {
-            SettingsAction("استيراد دليل XMLTV", "ربط جدول البرامج بمعرّفات القنوات", onImportGuide)
-        }
-        item {
-            SettingsAction("حذف القائمة المحفوظة", "لا يؤثر على ملفاتك الأصلية", { onClear(ClearAction.PLAYLIST) })
-        }
-        item {
-            SettingsAction("مسح سجل المشاهدة", "حذف سجل آخر القنوات التي شغّلتها", { onClear(ClearAction.HISTORY) })
-        }
-        item {
-            SettingsAction("مسح المفضلة", "إزالة القنوات المحفوظة كمفضلة", { onClear(ClearAction.FAVORITES) })
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SettingsTile("استيراد / استبدال قائمة M3U", "حفظ القائمة داخل مساحة التطبيق", Icons.Outlined.CloudDownload, onImportPlaylist, Modifier.weight(1f))
+                    SettingsTile("استيراد دليل XMLTV", "ربط جدول البرامج بمعرّفات القنوات", Icons.Outlined.CalendarToday, onImportGuide, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SettingsTile("حذف القائمة المحفوظة", "لا يؤثر على ملفاتك الأصلية", Icons.Outlined.Delete, { onClear(ClearAction.PLAYLIST) }, Modifier.weight(1f))
+                    SettingsTile("مسح المفضلة", "إزالة القنوات المحفوظة كمفضلة", Icons.Outlined.Favorite, { onClear(ClearAction.FAVORITES) }, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SettingsTile("مسح سجل المشاهدة", "حذف سجل آخر القنوات التي شغّلتها", Icons.Outlined.History, { onClear(ClearAction.HISTORY) }, Modifier.weight(1f))
+                }
+            }
         }
         item {
             SettingsAction("مسح مكتبة مصادر IPTV", "حذف النسخ المجمّعة فقط مع إبقاء قائمة المستخدم والمفضلة", { onClear(ClearAction.SOURCE_LIBRARY) })
+        }
+        item {
+            var aboutOpen by remember { mutableStateOf(false) }
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { aboutOpen = !aboutOpen },
+                colors = CardDefaults.cardColors(containerColor = PanelBlack),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Info, null, tint = AccentGold, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("نبذة عن التطبيق", color = SoftWhite, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Icon(
+                            if (aboutOpen) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                            null,
+                            tint = Silver.copy(alpha = 0.75f)
+                        )
+                    }
+                    if (aboutOpen) {
+                        Text(
+                            "RS TV (Sinjar TV Show) تطبيق لمشاهدة القنوات المباشرة من قوائم IPTV وأدلة البرامج (XMLTV). يحتوي على مكتبة قنوات مرتبة حسب الدول والتصنيفات، وقائمة مفضلة، وسجل مشاهدة، وبحث سريع، ودليل برامج، وخلفيات قابلة للتغيير. يعمل محلياً على جهازك، ويفحص روابط البث للتأكد من عملها. المصادر المجتمعية غير رسمية، ولا يعني فحص الرابط موافقة جهة البث أو ثبوت حقوق إعادة التوزيع.",
+                            color = MutedText,
+                            fontSize = 11.sp
+                        )
+                        Text("المطوّر: رامي الأحمد", color = AccentGold, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                    }
+                }
+            }
         }
         item {
             Card(
@@ -3135,6 +3177,39 @@ private fun SettingsContent(
         }
         item {
             Text("RS TV • Sinjar TV Show", color = MutedText, fontSize = 11.sp)
+        }
+    }
+}
+
+/** Square tile used in the two-column settings grid. Same action as [SettingsAction]. */
+@Composable
+private fun SettingsTile(
+    title: String,
+    description: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier
+            .border(1.dp, AccentGold.copy(alpha = 0.22f), RoundedCornerShape(15.dp))
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = PanelBlack),
+        shape = RoundedCornerShape(15.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalAlignment = Alignment.End
+        ) {
+            Box(
+                modifier = Modifier.size(38.dp).background(PanelRaised, RoundedCornerShape(11.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = AccentGold, modifier = Modifier.size(21.dp))
+            }
+            Text(title, color = SoftWhite, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(description, color = MutedText, fontSize = 10.sp)
         }
     }
 }
