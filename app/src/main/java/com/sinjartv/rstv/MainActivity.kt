@@ -2481,13 +2481,13 @@ private fun FullscreenChannelSelectorDialog(
                                     .onFocusChanged { if (it.isFocused) previewChannel = channel }
                                     .clickable { previewChannel = channel }
                                     .background(
-                                        if (isPreview) Color(0x663B3424) else Color.Transparent,
-                                        RoundedCornerShape(9.dp)
+                                        if (isPreview) Color(0x663B3424) else Color(0xFF1E2126),
+                                        RoundedCornerShape(10.dp)
                                     )
                                     .border(
-                                        if (isPreview) 1.dp else 0.dp,
-                                        if (isPreview) AccentRed.copy(alpha = 0.8f) else Color.Transparent,
-                                        RoundedCornerShape(9.dp)
+                                        1.dp,
+                                        if (isPreview) AccentRed.copy(alpha = 0.8f) else Color(0x33FFFFFF),
+                                        RoundedCornerShape(10.dp)
                                     )
                                     .padding(horizontal = 10.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
