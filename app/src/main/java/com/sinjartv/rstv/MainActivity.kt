@@ -2491,7 +2491,7 @@ private fun FullscreenChannelSelectorDialog(
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                        modifier = Modifier.fillMaxWidth().height(42.dp),
                         singleLine = true,
                         placeholder = { Text("البحث", color = MutedText, fontSize = 14.sp) },
                         leadingIcon = { Icon(Icons.Outlined.Search, null, tint = MutedText) },
@@ -2500,7 +2500,7 @@ private fun FullscreenChannelSelectorDialog(
                             focusedContainerColor = Color(0xFF1E2126),
                             unfocusedContainerColor = Color(0xFF1E2126),
                             focusedBorderColor = AccentGold,
-                            unfocusedBorderColor = AccentGold.copy(alpha = 0.45f),
+                            unfocusedBorderColor = Color(0x33FFFFFF),
                             focusedTextColor = SoftWhite,
                             unfocusedTextColor = SoftWhite,
                             cursorColor = AccentGold
@@ -2531,7 +2531,7 @@ private fun FullscreenChannelSelectorDialog(
                                 modifier = Modifier
                                     .height(34.dp)
                                     .background(Color(0xFF1E2126), RoundedCornerShape(10.dp))
-                                    .border(1.dp, AccentGold.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(10.dp))
                                     .clickable { sortMenuOpen = true }
                                     .padding(horizontal = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -2599,19 +2599,19 @@ private fun FullscreenChannelRow(
 ) {
     var focused by remember { mutableStateOf(false) }
     val logo = rememberRamiLogoBitmap(channel.logoUrl)
-    val shape = RoundedCornerShape(if (isActive || focused) 12.dp else 10.dp)
+    val shape = RoundedCornerShape(12.dp)
     val background: Modifier = when {
         isActive -> Modifier.background(
             Brush.verticalGradient(listOf(Color(0x33D4AF37), Color(0xFF1A1D21))),
             shape
         )
         focused -> Modifier.background(Color(0x40D4AF37), shape)
-        else -> Modifier.background(Color(0xFF1E2126), shape)
+        else -> Modifier.background(Color(0x991E2126), shape)
     }
     val border: Modifier = when {
         focused -> Modifier.border(2.dp, Color(0xFFFFD700), shape)
         isActive -> Modifier.border(1.5.dp, AccentGold, shape)
-        else -> Modifier.border(1.dp, Color(0x33FFFFFF), shape)
+        else -> Modifier.border(1.dp, Color(0x1AFFFFFF), shape)
     }
     Row(
         modifier = Modifier
