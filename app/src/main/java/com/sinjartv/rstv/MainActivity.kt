@@ -1973,7 +1973,7 @@ private fun LiveContent(
                         PlayerView(viewContext).apply {
                             this.player = player
                             useController = false
-                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
                             keepScreenOn = true
                         }
@@ -1981,7 +1981,7 @@ private fun LiveContent(
                     update = { view ->
                         view.player = player
                         view.useController = false
-                        view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                        view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                         view.keepScreenOn = true
                     }
                 )
