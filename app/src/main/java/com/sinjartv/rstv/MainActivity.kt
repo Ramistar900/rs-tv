@@ -2438,8 +2438,16 @@ private fun FullscreenChannelSelectorDialog(
                         .align(Alignment.CenterEnd)
                         .fillMaxHeight(0.94f)
                         .fillMaxWidth(0.78f)
-                        .background(Color(0xE9161B23), RoundedCornerShape(20.dp))
-                        .border(1.dp, AccentRed.copy(alpha = 0.55f), RoundedCornerShape(20.dp))
+                        .background(
+                            Color(0xE6121417),
+                            // RTL: "end" is the left side, so the left corners are rounded (16dp).
+                            RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
+                        )
+                        .border(
+                            1.dp,
+                            Color(0x40D4AF37),
+                            RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
+                        )
                         .padding(14.dp)
                         .clickable { },
                     verticalArrangement = Arrangement.spacedBy(9.dp)
