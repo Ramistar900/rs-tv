@@ -1,5 +1,8 @@
 package com.sinjartv.rstv
 
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.Info
@@ -2387,6 +2390,33 @@ private fun ReceiverChannelInfoOverlay(
     }
 }
 
+private enum class FullscreenSortMode(val label: String) {
+    NUMBER("حسب الرقم"),
+    NAME("أبجدي (أ - ي)"),
+    COUNTRY("حسب الدولة"),
+    QUALITY("حسب الجودة")
+}
+
+/** Rank from the channel name: 4K > FHD/1080 > HD/720 > SD > unknown. */
+private fun fullscreenQualityRank(channel: RSTVChannel): Int {
+    val n = channel.name.lowercase(Locale.ROOT)
+    return when {
+        n.contains("4k") || n.contains("2160") || n.contains("uhd") -> 4
+        n.contains("1080") || n.contains("fhd") || n.contains("full hd") -> 3
+        n.contains("720") || Regex("\\bhd\\b").containsMatchIn(n) -> 2
+        n.contains("sd") || n.contains("576") || n.contains("480") -> 1
+        else -> 0
+    }
+}
+
+private fun fullscreenQualityLabel(channel: RSTVChannel): String = when (fullscreenQualityRank(channel)) {
+    4 -> "4K"
+    3 -> "1080p FHD"
+    2 -> "720p HD"
+    1 -> "SD"
+    else -> "غير محددة"
+}
+
 @Composable
 private fun FullscreenChannelSelectorDialog(
     channels: List<RSTVChannel>,
@@ -2395,34 +2425,43 @@ private fun FullscreenChannelSelectorDialog(
     onPlay: (RSTVChannel) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
-    var previewChannel by remember(activeChannel?.streamUrl) { mutableStateOf(activeChannel) }
+    var sortMode by remember { mutableStateOf(FullscreenSortMode.NUMBER) }
+    var sortMenuOpen by remember { mutableStateOf(false) }
     var numberedChannels by remember { mutableStateOf(emptyList<Pair<Int, RSTVChannel>>()) }
-    var numberByStreamUrl by remember { mutableStateOf(emptyMap<String, Pair<Int, RSTVChannel>>()) }
     var filteredChannels by remember { mutableStateOf(emptyList<Pair<Int, RSTVChannel>>()) }
     LaunchedEffect(channels.size, channels.firstOrNull()?.streamUrl, channels.lastOrNull()?.streamUrl) {
         val channelSnapshot = channels.toList()
-        val result = withContext(Dispatchers.Default) {
-            val numbered = orderedChannelGroups(channelSnapshot)
+        numberedChannels = withContext(Dispatchers.Default) {
+            orderedChannelGroups(channelSnapshot)
                 .flatMap { it.second }
                 .distinctBy { it.streamUrl }
                 .mapIndexed { index, channel -> (index + 1) to channel }
-            numbered to numbered.associateBy { it.second.streamUrl }
         }
-        numberedChannels = result.first
-        numberByStreamUrl = result.second
     }
-    LaunchedEffect(numberedChannels, query) {
-        val channelSnapshot = numberedChannels
+    LaunchedEffect(numberedChannels, query, sortMode) {
+        val snapshot = numberedChannels
+        val currentQuery = query
+        val currentSort = sortMode
         filteredChannels = withContext(Dispatchers.Default) {
-            channelSnapshot.filter { (_, channel) ->
-                query.isBlank() ||
-                    channel.name.contains(query, ignoreCase = true) ||
-                    channelCountryLabel(channel).contains(query, ignoreCase = true) ||
-                    channel.group.orEmpty().contains(query, ignoreCase = true)
+            val matched = snapshot.filter { (_, channel) ->
+                currentQuery.isBlank() ||
+                    channel.name.contains(currentQuery, ignoreCase = true) ||
+                    channelCountryLabel(channel).contains(currentQuery, ignoreCase = true) ||
+                    channel.group.orEmpty().contains(currentQuery, ignoreCase = true)
+            }
+            when (currentSort) {
+                FullscreenSortMode.NUMBER -> matched.sortedBy { it.first }
+                FullscreenSortMode.NAME -> matched.sortedBy { it.second.name.lowercase(Locale.ROOT) }
+                FullscreenSortMode.COUNTRY -> matched.sortedWith(
+                    compareBy<Pair<Int, RSTVChannel>>({ channelCountryLabel(it.second) }, { it.second.name.lowercase(Locale.ROOT) })
+                )
+                FullscreenSortMode.QUALITY -> matched.sortedWith(
+                    compareByDescending<Pair<Int, RSTVChannel>> { fullscreenQualityRank(it.second) }.thenBy { it.first }
+                )
             }
         }
     }
-    val previewEntry = numberByStreamUrl[previewChannel?.streamUrl]
+    val info = activeChannel ?: filteredChannels.firstOrNull()?.second
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -2437,124 +2476,112 @@ private fun FullscreenChannelSelectorDialog(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
                         .fillMaxHeight(0.94f)
-                        .fillMaxWidth(0.78f)
+                        .width(340.dp)
                         .background(
                             Color(0xE6121417),
                             // RTL: "end" is the left side, so the left corners are rounded (16dp).
                             RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
                         )
-                        .border(
-                            1.dp,
-                            Color(0x40D4AF37),
-                            RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp)
-                        )
+                        .border(1.dp, Color(0x40D4AF37), RoundedCornerShape(topEnd = 16.dp, bottomEnd = 16.dp))
                         .padding(14.dp)
                         .clickable { },
-                    verticalArrangement = Arrangement.spacedBy(9.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("قائمة القنوات", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                            Text("${numberedChannels.size} قناة مرقّمة", color = MutedText, fontSize = 10.sp)
-                        }
-                        TextButton(onClick = onDismiss) {
-                            Text("إغلاق", color = Silver)
-                        }
-                    }
+                    // 1. شريط البحث
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(50.dp),
                         singleLine = true,
-                        placeholder = { Text("ابحث عن قناة أو دولة أو تصنيف") },
-                        shape = RoundedCornerShape(12.dp)
+                        placeholder = { Text("البحث", color = MutedText, fontSize = 14.sp) },
+                        leadingIcon = { Icon(Icons.Outlined.Search, null, tint = MutedText) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color(0xFF1E2126),
+                            unfocusedContainerColor = Color(0xFF1E2126),
+                            focusedBorderColor = AccentGold,
+                            unfocusedBorderColor = AccentGold.copy(alpha = 0.45f),
+                            focusedTextColor = SoftWhite,
+                            unfocusedTextColor = SoftWhite,
+                            cursorColor = AccentGold
+                        )
                     )
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        items(filteredChannels, key = { it.second.streamUrl }) { (number, channel) ->
-                            val isPreview = channel.streamUrl == previewChannel?.streamUrl
+
+                    // 2. معلومات القناة النشطة + زر الترتيب
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                info?.let { "${it.name} • جودة ${fullscreenQualityLabel(it)}" } ?: "لا توجد قناة",
+                                color = SoftWhite,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                info?.let { "الدولة: ${channelCountryLabel(it)} • التصنيف: ${it.group?.takeIf(String::isNotBlank) ?: "غير محدد"}" }.orEmpty(),
+                                color = MutedText,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Box {
                             Row(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .onFocusChanged { if (it.isFocused) previewChannel = channel }
-                                    .clickable { previewChannel = channel }
-                                    .background(
-                                        if (isPreview) Color(0x663B3424) else Color(0xFF1E2126),
-                                        RoundedCornerShape(10.dp)
-                                    )
-                                    .border(
-                                        1.dp,
-                                        if (isPreview) AccentRed.copy(alpha = 0.8f) else Color(0x33FFFFFF),
-                                        RoundedCornerShape(10.dp)
-                                    )
-                                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                                    .height(34.dp)
+                                    .background(Color(0xFF1E2126), RoundedCornerShape(10.dp))
+                                    .border(1.dp, AccentGold.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
+                                    .clickable { sortMenuOpen = true }
+                                    .padding(horizontal = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text(
-                                    number.toString(),
-                                    color = AccentRed,
-                                    fontWeight = FontWeight.Black,
-                                    modifier = Modifier.width(38.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text(channel.name, color = SoftWhite, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                                    Text(
-                                        channel.group?.takeIf(String::isNotBlank) ?: "قناة",
-                                        color = MutedText,
-                                        fontSize = 9.sp,
-                                        maxLines = 1
+                                Text("ترتيب القنوات", color = SoftWhite, fontSize = 11.sp)
+                                Icon(Icons.Outlined.KeyboardArrowDown, null, tint = AccentGold, modifier = Modifier.size(16.dp))
+                            }
+                            DropdownMenu(
+                                expanded = sortMenuOpen,
+                                onDismissRequest = { sortMenuOpen = false },
+                                modifier = Modifier.background(Color(0xF216191D), RoundedCornerShape(12.dp))
+                                    .border(1.2.dp, AccentGold, RoundedCornerShape(12.dp))
+                            ) {
+                                FullscreenSortMode.entries.forEach { mode ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                mode.label,
+                                                color = if (mode == sortMode) AccentGold else SoftWhite,
+                                                fontSize = 12.sp
+                                            )
+                                        },
+                                        onClick = {
+                                            sortMode = mode
+                                            sortMenuOpen = false
+                                        }
                                     )
                                 }
-                                Text(channelCountryLabel(channel), color = Silver, fontSize = 10.sp, maxLines = 1)
                             }
                         }
                     }
-                    if (previewChannel != null) {
-                        Card(
-                            modifier = Modifier.fillMaxWidth().border(
-                                1.dp,
-                                AccentRed.copy(alpha = 0.6f),
-                                RoundedCornerShape(14.dp)
-                            ),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xF020242C)),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(13.dp),
-                                verticalArrangement = Arrangement.spacedBy(5.dp)
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("معاينة معلومات القناة", color = Silver, fontSize = 10.sp, modifier = Modifier.weight(1f))
-                                    Text("رقم ${previewEntry?.first ?: "—"}", color = AccentRed, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                }
-                                Text(previewChannel!!.name, color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 17.sp, maxLines = 1)
-                                Text(
-                                    "الدولة: ${channelCountryLabel(previewChannel!!)}  •  التصنيف: ${previewChannel!!.group?.takeIf(String::isNotBlank) ?: "غير محدد"}",
-                                    color = Silver,
-                                    fontSize = 11.sp,
-                                    maxLines = 2
-                                )
-                                Text(
-                                    "المصدر: ${previewChannel!!.sourceNames.takeIf { it.isNotEmpty() }?.joinToString("، ") ?: "القائمة المحلية"}",
-                                    color = MutedText,
-                                    fontSize = 9.sp,
-                                    maxLines = 2
-                                )
-                                Button(
-                                    onClick = { onPlay(previewChannel!!) },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Text("تشغيل القناة", color = ScreenBlack, fontWeight = FontWeight.Bold)
-                                }
-                            }
+
+                    // 3. فاصل رفيع
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x26FFFFFF)))
+
+                    // 4. قائمة القنوات
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(bottom = 8.dp)
+                    ) {
+                        items(filteredChannels, key = { it.second.streamUrl }) { (number, channel) ->
+                            FullscreenChannelRow(
+                                number = number,
+                                channel = channel,
+                                isActive = channel.streamUrl == activeChannel?.streamUrl,
+                                onClick = { onPlay(channel) }
+                            )
                         }
-                    } else {
-                        Text("اختر قناة لعرض رقمها وبلدها ومعلوماتها قبل التشغيل.", color = MutedText, fontSize = 11.sp)
                     }
                 }
             }
@@ -2562,6 +2589,77 @@ private fun FullscreenChannelSelectorDialog(
     }
 }
 
+/** One channel row in the fullscreen panel: number, logo, name and details, playing mark. */
+@Composable
+private fun FullscreenChannelRow(
+    number: Int,
+    channel: RSTVChannel,
+    isActive: Boolean,
+    onClick: () -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    val logo = rememberRamiLogoBitmap(channel.logoUrl)
+    val shape = RoundedCornerShape(if (isActive || focused) 12.dp else 10.dp)
+    val background: Modifier = when {
+        isActive -> Modifier.background(
+            Brush.verticalGradient(listOf(Color(0x33D4AF37), Color(0xFF1A1D21))),
+            shape
+        )
+        focused -> Modifier.background(Color(0x40D4AF37), shape)
+        else -> Modifier.background(Color(0xFF1E2126), shape)
+    }
+    val border: Modifier = when {
+        focused -> Modifier.border(2.dp, Color(0xFFFFD700), shape)
+        isActive -> Modifier.border(1.5.dp, AccentGold, shape)
+        else -> Modifier.border(1.dp, Color(0x33FFFFFF), shape)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(58.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .then(background)
+            .then(border)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Text(
+            String.format(Locale.US, "%02d", number),
+            color = AccentGold,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp,
+            modifier = Modifier.width(28.dp)
+        )
+        Box(
+            modifier = Modifier.size(36.dp).background(Color(0xFF1E2126), RoundedCornerShape(10.dp)).padding(4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (logo != null) {
+                Image(
+                    bitmap = logo.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(channel.name, color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                "${channelCountryLabel(channel)} • ${channel.group?.takeIf(String::isNotBlank) ?: "قناة"}",
+                color = MutedText,
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        if (isActive) {
+            Icon(Icons.Outlined.PlayArrow, null, tint = AccentGold, modifier = Modifier.size(20.dp))
+        }
+    }
+}
 
 private val COMMUNITY_IPTV_SOURCE_IDS = setOf(
     "nexonic-community-verified",
