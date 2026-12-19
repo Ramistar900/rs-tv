@@ -1987,7 +1987,7 @@ private fun LiveContent(
                 )
             }
             RamiOverlayLogos(
-                logo1Bitmap = channelLogoBitmap,
+                logo1Bitmap = null,
                 logo1Position = selectedChannel.logoPosition,
                 logo1SizeDp = selectedChannel.logoSizeDp,
                 logo1Animation = selectedChannel.logoAnimation,
@@ -2152,7 +2152,7 @@ private fun LiveContent(
                                     modifier = Modifier.align(Alignment.BottomCenter)
                                 )
                                 RamiOverlayLogos(
-                                    logo1Bitmap = channelLogoBitmap,
+                                    logo1Bitmap = null,
                                     logo1Position = selectedChannel.logoPosition,
                                     logo1SizeDp = selectedChannel.logoSizeDp,
                                     logo1Animation = selectedChannel.logoAnimation,
