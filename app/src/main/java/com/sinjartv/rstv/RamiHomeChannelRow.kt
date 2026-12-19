@@ -198,6 +198,20 @@ internal fun currentProgramme(channel: RSTVChannel, programmes: List<GuideProgra
 
 /** Tracks whether the player is playing, so the play/pause icon stays correct. */
 @Composable
+internal fun rememberPlayerIsBuffering(player: Player): State<Boolean> {
+    val state = remember(player) { mutableStateOf(player.playbackState == Player.STATE_BUFFERING) }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                state.value = playbackState == Player.STATE_BUFFERING
+            }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+    return state
+}
+
 internal fun rememberPlayerIsPlaying(player: Player): State<Boolean> {
     val state = remember(player) { mutableStateOf(player.isPlaying) }
     DisposableEffect(player) {

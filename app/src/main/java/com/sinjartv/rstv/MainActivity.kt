@@ -142,6 +142,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -1938,6 +1939,16 @@ private fun LiveContent(
     }
     val selectedChannelNumber = numberByStreamUrl[selectedChannel?.streamUrl]
     var showChannelInfo by remember { mutableStateOf(false) }
+    val isBuffering = player?.let { rememberPlayerIsBuffering(it).value } ?: false
+
+    // CH+ / CH- : switch to the next or previous channel in the numbered order (wraps around).
+    fun switchChannelByOffset(offset: Int) {
+        val list = numberedChannels.map { it.second }
+        if (list.isEmpty()) return
+        val current = list.indexOfFirst { it.streamUrl == selectedChannel?.streamUrl }.coerceAtLeast(0)
+        val next = (current + offset + list.size) % list.size
+        onPlay(list[next])
+    }
 
     LaunchedEffect(isFullscreenPlayer, selectedChannel?.streamUrl) {
         if (isFullscreenPlayer && selectedChannel != null) {
@@ -1977,7 +1988,8 @@ private fun LiveContent(
                             this.player = player
                             useController = false
                             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                            setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                            // The gold spinner below replaces the default buffering indicator.
+                            setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                             keepScreenOn = true
                         }
                     },
@@ -1987,6 +1999,13 @@ private fun LiveContent(
                         view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                         view.keepScreenOn = true
                     }
+                )
+            }
+            if (isBuffering) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center).size(54.dp),
+                    color = AccentGold,
+                    strokeWidth = 4.dp
                 )
             }
             RamiOverlayLogos(
@@ -2038,6 +2057,14 @@ private fun LiveContent(
                         } else when (event.key) {
                             Key.DirectionCenter, Key.Enter -> {
                                 showChannelTable = true
+                                true
+                            }
+                            Key.ChannelUp -> {
+                                switchChannelByOffset(1)
+                                true
+                            }
+                            Key.ChannelDown -> {
+                                switchChannelByOffset(-1)
                                 true
                             }
                             else -> false
@@ -2543,8 +2570,9 @@ private fun FullscreenChannelSelectorDialog(
                             DropdownMenu(
                                 expanded = sortMenuOpen,
                                 onDismissRequest = { sortMenuOpen = false },
-                                modifier = Modifier.background(Color(0xF216191D), RoundedCornerShape(12.dp))
-                                    .border(1.2.dp, AccentGold, RoundedCornerShape(12.dp))
+                                modifier = Modifier.width(180.dp)
+                                    .background(Color(0xF216191D), RoundedCornerShape(12.dp))
+                                    .border(1.2.dp, Color(0xFFD4AF37), RoundedCornerShape(12.dp))
                             ) {
                                 FullscreenSortMode.entries.forEach { mode ->
                                     DropdownMenuItem(
@@ -2617,6 +2645,11 @@ private fun FullscreenChannelRow(
         modifier = Modifier
             .fillMaxWidth()
             .height(58.dp)
+            .graphicsLayer {
+                val s = if (focused) 1.02f else 1f
+                scaleX = s
+                scaleY = s
+            }
             .onFocusChanged { focused = it.isFocused }
             .then(background)
             .then(border)
