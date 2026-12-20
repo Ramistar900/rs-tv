@@ -143,6 +143,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -1954,7 +1961,7 @@ private fun LiveContent(
         if (isFullscreenPlayer && selectedChannel != null) {
             showChannelInfo = true
             runCatching { fullscreenFocusRequester.requestFocus() }
-            delay(4_500L)
+            delay(3_000L)
             showChannelInfo = false
         } else {
             showChannelInfo = false
@@ -2324,7 +2331,9 @@ private fun LiveContent(
             onPlay = { channel ->
                 showChannelTable = false
                 onPlay(channel)
-            }
+            },
+            isFavorite = isFavorite,
+            onToggleFavorite = onToggleFavorite
         )
     }
     if (showExitChannelConfirmation && isFullscreenPlayer) {
@@ -2377,42 +2386,98 @@ private fun ReceiverChannelInfoOverlay(
     channel: RSTVChannel,
     modifier: Modifier = Modifier
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(0.74f).border(
-            1.dp,
-            AccentRed.copy(alpha = 0.58f),
-            RoundedCornerShape(14.dp)
-        ),
-        colors = CardDefaults.cardColors(containerColor = Color(0xE9161B23)),
-        shape = RoundedCornerShape(14.dp)
-    ) {
+    // Temporary OSD banner shown for 3 seconds on channel change (bottom centre, RTL layout).
+    val timeText = remember(channel.streamUrl) { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()) }
+    val logo = rememberRamiLogoBitmap(channel.logoUrl)
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 13.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(15.dp)
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(number?.toString() ?: "—", color = AccentRed, fontSize = 24.sp, fontWeight = FontWeight.Black)
-                Text("رقم القناة", color = MutedText, fontSize = 9.sp)
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(channel.name, color = SoftWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(
-                    "${channelCountryLabel(channel)}  •  ${channel.group?.takeIf(String::isNotBlank) ?: "بث مباشر"}",
-                    color = Silver,
-                    fontSize = 11.sp,
-                    maxLines = 1
+            modifier = modifier
+                .fillMaxWidth(0.74f)
+                .widthIn(max = 620.dp)
+                .height(72.dp)
+                .background(
+                    Brush.horizontalGradient(listOf(Color(0xEB1C1F24), Color(0xEB121417))),
+                    RoundedCornerShape(36.dp)
                 )
-                if (channel.sourceNames.isNotEmpty()) {
-                    Text(
-                        "المصدر: ${channel.sourceNames.joinToString("، ")}",
-                        color = MutedText,
-                        fontSize = 9.sp,
-                        maxLines = 1
+                .border(1.2.dp, Color(0x80D4AF37), RoundedCornerShape(36.dp))
+                .padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(Modifier.size(6.dp).background(AccentGold, CircleShape))
+                Text(
+                    number?.let { String.format(Locale.US, "%02d", it) } ?: "—",
+                    color = AccentGold,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.width(14.dp))
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .background(Color(0xFF1E2126), RoundedCornerShape(10.dp))
+                    .padding(5.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                if (logo != null) {
+                    Image(
+                        bitmap = logo.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize()
                     )
                 }
             }
-            Text("LIVE", color = AccentRed, fontWeight = FontWeight.Black, fontSize = 12.sp)
+            Column(
+                modifier = Modifier.weight(1f).padding(horizontal = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(channel.name, color = SoftWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    "الدولة: ${channelCountryLabel(channel)} • التصنيف: ${channel.group?.takeIf(String::isNotBlank) ?: "غير محدد"} • جودة ${fullscreenQualityLabel(channel)}",
+                    color = MutedText,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Box(Modifier.width(1.dp).height(36.dp).background(Color(0x26FFFFFF)))
+            Spacer(Modifier.width(14.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    modifier = Modifier
+                        .height(22.dp)
+                        .background(Color(0x33EF4444), RoundedCornerShape(14.dp))
+                        .border(1.dp, Color(0x80EF4444), RoundedCornerShape(14.dp))
+                        .padding(horizontal = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("• مباشر LIVE", color = AccentRed, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(timeText, color = Color(0xFFD1D5DB), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+    }
+}
+
+/** Four small gold bars that move while the active channel plays. */
+@Composable
+private fun PlayingEqualizer(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "equalizer")
+    Row(
+        modifier = modifier.height(16.dp),
+        verticalAlignment = Alignment.Bottom,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        listOf(420, 560, 380, 610).forEach { duration ->
+            val level by transition.animateFloat(
+                initialValue = 0.3f,
+                targetValue = 1f,
+                animationSpec = infiniteRepeatable(animation = tween(duration), repeatMode = RepeatMode.Reverse),
+                label = "bar"
+            )
+            Box(Modifier.width(3.dp).fillMaxHeight(level).background(AccentGold, RoundedCornerShape(2.dp)))
         }
     }
 }
@@ -2449,9 +2514,12 @@ private fun FullscreenChannelSelectorDialog(
     channels: List<RSTVChannel>,
     activeChannel: RSTVChannel?,
     onDismiss: () -> Unit,
-    onPlay: (RSTVChannel) -> Unit
+    onPlay: (RSTVChannel) -> Unit,
+    isFavorite: (RSTVChannel) -> Boolean,
+    onToggleFavorite: (RSTVChannel) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
+    var showFavoritesOnly by remember { mutableStateOf(false) }
     var sortMode by remember { mutableStateOf(FullscreenSortMode.NUMBER) }
     var sortMenuOpen by remember { mutableStateOf(false) }
     var numberedChannels by remember { mutableStateOf(emptyList<Pair<Int, RSTVChannel>>()) }
@@ -2465,12 +2533,15 @@ private fun FullscreenChannelSelectorDialog(
                 .mapIndexed { index, channel -> (index + 1) to channel }
         }
     }
-    LaunchedEffect(numberedChannels, query, sortMode) {
+    LaunchedEffect(numberedChannels, query, sortMode, showFavoritesOnly, isFavorite) {
         val snapshot = numberedChannels
         val currentQuery = query
         val currentSort = sortMode
+        val favoritesOnly = showFavoritesOnly
+        val favoriteCheck = isFavorite
         filteredChannels = withContext(Dispatchers.Default) {
-            val matched = snapshot.filter { (_, channel) ->
+            val favoriteFiltered = if (favoritesOnly) snapshot.filter { favoriteCheck(it.second) } else snapshot
+            val matched = favoriteFiltered.filter { (_, channel) ->
                 currentQuery.isBlank() ||
                     channel.name.contains(currentQuery, ignoreCase = true) ||
                     channelCountryLabel(channel).contains(currentQuery, ignoreCase = true) ||
@@ -2553,6 +2624,24 @@ private fun FullscreenChannelSelectorDialog(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .background(
+                                    if (showFavoritesOnly) Color(0x40D4AF37) else Color(0xFF1E2126),
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .border(1.dp, AccentGold.copy(alpha = if (showFavoritesOnly) 0.9f else 0.5f), RoundedCornerShape(10.dp))
+                                .clickable { showFavoritesOnly = !showFavoritesOnly },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                if (showFavoritesOnly) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                                contentDescription = "المفضلة",
+                                tint = AccentGold,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                         Box {
                             Row(
                                 modifier = Modifier
@@ -2565,7 +2654,7 @@ private fun FullscreenChannelSelectorDialog(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text("ترتيب القنوات", color = SoftWhite, fontSize = 11.sp)
-                                Icon(Icons.Outlined.KeyboardArrowDown, null, tint = AccentGold, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Filled.FilterList, null, tint = AccentGold, modifier = Modifier.size(16.dp))
                             }
                             DropdownMenu(
                                 expanded = sortMenuOpen,
@@ -2607,7 +2696,9 @@ private fun FullscreenChannelSelectorDialog(
                                 number = number,
                                 channel = channel,
                                 isActive = channel.streamUrl == activeChannel?.streamUrl,
-                                onClick = { onPlay(channel) }
+                                onClick = { onPlay(channel) },
+                                favorite = isFavorite(channel),
+                                onToggleFavorite = { onToggleFavorite(channel) }
                             )
                         }
                     }
@@ -2617,13 +2708,15 @@ private fun FullscreenChannelSelectorDialog(
     }
 }
 
-/** One channel row in the fullscreen panel: number, logo, name and details, playing mark. */
+/** One channel row in the fullscreen panel: number, logo, name and details, playing mark, favourite. */
 @Composable
 private fun FullscreenChannelRow(
     number: Int,
     channel: RSTVChannel,
     isActive: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    favorite: Boolean,
+    onToggleFavorite: () -> Unit
 ) {
     var focused by remember { mutableStateOf(false) }
     val logo = rememberRamiLogoBitmap(channel.logoUrl)
@@ -2680,16 +2773,38 @@ private fun FullscreenChannelRow(
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(channel.name, color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                "${channelCountryLabel(channel)} • ${channel.group?.takeIf(String::isNotBlank) ?: "قناة"}",
-                color = MutedText,
-                fontSize = 11.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    "${channelCountryLabel(channel)} • ${channel.group?.takeIf(String::isNotBlank) ?: "قناة"}",
+                    color = MutedText,
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (isActive) {
+                    Box(
+                        Modifier
+                            .background(Color(0x33EF4444), RoundedCornerShape(4.dp))
+                            .border(1.dp, Color(0x80EF4444), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                    ) {
+                        Text("LIVE", color = AccentRed, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
         }
         if (isActive) {
+            PlayingEqualizer()
             Icon(Icons.Outlined.PlayArrow, null, tint = AccentGold, modifier = Modifier.size(20.dp))
+        }
+        IconButton(onClick = onToggleFavorite, modifier = Modifier.size(32.dp)) {
+            Icon(
+                if (favorite) Icons.Outlined.Favorite else Icons.Outlined.FavoriteBorder,
+                contentDescription = if (favorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
+                tint = if (favorite) AccentRed else MutedText,
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
