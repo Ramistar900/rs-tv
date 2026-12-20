@@ -1957,7 +1957,22 @@ private fun LiveContent(
         onPlay(list[next])
     }
 
-    LaunchedEffect(isFullscreenPlayer, selectedChannel?.streamUrl) {
+    // Bumped by a tap or any remote key press to show the 3-second info banner again.
+    var osdTrigger by remember { mutableStateOf(0) }
+    var lastRemoteKeyAt by remember { mutableStateOf(0L) }
+    // Two remote presses within 500 ms open the channel list; a single press shows the banner.
+    fun remoteKeyPressed() {
+        val now = System.currentTimeMillis()
+        if (now - lastRemoteKeyAt < 500L) {
+            lastRemoteKeyAt = 0L
+            showChannelTable = true
+        } else {
+            lastRemoteKeyAt = now
+            osdTrigger++
+        }
+    }
+
+    LaunchedEffect(isFullscreenPlayer, selectedChannel?.streamUrl, osdTrigger) {
         if (isFullscreenPlayer && selectedChannel != null) {
             showChannelInfo = true
             runCatching { fullscreenFocusRequester.requestFocus() }
@@ -2067,18 +2082,23 @@ private fun LiveContent(
                                 true
                             }
                             Key.ChannelUp -> {
+                                remoteKeyPressed()
                                 switchChannelByOffset(1)
                                 true
                             }
                             Key.ChannelDown -> {
+                                remoteKeyPressed()
                                 switchChannelByOffset(-1)
                                 true
                             }
-                            else -> false
+                            else -> {
+                                remoteKeyPressed()
+                                false
+                            }
                         }
                     }
                     .pointerInput(Unit) {
-                        detectTapGestures(onDoubleTap = {
+                        detectTapGestures(onTap = { osdTrigger++ }, onDoubleTap = {
                             RoyalUiSounds.play(context, RoyalUiSound.NAV_OPEN_MENU)
                             showChannelTable = true
                         })
