@@ -196,6 +196,22 @@ internal fun currentProgramme(channel: RSTVChannel, programmes: List<GuideProgra
     return programmes.firstOrNull { it.channelId == tvgId && it.startMillis <= now && it.endMillis > now }
 }
 
+/** Tracks whether the player is buffering, so the gold spinner shows while a channel loads. */
+@Composable
+internal fun rememberPlayerIsBuffering(player: Player): State<Boolean> {
+    val state = remember(player) { mutableStateOf(player.playbackState == Player.STATE_BUFFERING) }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                state.value = playbackState == Player.STATE_BUFFERING
+            }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+    return state
+}
+
 /** Tracks whether the player is playing, so the play/pause icon stays correct. */
 @Composable
 internal fun rememberPlayerIsPlaying(player: Player): State<Boolean> {
