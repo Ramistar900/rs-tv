@@ -2739,14 +2739,31 @@ private fun FullscreenChannelSelectorDialog(
     var sortMenuOpen by remember { mutableStateOf(false) }
     var numberedChannels by remember { mutableStateOf(emptyList<Pair<Int, RSTVChannel>>()) }
     var filteredChannels by remember { mutableStateOf(emptyList<Pair<Int, RSTVChannel>>()) }
-    fun moveChannel(channel: RSTVChannel, delta: Int) {
+    fun placeChannel(url: String, targetIndex: Int) {
         val list = numberedChannels.map { it.second }.toMutableList()
-        val from = list.indexOfFirst { it.streamUrl == channel.streamUrl }
-        val to = from + delta
-        if (from < 0 || to !in list.indices) return
-        java.util.Collections.swap(list, from, to)
+        val from = list.indexOfFirst { it.streamUrl == url }
+        if (from < 0) return
+        val to = targetIndex.coerceIn(0, list.lastIndex)
+        if (to == from) return
+        val item = list.removeAt(from)
+        list.add(to, item)
         saveChannelOrder(context, list.map { it.streamUrl })
-        numberedChannels = list.mapIndexed { index, item -> (index + 1) to item }
+        numberedChannels = list.mapIndexed { index, channel -> (index + 1) to channel }
+    }
+    fun moveChannel(channel: RSTVChannel, delta: Int) {
+        val index = numberedChannels.indexOfFirst { it.second.streamUrl == channel.streamUrl }
+        if (index >= 0) placeChannel(channel.streamUrl, index + delta)
+    }
+    // Digits typed while reordering: after 1.5 s without a new digit the channel moves to that position.
+    var reorderDigits by remember { mutableStateOf("") }
+    LaunchedEffect(reorderDigits) {
+        if (reorderDigits.isNotEmpty()) {
+            delay(1_500L)
+            val target = reorderDigits.toIntOrNull()
+            val url = reorderingUrl
+            reorderDigits = ""
+            if (target != null && url != null) placeChannel(url, target - 1)
+        }
     }
     LaunchedEffect(channels.size, channels.firstOrNull()?.streamUrl, channels.lastOrNull()?.streamUrl) {
         val channelSnapshot = channels.toList()
@@ -2935,7 +2952,9 @@ private fun FullscreenChannelSelectorDialog(
                                 onActivate = { onPlay(channel) },
                                 onStartReorder = { reorderingUrl = channel.streamUrl },
                                 onMove = { delta -> moveChannel(channel, delta) },
-                                onEndReorder = { reorderingUrl = null }
+                                onEndReorder = { reorderingUrl = null },
+                                onDigit = { digit -> reorderDigits = (reorderDigits + digit).take(5) },
+                                pendingDigits = if (reorderingUrl == channel.streamUrl) reorderDigits else ""
                             )
                         }
                     }
@@ -2958,7 +2977,9 @@ private fun FullscreenChannelRow(
     onActivate: () -> Unit = onClick,
     onStartReorder: () -> Unit = {},
     onMove: (Int) -> Unit = {},
-    onEndReorder: () -> Unit = {}
+    onEndReorder: () -> Unit = {},
+    onDigit: (Char) -> Unit = {},
+    pendingDigits: String = ""
 ) {
     var focused by remember { mutableStateOf(false) }
     var longPressed by remember { mutableStateOf(false) }
@@ -3016,6 +3037,10 @@ private fun FullscreenChannelRow(
                         onMove(1)
                         true
                     }
+                    reorderMode && event.type == KeyEventType.KeyDown && remoteDigitFor(event.key) != null -> {
+                        onDigit(remoteDigitFor(event.key)!!)
+                        true
+                    }
                     else -> false
                 }
             }
@@ -3029,7 +3054,7 @@ private fun FullscreenChannelRow(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                String.format(Locale.US, "%02d", number),
+                if (pendingDigits.isNotEmpty()) pendingDigits else String.format(Locale.US, "%02d", number),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp
