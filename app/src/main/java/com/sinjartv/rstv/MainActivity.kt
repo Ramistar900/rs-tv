@@ -150,6 +150,10 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -2415,29 +2419,29 @@ private fun ReceiverChannelInfoOverlay(
                 .fillMaxWidth(0.74f)
                 .widthIn(max = 620.dp)
                 .height(72.dp)
-                .background(
-                    Brush.horizontalGradient(listOf(Color(0xEB1C1F24), Color(0xEB121417))),
-                    RoundedCornerShape(36.dp)
-                )
-                .border(1.2.dp, Color(0x80D4AF37), RoundedCornerShape(36.dp))
+                .background(Color(0xFF1E3A8A), RoundedCornerShape(36.dp))
+                .border(2.dp, ShinyGoldBrush, RoundedCornerShape(36.dp))
                 .padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(6.dp).background(AccentGold, CircleShape))
+            Box(
+                modifier = Modifier.size(38.dp).border(2.dp, ShinyGoldBrush, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
                     number?.let { String.format(Locale.US, "%02d", it) } ?: "—",
-                    color = AccentGold,
-                    fontSize = 18.sp,
+                    color = Color.White,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
             Spacer(Modifier.width(14.dp))
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .background(Color(0xFF1E2126), RoundedCornerShape(10.dp))
-                    .padding(5.dp),
+                    .size(46.dp)
+                    .background(Color.White.copy(alpha = 0.14f), CircleShape)
+                    .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape)
+                    .padding(7.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (logo != null) {
@@ -2453,31 +2457,54 @@ private fun ReceiverChannelInfoOverlay(
                 modifier = Modifier.weight(1f).padding(horizontal = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text(channel.name, color = SoftWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(channel.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     "الدولة: ${channelCountryLabel(channel)} • التصنيف: ${channel.group?.takeIf(String::isNotBlank) ?: "غير محدد"} • جودة ${fullscreenQualityLabel(channel)}",
-                    color = MutedText,
+                    color = Color.White,
                     fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Box(Modifier.width(1.dp).height(36.dp).background(Color(0x26FFFFFF)))
+            Box(Modifier.width(1.dp).height(36.dp).background(Color(0x99FFFFFF)))
             Spacer(Modifier.width(14.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = Modifier
                         .height(22.dp)
-                        .background(Color(0x33EF4444), RoundedCornerShape(14.dp))
-                        .border(1.dp, Color(0x80EF4444), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 10.dp),
+                        .background(Color(0xFFD32F2F), RoundedCornerShape(50))
+                        .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("• مباشر LIVE", color = AccentRed, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("مباشر", color = Color(0xFFFFD700), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(timeText, color = Color(0xFFD1D5DB), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                Row(
+                    modifier = Modifier.padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ClockIcon()
+                    Text(timeText, color = Color.White, fontSize = 12.sp)
+                }
             }
         }
+    }
+}
+
+/** Shiny gold border brush for the OSD banner and number rings. */
+private val ShinyGoldBrush = Brush.linearGradient(
+    listOf(Color(0xFFFFF3B0), Color(0xFFFFD700), Color(0xFFB8860B), Color(0xFFFFF3B0))
+)
+
+/** Small clock drawn with lines and a ring. */
+@Composable
+private fun ClockIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
+    Canvas(modifier = modifier.size(12.dp)) {
+        val stroke = size.minDimension * 0.12f
+        val c = center
+        drawCircle(color = color, radius = size.minDimension / 2f - stroke, style = Stroke(width = stroke))
+        drawLine(color, c, Offset(c.x, c.y - size.minDimension * 0.28f), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawLine(color, c, Offset(c.x + size.minDimension * 0.2f, c.y), strokeWidth = stroke, cap = StrokeCap.Round)
     }
 }
 
