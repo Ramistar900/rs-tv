@@ -1965,6 +1965,16 @@ private fun LiveContent(
     // Bumped by a tap or any remote key press to show the 3-second info banner again.
     var osdTrigger by remember { mutableStateOf(0) }
     var lastRemoteKeyAt by remember { mutableStateOf(0L) }
+    // Digits typed on the remote; after 1.5 s without a new digit the channel with that number plays.
+    var digitBuffer by remember { mutableStateOf("") }
+    LaunchedEffect(digitBuffer) {
+        if (digitBuffer.isNotEmpty()) {
+            delay(1_500L)
+            val target = digitBuffer.toIntOrNull()
+            digitBuffer = ""
+            numberedChannels.firstOrNull { it.first == target }?.second?.let { onPlay(it) }
+        }
+    }
     // Two remote presses within 500 ms open the channel list; a single press shows the banner.
     fun remoteKeyPressed() {
         val now = System.currentTimeMillis()
@@ -2052,6 +2062,20 @@ private fun LiveContent(
                     modifier = Modifier.fillMaxSize()
                 )
             }
+            if (digitBuffer.isNotEmpty()) {
+                Text(
+                    digitBuffer,
+                    color = Color.White,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(24.dp)
+                        .background(Color(0xFF1E3A8A), RoundedCornerShape(12.dp))
+                        .border(2.dp, ShinyGoldBrush, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                )
+            }
             if (showChannelInfo && !showChannelTable) {
                 ReceiverChannelInfoOverlay(
                     number = selectedChannelNumber,
@@ -2097,8 +2121,14 @@ private fun LiveContent(
                                 true
                             }
                             else -> {
-                                remoteKeyPressed()
-                                false
+                                val digit = remoteDigitFor(event.key)
+                                if (digit != null) {
+                                    digitBuffer = (digitBuffer + digit).take(4)
+                                    true
+                                } else {
+                                    remoteKeyPressed()
+                                    false
+                                }
                             }
                         }
                     }
@@ -2490,6 +2520,21 @@ private fun ReceiverChannelInfoOverlay(
             }
         }
     }
+}
+
+/** Digit typed on the remote (top row or keypad), or null for other keys. */
+private fun remoteDigitFor(key: Key): Char? = when (key) {
+    Key.Zero, Key.NumPad0 -> '0'
+    Key.One, Key.NumPad1 -> '1'
+    Key.Two, Key.NumPad2 -> '2'
+    Key.Three, Key.NumPad3 -> '3'
+    Key.Four, Key.NumPad4 -> '4'
+    Key.Five, Key.NumPad5 -> '5'
+    Key.Six, Key.NumPad6 -> '6'
+    Key.Seven, Key.NumPad7 -> '7'
+    Key.Eight, Key.NumPad8 -> '8'
+    Key.Nine, Key.NumPad9 -> '9'
+    else -> null
 }
 
 /** Shiny gold border brush for the OSD banner and number rings. */
