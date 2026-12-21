@@ -2123,7 +2123,7 @@ private fun LiveContent(
                             else -> {
                                 val digit = remoteDigitFor(event.key)
                                 if (digit != null) {
-                                    digitBuffer = (digitBuffer + digit).take(4)
+                                    digitBuffer = (digitBuffer + digit).take(5)
                                     true
                                 } else {
                                     remoteKeyPressed()
