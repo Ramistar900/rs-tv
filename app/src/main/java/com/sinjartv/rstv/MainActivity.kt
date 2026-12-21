@@ -150,6 +150,11 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -2415,29 +2420,29 @@ private fun ReceiverChannelInfoOverlay(
                 .fillMaxWidth(0.74f)
                 .widthIn(max = 620.dp)
                 .height(72.dp)
-                .background(
-                    Brush.horizontalGradient(listOf(Color(0xEB1C1F24), Color(0xEB121417))),
-                    RoundedCornerShape(36.dp)
-                )
-                .border(1.2.dp, Color(0x80D4AF37), RoundedCornerShape(36.dp))
+                .background(Color(0xFF1E3A8A), RoundedCornerShape(36.dp))
+                .border(2.dp, ShinyGoldBrush, RoundedCornerShape(36.dp))
                 .padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box(Modifier.size(6.dp).background(AccentGold, CircleShape))
+            Box(
+                modifier = Modifier.size(38.dp).border(2.dp, ShinyGoldBrush, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
                     number?.let { String.format(Locale.US, "%02d", it) } ?: "—",
-                    color = AccentGold,
-                    fontSize = 18.sp,
+                    color = Color.White,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
             Spacer(Modifier.width(14.dp))
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .background(Color(0xFF1E2126), RoundedCornerShape(10.dp))
-                    .padding(5.dp),
+                    .size(46.dp)
+                    .background(Color.White.copy(alpha = 0.14f), CircleShape)
+                    .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape)
+                    .padding(7.dp),
                 contentAlignment = Alignment.Center
             ) {
                 if (logo != null) {
@@ -2453,31 +2458,54 @@ private fun ReceiverChannelInfoOverlay(
                 modifier = Modifier.weight(1f).padding(horizontal = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text(channel.name, color = SoftWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(channel.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     "الدولة: ${channelCountryLabel(channel)} • التصنيف: ${channel.group?.takeIf(String::isNotBlank) ?: "غير محدد"} • جودة ${fullscreenQualityLabel(channel)}",
-                    color = MutedText,
+                    color = Color.White,
                     fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Box(Modifier.width(1.dp).height(36.dp).background(Color(0x26FFFFFF)))
+            Box(Modifier.width(1.dp).height(36.dp).background(Color(0x99FFFFFF)))
             Spacer(Modifier.width(14.dp))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = Modifier
                         .height(22.dp)
-                        .background(Color(0x33EF4444), RoundedCornerShape(14.dp))
-                        .border(1.dp, Color(0x80EF4444), RoundedCornerShape(14.dp))
-                        .padding(horizontal = 10.dp),
+                        .background(Color(0xFFD32F2F), RoundedCornerShape(50))
+                        .padding(horizontal = 12.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("• مباشر LIVE", color = AccentRed, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("مباشر", color = Color(0xFFFFD700), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
-                Text(timeText, color = Color(0xFFD1D5DB), fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                Row(
+                    modifier = Modifier.padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ClockIcon()
+                    Text(timeText, color = Color.White, fontSize = 12.sp)
+                }
             }
         }
+    }
+}
+
+/** Shiny gold border brush for the OSD banner and number rings. */
+private val ShinyGoldBrush = Brush.linearGradient(
+    listOf(Color(0xFFFFF3B0), Color(0xFFFFD700), Color(0xFFB8860B), Color(0xFFFFF3B0))
+)
+
+/** Small clock drawn with lines and a ring. */
+@Composable
+private fun ClockIcon(modifier: Modifier = Modifier, color: Color = Color.White) {
+    Canvas(modifier = modifier.size(12.dp)) {
+        val stroke = size.minDimension * 0.12f
+        val c = center
+        drawCircle(color = color, radius = size.minDimension / 2f - stroke, style = Stroke(width = stroke))
+        drawLine(color, c, Offset(c.x, c.y - size.minDimension * 0.28f), strokeWidth = stroke, cap = StrokeCap.Round)
+        drawLine(color, c, Offset(c.x + size.minDimension * 0.2f, c.y), strokeWidth = stroke, cap = StrokeCap.Round)
     }
 }
 
@@ -2581,6 +2609,13 @@ private fun FullscreenChannelSelectorDialog(
     }
     val info = activeChannel ?: filteredChannels.firstOrNull()?.second
 
+    // Open the list scrolled to the channel that is playing.
+    val listState = rememberLazyListState()
+    LaunchedEffect(filteredChannels, activeChannel?.streamUrl) {
+        val index = filteredChannels.indexOfFirst { it.second.streamUrl == activeChannel?.streamUrl }
+        if (index >= 0) listState.scrollToItem(index)
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
@@ -2615,8 +2650,8 @@ private fun FullscreenChannelSelectorDialog(
                         leadingIcon = { Icon(Icons.Outlined.Search, null, tint = MutedText) },
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = Color(0xFF1E2126),
-                            unfocusedContainerColor = Color(0xFF1E2126),
+                            focusedContainerColor = Color(0xFF1E3A8A),
+                            unfocusedContainerColor = Color(0xFF1E3A8A),
                             focusedBorderColor = AccentGold,
                             unfocusedBorderColor = Color(0x33FFFFFF),
                             focusedTextColor = SoftWhite,
@@ -2630,7 +2665,7 @@ private fun FullscreenChannelSelectorDialog(
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 info?.let { "${it.name} • جودة ${fullscreenQualityLabel(it)}" } ?: "لا توجد قناة",
-                                color = SoftWhite,
+                                color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp,
                                 maxLines = 1,
@@ -2648,10 +2683,10 @@ private fun FullscreenChannelSelectorDialog(
                             modifier = Modifier
                                 .size(34.dp)
                                 .background(
-                                    if (showFavoritesOnly) Color(0x40D4AF37) else Color(0xFF1E2126),
+                                    if (showFavoritesOnly) Color(0x66D4AF37) else Color(0xFF1E3A8A),
                                     RoundedCornerShape(10.dp)
                                 )
-                                .border(1.dp, AccentGold.copy(alpha = if (showFavoritesOnly) 0.9f else 0.5f), RoundedCornerShape(10.dp))
+                                .border(1.dp, ShinyGoldBrush, RoundedCornerShape(10.dp))
                                 .clickable { showFavoritesOnly = !showFavoritesOnly },
                             contentAlignment = Alignment.Center
                         ) {
@@ -2666,8 +2701,8 @@ private fun FullscreenChannelSelectorDialog(
                             Row(
                                 modifier = Modifier
                                     .height(34.dp)
-                                    .background(Color(0xFF1E2126), RoundedCornerShape(10.dp))
-                                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(10.dp))
+                                    .background(Color(0xFF1E3A8A), RoundedCornerShape(10.dp))
+                                    .border(1.dp, ShinyGoldBrush, RoundedCornerShape(10.dp))
                                     .clickable { sortMenuOpen = true }
                                     .padding(horizontal = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -2707,6 +2742,7 @@ private fun FullscreenChannelSelectorDialog(
 
                     // 4. قائمة القنوات
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(bottom = 8.dp)
@@ -2742,17 +2778,14 @@ private fun FullscreenChannelRow(
     val logo = rememberRamiLogoBitmap(channel.logoUrl)
     val shape = RoundedCornerShape(12.dp)
     val background: Modifier = when {
-        isActive -> Modifier.background(
-            Brush.verticalGradient(listOf(Color(0x33D4AF37), Color(0xFF1A1D21))),
-            shape
-        )
-        focused -> Modifier.background(Color(0x40D4AF37), shape)
-        else -> Modifier.background(Color(0x991E2126), shape)
+        isActive -> Modifier.background(Color(0xFF1E3A8A), shape)
+        focused -> Modifier.background(Color(0xFF2A4FB8), shape)
+        else -> Modifier.background(Color(0xCC1E3A8A), shape)
     }
     val border: Modifier = when {
         focused -> Modifier.border(2.dp, Color(0xFFFFD700), shape)
-        isActive -> Modifier.border(1.5.dp, AccentGold, shape)
-        else -> Modifier.border(1.dp, Color(0x1AFFFFFF), shape)
+        isActive -> Modifier.border(2.dp, ShinyGoldBrush, shape)
+        else -> Modifier.border(1.dp, ShinyGoldBrush, shape)
     }
     Row(
         modifier = Modifier
@@ -2771,15 +2804,23 @@ private fun FullscreenChannelRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            String.format(Locale.US, "%02d", number),
-            color = AccentGold,
-            fontWeight = FontWeight.Bold,
-            fontSize = 13.sp,
-            modifier = Modifier.width(28.dp)
-        )
         Box(
-            modifier = Modifier.size(36.dp).background(Color(0xFF1E2126), RoundedCornerShape(10.dp)).padding(4.dp),
+            modifier = Modifier.size(34.dp).border(2.dp, ShinyGoldBrush, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                String.format(Locale.US, "%02d", number),
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = 12.sp
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .background(Color.White.copy(alpha = 0.14f), CircleShape)
+                .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape)
+                .padding(6.dp),
             contentAlignment = Alignment.Center
         ) {
             if (logo != null) {
@@ -2792,11 +2833,11 @@ private fun FullscreenChannelRow(
             }
         }
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(channel.name, color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(channel.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     "${channelCountryLabel(channel)} • ${channel.group?.takeIf(String::isNotBlank) ?: "قناة"}",
-                    color = MutedText,
+                    color = Color.White,
                     fontSize = 11.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -2805,11 +2846,10 @@ private fun FullscreenChannelRow(
                 if (isActive) {
                     Box(
                         Modifier
-                            .background(Color(0x33EF4444), RoundedCornerShape(4.dp))
-                            .border(1.dp, Color(0x80EF4444), RoundedCornerShape(4.dp))
-                            .padding(horizontal = 4.dp, vertical = 1.dp)
+                            .background(Color(0xFFD32F2F), RoundedCornerShape(50))
+                            .padding(horizontal = 8.dp, vertical = 1.dp)
                     ) {
-                        Text("LIVE", color = AccentRed, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                        Text("مباشر", color = Color(0xFFFFD700), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
