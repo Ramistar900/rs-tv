@@ -131,6 +131,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -179,6 +180,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.media3.common.C
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -1935,13 +1938,12 @@ private fun LiveContent(
     var orderedGroups by remember { mutableStateOf(emptyList<Pair<String, List<RSTVChannel>>>()) }
     var numberedChannels by remember { mutableStateOf(emptyList<Pair<Int, RSTVChannel>>()) }
     var numberByStreamUrl by remember { mutableStateOf(emptyMap<String, Int>()) }
-    LaunchedEffect(channels.size, channels.firstOrNull()?.streamUrl, channels.lastOrNull()?.streamUrl) {
+    LaunchedEffect(channels.size, channels.firstOrNull()?.streamUrl, channels.lastOrNull()?.streamUrl, showChannelTable) {
         val channelSnapshot = channels.toList()
+        val savedOrder = loadChannelOrder(context)
         val result = withContext(Dispatchers.Default) {
             val groups = orderedChannelGroups(channelSnapshot)
-            val numbered = groups
-                .flatMap { it.second }
-                .distinctBy { it.streamUrl }
+            val numbered = applySavedChannelOrder(groups.flatMap { it.second }.distinctBy { it.streamUrl }, savedOrder)
                 .mapIndexed { index, channel -> (index + 1) to channel }
             Triple(groups, numbered, numbered.associate { it.second.streamUrl to it.first })
         }
@@ -1965,6 +1967,41 @@ private fun LiveContent(
     // Bumped by a tap or any remote key press to show the 3-second info banner again.
     var osdTrigger by remember { mutableStateOf(0) }
     var lastRemoteKeyAt by remember { mutableStateOf(0L) }
+    // Video zoom, mute, audio track, sleep timer, brightness, and the options panel (remote MENU).
+    var videoZoom by remember { mutableFloatStateOf(1f) }
+    var isMuted by remember { mutableStateOf(false) }
+    var sleepMinutes by remember { mutableIntStateOf(0) }
+    var brightness by remember { mutableFloatStateOf(1f) }
+    var showOptions by remember { mutableStateOf(false) }
+    var audioIndex by remember { mutableIntStateOf(0) }
+    LaunchedEffect(sleepMinutes) {
+        if (sleepMinutes > 0) {
+            delay(sleepMinutes * 60_000L)
+            player?.pause()
+            sleepMinutes = 0
+        }
+    }
+    LaunchedEffect(isMuted, player) {
+        player?.volume = if (isMuted) 0f else 1f
+    }
+    fun handleOptionKey(code: Int): Boolean = when (code) {
+        android.view.KeyEvent.KEYCODE_ZOOM_IN -> { videoZoom = (videoZoom + 0.25f).coerceAtMost(2.5f); true }
+        android.view.KeyEvent.KEYCODE_ZOOM_OUT -> { videoZoom = (videoZoom - 0.25f).coerceAtLeast(1f); true }
+        android.view.KeyEvent.KEYCODE_VOLUME_MUTE -> { isMuted = !isMuted; true }
+        android.view.KeyEvent.KEYCODE_MENU -> { showOptions = true; true }
+        else -> false
+    }
+
+    // Digits typed on the remote; after 1.5 s without a new digit the channel with that number plays.
+    var digitBuffer by remember { mutableStateOf("") }
+    LaunchedEffect(digitBuffer) {
+        if (digitBuffer.isNotEmpty()) {
+            delay(1_500L)
+            val target = digitBuffer.toIntOrNull()
+            digitBuffer = ""
+            numberedChannels.firstOrNull { it.first == target }?.second?.let { onPlay(it) }
+        }
+    }
     // Two remote presses within 500 ms open the channel list; a single press shows the banner.
     fun remoteKeyPressed() {
         val now = System.currentTimeMillis()
@@ -2009,7 +2046,10 @@ private fun LiveContent(
                 RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
             } else {
                 AndroidView(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        scaleX = videoZoom
+                        scaleY = videoZoom
+                    },
                     factory = { viewContext ->
                         PlayerView(viewContext).apply {
                             this.player = player
@@ -2052,6 +2092,59 @@ private fun LiveContent(
                     modifier = Modifier.fillMaxSize()
                 )
             }
+            if (brightness < 1f) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 1f - brightness)))
+            }
+            if (showOptions) {
+                val audioGroups = player?.currentTracks?.groups?.filter { it.type == C.TRACK_TYPE_AUDIO }.orEmpty()
+                val audioLabel = audioGroups.getOrNull(audioIndex)?.getTrackFormat(0)?.language ?: "افتراضي"
+                FullscreenOptionsDialog(
+                    rows = listOf(
+                        "تكبير الفيديو (${(videoZoom * 100).toInt()}%)" to {
+                            videoZoom = (videoZoom + 0.25f).coerceAtMost(2.5f)
+                        },
+                        "تصغير الفيديو" to {
+                            videoZoom = (videoZoom - 0.25f).coerceAtLeast(1f)
+                        },
+                        "الصوت: $audioLabel" to {
+                            if (audioGroups.isNotEmpty()) {
+                                audioIndex = (audioIndex + 1) % audioGroups.size
+                                player?.let { p ->
+                                    p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
+                                        .setOverrideForType(TrackSelectionOverride(audioGroups[audioIndex].mediaTrackGroup, 0))
+                                        .build()
+                                }
+                            }
+                        },
+                        (if (isMuted) "إلغاء الكتم" else "كتم الصوت") to { isMuted = !isMuted },
+                        "وضع النوم: ${if (sleepMinutes == 0) "إيقاف" else "$sleepMinutes دقيقة"}" to {
+                            sleepMinutes = when (sleepMinutes) { 0 -> 15; 15 -> 30; 30 -> 60; 60 -> 90; else -> 0 }
+                        },
+                        "السطوع: ${(brightness * 100).toInt()}%" to {
+                            brightness = when {
+                                brightness >= 1f -> 0.8f
+                                brightness >= 0.8f -> 0.6f
+                                else -> 1f
+                            }
+                        }
+                    ),
+                    onDismiss = { showOptions = false }
+                )
+            }
+            if (digitBuffer.isNotEmpty()) {
+                Text(
+                    digitBuffer,
+                    color = Color.White,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(24.dp)
+                        .background(Color(0xFF1E3A8A), RoundedCornerShape(12.dp))
+                        .border(2.dp, ShinyGoldBrush, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                )
+            }
             if (showChannelInfo && !showChannelTable) {
                 ReceiverChannelInfoOverlay(
                     number = selectedChannelNumber,
@@ -2067,7 +2160,9 @@ private fun LiveContent(
                     .fillMaxSize()
                     .focusRequester(fullscreenFocusRequester)
                     .onPreviewKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown) {
+                        if (event.type == KeyEventType.KeyDown && handleOptionKey(event.nativeKeyEvent.keyCode)) {
+                            true
+                        } else if (event.type != KeyEventType.KeyDown) {
                             false
                         } else if (
                             event.key == Key.Back ||
@@ -2097,8 +2192,14 @@ private fun LiveContent(
                                 true
                             }
                             else -> {
-                                remoteKeyPressed()
-                                false
+                                val digit = remoteDigitFor(event.key)
+                                if (digit != null) {
+                                    digitBuffer = (digitBuffer + digit).take(5)
+                                    true
+                                } else {
+                                    remoteKeyPressed()
+                                    false
+                                }
                             }
                         }
                     }
@@ -2492,6 +2593,69 @@ private fun ReceiverChannelInfoOverlay(
     }
 }
 
+private const val CHANNEL_ORDER_KEY = "CHANNEL_ORDER"
+
+/** Stream URLs in the user's saved order (empty = default order). */
+private fun loadChannelOrder(context: Context): List<String> =
+    context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+        .getString(CHANNEL_ORDER_KEY, "").orEmpty()
+        .split("\n")
+        .filter { it.isNotBlank() }
+
+private fun saveChannelOrder(context: Context, urls: List<String>) {
+    context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+        .edit()
+        .putString(CHANNEL_ORDER_KEY, urls.joinToString("\n"))
+        .apply()
+}
+
+/** Puts channels in the saved order; channels not in the saved list keep their place at the end. */
+private fun applySavedChannelOrder(list: List<RSTVChannel>, order: List<String>): List<RSTVChannel> {
+    if (order.isEmpty()) return list
+    val rank = order.withIndex().associate { it.value to it.index }
+    return list.sortedBy { rank[it.streamUrl] ?: Int.MAX_VALUE }
+}
+
+/** Digit typed on the remote (top row or keypad), or null for other keys. */
+private fun remoteDigitFor(key: Key): Char? = when (key) {
+    Key.Zero, Key.NumPad0 -> '0'
+    Key.One, Key.NumPad1 -> '1'
+    Key.Two, Key.NumPad2 -> '2'
+    Key.Three, Key.NumPad3 -> '3'
+    Key.Four, Key.NumPad4 -> '4'
+    Key.Five, Key.NumPad5 -> '5'
+    Key.Six, Key.NumPad6 -> '6'
+    Key.Seven, Key.NumPad7 -> '7'
+    Key.Eight, Key.NumPad8 -> '8'
+    Key.Nine, Key.NumPad9 -> '9'
+    else -> null
+}
+
+/** Options panel opened with the remote MENU key; each row runs its action. */
+@Composable
+private fun FullscreenOptionsDialog(
+    rows: List<Pair<String, () -> Unit>>,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            modifier = Modifier
+                .width(360.dp)
+                .background(Color(0xFF1E3A8A), RoundedCornerShape(16.dp))
+                .border(2.dp, ShinyGoldBrush, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("الخيارات", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            rows.forEach { (label, action) ->
+                TextButton(onClick = action, modifier = Modifier.fillMaxWidth()) {
+                    Text(label, color = Color.White, fontSize = 14.sp)
+                }
+            }
+        }
+    }
+}
+
 /** Shiny gold border brush for the OSD banner and number rings. */
 private val ShinyGoldBrush = Brush.linearGradient(
     listOf(Color(0xFFFFF3B0), Color(0xFFFFD700), Color(0xFFB8860B), Color(0xFFFFF3B0))
@@ -2568,17 +2732,46 @@ private fun FullscreenChannelSelectorDialog(
 ) {
     var query by remember { mutableStateOf("") }
     var showFavoritesOnly by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    // URL of the channel being moved with UP/DOWN after a long OK press (null when not reordering).
+    var reorderingUrl by remember { mutableStateOf<String?>(null) }
     var sortMode by remember { mutableStateOf(FullscreenSortMode.NUMBER) }
     var sortMenuOpen by remember { mutableStateOf(false) }
     var numberedChannels by remember { mutableStateOf(emptyList<Pair<Int, RSTVChannel>>()) }
     var filteredChannels by remember { mutableStateOf(emptyList<Pair<Int, RSTVChannel>>()) }
+    fun placeChannel(url: String, targetIndex: Int) {
+        val list = numberedChannels.map { it.second }.toMutableList()
+        val from = list.indexOfFirst { it.streamUrl == url }
+        if (from < 0) return
+        val to = targetIndex.coerceIn(0, list.lastIndex)
+        if (to == from) return
+        val item = list.removeAt(from)
+        list.add(to, item)
+        saveChannelOrder(context, list.map { it.streamUrl })
+        numberedChannels = list.mapIndexed { index, channel -> (index + 1) to channel }
+    }
+    fun moveChannel(channel: RSTVChannel, delta: Int) {
+        val index = numberedChannels.indexOfFirst { it.second.streamUrl == channel.streamUrl }
+        if (index >= 0) placeChannel(channel.streamUrl, index + delta)
+    }
+    // Digits typed while reordering: after 1.5 s without a new digit the channel moves to that position.
+    var reorderDigits by remember { mutableStateOf("") }
+    LaunchedEffect(reorderDigits) {
+        if (reorderDigits.isNotEmpty()) {
+            delay(1_500L)
+            val target = reorderDigits.toIntOrNull()
+            val url = reorderingUrl
+            reorderDigits = ""
+            if (target != null && url != null) placeChannel(url, target - 1)
+        }
+    }
     LaunchedEffect(channels.size, channels.firstOrNull()?.streamUrl, channels.lastOrNull()?.streamUrl) {
         val channelSnapshot = channels.toList()
         numberedChannels = withContext(Dispatchers.Default) {
-            orderedChannelGroups(channelSnapshot)
-                .flatMap { it.second }
-                .distinctBy { it.streamUrl }
-                .mapIndexed { index, channel -> (index + 1) to channel }
+            applySavedChannelOrder(
+                orderedChannelGroups(channelSnapshot).flatMap { it.second }.distinctBy { it.streamUrl },
+                loadChannelOrder(context)
+            ).mapIndexed { index, channel -> (index + 1) to channel }
         }
     }
     LaunchedEffect(numberedChannels, query, sortMode, showFavoritesOnly, isFavorite) {
@@ -2754,7 +2947,14 @@ private fun FullscreenChannelSelectorDialog(
                                 isActive = channel.streamUrl == activeChannel?.streamUrl,
                                 onClick = { onPlay(channel) },
                                 favorite = isFavorite(channel),
-                                onToggleFavorite = { onToggleFavorite(channel) }
+                                onToggleFavorite = { onToggleFavorite(channel) },
+                                reorderMode = reorderingUrl == channel.streamUrl,
+                                onActivate = { onPlay(channel) },
+                                onStartReorder = { reorderingUrl = channel.streamUrl },
+                                onMove = { delta -> moveChannel(channel, delta) },
+                                onEndReorder = { reorderingUrl = null },
+                                onDigit = { digit -> reorderDigits = (reorderDigits + digit).take(5) },
+                                pendingDigits = if (reorderingUrl == channel.streamUrl) reorderDigits else ""
                             )
                         }
                     }
@@ -2772,12 +2972,21 @@ private fun FullscreenChannelRow(
     isActive: Boolean,
     onClick: () -> Unit,
     favorite: Boolean,
-    onToggleFavorite: () -> Unit
+    onToggleFavorite: () -> Unit,
+    reorderMode: Boolean = false,
+    onActivate: () -> Unit = onClick,
+    onStartReorder: () -> Unit = {},
+    onMove: (Int) -> Unit = {},
+    onEndReorder: () -> Unit = {},
+    onDigit: (Char) -> Unit = {},
+    pendingDigits: String = ""
 ) {
     var focused by remember { mutableStateOf(false) }
+    var longPressed by remember { mutableStateOf(false) }
     val logo = rememberRamiLogoBitmap(channel.logoUrl)
     val shape = RoundedCornerShape(12.dp)
     val background: Modifier = when {
+        reorderMode -> Modifier.background(Color(0xFF8A6D1F), shape)
         isActive -> Modifier.background(Color(0xFF1E3A8A), shape)
         focused -> Modifier.background(Color(0xFF2A4FB8), shape)
         else -> Modifier.background(Color(0xCC1E3A8A), shape)
@@ -2799,6 +3008,42 @@ private fun FullscreenChannelRow(
             .onFocusChanged { focused = it.isFocused }
             .then(background)
             .then(border)
+            .onPreviewKeyEvent { event ->
+                val code = event.nativeKeyEvent.keyCode
+                val isOk = code == android.view.KeyEvent.KEYCODE_DPAD_CENTER || code == android.view.KeyEvent.KEYCODE_ENTER
+                when {
+                    // Short OK press plays the channel; a long press (repeated key) starts reordering.
+                    event.type == KeyEventType.KeyDown && isOk -> {
+                        if (event.nativeKeyEvent.repeatCount > 0 && !longPressed) {
+                            longPressed = true
+                            onStartReorder()
+                        }
+                        true
+                    }
+                    event.type == KeyEventType.KeyUp && isOk -> {
+                        if (longPressed) {
+                            longPressed = false
+                            onEndReorder()
+                        } else {
+                            onActivate()
+                        }
+                        true
+                    }
+                    reorderMode && event.type == KeyEventType.KeyDown && code == android.view.KeyEvent.KEYCODE_DPAD_UP -> {
+                        onMove(-1)
+                        true
+                    }
+                    reorderMode && event.type == KeyEventType.KeyDown && code == android.view.KeyEvent.KEYCODE_DPAD_DOWN -> {
+                        onMove(1)
+                        true
+                    }
+                    reorderMode && event.type == KeyEventType.KeyDown && remoteDigitFor(event.key) != null -> {
+                        onDigit(remoteDigitFor(event.key)!!)
+                        true
+                    }
+                    else -> false
+                }
+            }
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2809,7 +3054,7 @@ private fun FullscreenChannelRow(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                String.format(Locale.US, "%02d", number),
+                if (pendingDigits.isNotEmpty()) pendingDigits else String.format(Locale.US, "%02d", number),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp
