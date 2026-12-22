@@ -1144,7 +1144,7 @@ private fun RSTVHome() {
                     onShowSourceLibrary = ::showSourceLibrary,
                     channels = when (selectedTab) {
                         RSTVTab.FAVORITES -> favoriteChannels
-                        RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS || it == "nexonic-official-verified" } }
+                        RSTVTab.SOURCES -> visibleSourceLibraryChannels.distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                         RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                         RSTVTab.HOME, RSTVTab.LIVE -> if (selectedTab == RSTVTab.LIVE) (visibleChannels + visibleSourceLibraryChannels).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) } else cloudRamiChannels
@@ -1272,7 +1272,7 @@ private fun RSTVHome() {
                             onShowSourceLibrary = ::showSourceLibrary,
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
-                                RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS || it == "nexonic-official-verified" } }
+                                RSTVTab.SOURCES -> visibleSourceLibraryChannels.distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 RSTVTab.HOME, RSTVTab.LIVE -> if (selectedTab == RSTVTab.LIVE) (visibleChannels + visibleSourceLibraryChannels).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) } else cloudRamiChannels
