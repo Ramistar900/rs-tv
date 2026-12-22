@@ -3597,7 +3597,7 @@ private fun GuideContent(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(currentAndUpcoming.distinctBy { listOf(it.channelId, it.startMillis, it.endMillis, it.title) }, key = { "${it.channelId}-${it.startMillis}-${it.endMillis}-${it.title}" }) { programme ->
+                items(currentAndUpcoming.distinctBy { listOf(it.channelId, it.startMillis, it.endMillis, it.title) }, key = { listOf(it.channelId, it.startMillis, it.endMillis, it.title) }) { programme ->
                     ProgrammeCard(programme)
                 }
             }
