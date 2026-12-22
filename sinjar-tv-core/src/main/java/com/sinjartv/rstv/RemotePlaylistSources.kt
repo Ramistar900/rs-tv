@@ -43,6 +43,11 @@ data class OfficialLiveDestination(
 )
 
 object RemotePlaylistSources {
+    /** Sources shown together in the dedicated community section; Doubo and IPTV-org stay in their own packages. */
+    val communitySourceIds: Set<String> = setOf("nexonic-community-verified")
+
+    fun isCommunitySource(sourceId: String): Boolean = sourceId in communitySourceIds
+
     val playlists = listOf(
         RemotePlaylistSource(
             id = "doubo-world",
