@@ -3152,11 +3152,6 @@ private fun OnlineSourcesContent(
         channels.filter { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS } }
             .sortedWith(compareBy<RSTVChannel>({ it.group.orEmpty() }, { it.name.lowercase() }))
     }
-    val groupedChannels = remember(channels) {
-        channels.filterNot { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS } }
-            .groupBy { channel -> channel.group?.takeIf { it.isNotBlank() } ?: "قنوات متنوعة" }
-            .toList().sortedBy { it.first }
-    }
     val groupOrder = listOf(
         "الدول العربية", "باقات عربية مجمعة", "باقات تركيا", "الدول الأوروبية", "أمريكا الشمالية",
         "أمريكا الجنوبية واللاتينية", "شرق آسيا", "آسيا وبقية العالم",
@@ -3174,150 +3169,215 @@ private fun OnlineSourcesContent(
                 { it.first }
             ))
     }
-    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-            Icon(Icons.Outlined.CloudDownload, contentDescription = null, tint = AccentRed, modifier = Modifier.size(25.dp))
-            Text("مصادر IPTV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-        }
-        Text(
-            "أضف القنوات المجتمعية عند الحاجة، أو استخدم المصادر الحالية كما هي. القنوات التي تُنزّل تُضاف إلى البث المباشر دون استبدال قائمتك أو مكتبتك.",
-            color = MutedText,
-            fontSize = 11.sp
-        )
-        Card(
-            modifier = Modifier.fillMaxWidth(0.96f).align(Alignment.CenterHorizontally),
-            colors = CardDefaults.cardColors(containerColor = PanelRaised),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(status, color = SoftWhite, fontSize = 11.sp)
-                Text(sourceLibraryStatus, color = Silver, fontSize = 10.sp)
+    val loadedSourceIds = remember(channels) { channels.flatMapTo(HashSet()) { it.sourceIds } }
+
+    // One scrolling list for the whole screen, so no section can overlap another.
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(bottom = 24.dp)
+    ) {
+        item(key = "sources-header") {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Icon(Icons.Outlined.CloudDownload, contentDescription = null, tint = AccentRed, modifier = Modifier.size(25.dp))
+                    Text("مصادر IPTV", color = SoftWhite, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                }
                 Text(
-                    "القنوات المحفوظة: $sourceLibraryChannelCount • المصادر المحفوظة: $sourceLibraryCount",
-                    color = SoftWhite,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
-                )
-                Text(
-                    "المصادر المجتمعية غير رسمية؛ فحص الرابط لا يعني موافقة جهة البث أو ثبوت حقوق إعادة التوزيع. قد تختلف الإتاحة حسب البلد.",
+                    "نزّل قنوات كل دولة في باقتها الخاصة، أو أضف القنوات المجتمعية من قسمها المستقل. القنوات التي تُنزّل تُضاف إلى البث المباشر دون استبدال قائمتك أو مكتبتك.",
                     color = MutedText,
-                    fontSize = 10.sp
-                )
-            }
-        }
-        Text("إضافة القنوات المجتمعية", color = Silver, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))
-        Card(
-            modifier = Modifier.fillMaxWidth(0.96f).align(Alignment.CenterHorizontally),
-            colors = CardDefaults.cardColors(containerColor = PanelBlack),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("عربي • كردي • عالمي", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text(
-                    "مصادر عربية وكردية وعالمية. تُضاف القنوات إلى مكتبتك عند اختيار التحميل فقط.",
-                    color = MutedText,
-                    fontSize = 9.sp
-                )
-                Text(
-                    "المصادر المتاحة: ${communitySources.size} • القنوات المجتمعية المحمّلة: ${communityChannels.size}",
-                    color = Silver,
                     fontSize = 11.sp
                 )
-                Button(
-                    onClick = { onAddToLibrary(communityPackage) },
-                    enabled = communitySources.isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(7.dp))
-                    Text("تحميل القنوات المجتمعية", color = ScreenBlack, fontWeight = FontWeight.Bold)
+            }
+        }
+        item(key = "sources-status") {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = PanelRaised),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(status, color = SoftWhite, fontSize = 11.sp)
+                    Text(sourceLibraryStatus, color = Silver, fontSize = 10.sp)
+                    Text(
+                        "القنوات المحفوظة: $sourceLibraryChannelCount • المصادر المحفوظة: $sourceLibraryCount",
+                        color = SoftWhite,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        "المصادر المجتمعية غير رسمية؛ فحص الرابط لا يعني موافقة جهة البث أو ثبوت حقوق إعادة التوزيع. قد تختلف الإتاحة حسب البلد.",
+                        color = MutedText,
+                        fontSize = 10.sp
+                    )
                 }
-                if (communityChannels.isNotEmpty()) {
-                    Text("تم تحميل القنوات ويمكن مشاهدتها الآن في البث المباشر.", color = Silver, fontSize = 10.sp)
-                    TextButton(onClick = onShowLibrary) {
-                        Icon(Icons.Outlined.Tv, contentDescription = null, modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text("فتح البث المباشر")
+            }
+        }
+
+        // Section 1: community channels, kept separate and unchanged.
+        item(key = "section-community") { SourcesSectionTitle("القنوات المجتمعية") }
+        item(key = "community-install") {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = PanelBlack),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("عربي • كردي • عالمي", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        "مصادر عربية وكردية وعالمية. تُضاف القنوات إلى مكتبتك عند اختيار التحميل فقط.",
+                        color = MutedText,
+                        fontSize = 10.sp
+                    )
+                    Text(
+                        "المصادر المتاحة: ${communitySources.size} • القنوات المجتمعية المحمّلة: ${communityChannels.size}",
+                        color = Silver,
+                        fontSize = 11.sp
+                    )
+                    Button(
+                        onClick = { onAddToLibrary(communityPackage) },
+                        enabled = communitySources.isNotEmpty(),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(7.dp))
+                        Text("تحميل القنوات المجتمعية", color = ScreenBlack, fontWeight = FontWeight.Bold)
+                    }
+                    if (communityChannels.isNotEmpty()) {
+                        Text("تم تحميل القنوات ويمكن مشاهدتها الآن في البث المباشر.", color = Silver, fontSize = 10.sp)
+                        TextButton(onClick = onShowLibrary) {
+                            Icon(Icons.Outlined.Tv, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("فتح البث المباشر")
+                        }
                     }
                 }
             }
         }
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (communityChannels.isNotEmpty()) {
-                item(key = "community-iptv-heading") {
-                    Text("القنوات المجتمعية المحمّلة", color = Silver, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                }
-                communityChannels.groupBy { it.group?.takeIf(String::isNotBlank) ?: "قنوات متنوعة" }
-                    .toSortedMap()
-                    .forEach { (group, entries) ->
-                        item(key = "community-iptv-group-$group") {
-                            Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        }
-                        items(entries, key = { it.streamUrl }) { channel ->
-                            CompactChannelCard(channel = channel, onClick = { onPlay(channel) })
-                        }
-                    }
-            }
-            if (groupedChannels.isNotEmpty()) {
-                item(key = "catalog-iptv-heading") {
-                    Text("القنوات المتاحة من الكتالوج", color = Silver, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                }
-                groupedChannels.forEach { (group, entries) ->
-                    item(key = "catalog-iptv-group-$group") {
+        if (communityChannels.isNotEmpty()) {
+            communityChannels.groupBy { it.group?.takeIf(String::isNotBlank) ?: "قنوات متنوعة" }
+                .toSortedMap()
+                .forEach { (group, entries) ->
+                    item(key = "community-iptv-group-$group") {
                         Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                     items(entries, key = { it.streamUrl }) { channel ->
                         CompactChannelCard(channel = channel, onClick = { onPlay(channel) })
                     }
                 }
+        }
+
+        // Section 2: one box per country (Doubo and IPTV-org), grouped by region.
+        if (groupedPackages.isNotEmpty()) {
+            item(key = "section-countries") {
+                SourcesSectionTitle("مصادر الدول والباقات", "كل دولة في مربعها الخاص: نزّل باقتها لتظهر قنواتها في البث المباشر.")
             }
-            if (groupedPackages.isNotEmpty()) {
-                item(key = "existing-iptv-sources-heading") {
-                    Text("المصادر الحالية", color = Silver, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            groupedPackages.forEach { (group, groupEntries) ->
+                item(key = "package-group-$group") {
+                    Text(group, color = AccentGold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
-                groupedPackages.forEach { (group, groupEntries) ->
-                    item(key = "package-group-$group") {
-                        Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    }
-                    items(groupEntries, key = { it.id }) { playlistPackage ->
-                        val providers = playlistPackage.sources.map { it.provider }.distinct()
-                        val attributions = playlistPackage.sources.mapNotNull { it.attribution }.distinct()
-                        Card(
-                            modifier = Modifier.fillMaxWidth(0.96f),
-                            colors = CardDefaults.cardColors(containerColor = PanelBlack),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth().padding(9.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(playlistPackage.name, color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                Text(playlistPackage.description, color = MutedText, fontSize = 11.sp)
-                                Text(
-                                    "المصادر: ${providers.joinToString(" + ")} • عدد القوائم: ${playlistPackage.sources.size}",
-                                    color = Silver,
-                                    fontSize = 10.sp
-                                )
-                                attributions.forEach { attribution ->
-                                    Text(attribution, color = MutedText, fontSize = 9.sp)
-                                }
-                                Button(
-                                    onClick = { onAddToLibrary(playlistPackage) },
-                                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("تنزيل الباقة إلى المكتبة")
-                                }
-                            }
-                        }
+                items(groupEntries, key = { it.id }) { playlistPackage ->
+                    SourcePackageCard(
+                        playlistPackage = playlistPackage,
+                        loadedSourceCount = playlistPackage.sources.count { it.id in loadedSourceIds },
+                        onDownload = { onAddToLibrary(playlistPackage) },
+                        onShowLibrary = onShowLibrary
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SourcesSectionTitle(title: String, subtitle: String? = null) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(title, color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        if (subtitle != null) Text(subtitle, color = MutedText, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun SourcePackageCard(
+    playlistPackage: RemotePlaylistPackage,
+    loadedSourceCount: Int,
+    onDownload: () -> Unit,
+    onShowLibrary: () -> Unit
+) {
+    val isLoaded = loadedSourceCount > 0
+    val providers = playlistPackage.sources.map { it.provider }.distinct()
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = PanelBlack),
+        shape = RoundedCornerShape(14.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    playlistPackage.name,
+                    color = SoftWhite,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    if (isLoaded) "محمّلة • ${loadedSourceCount}/${playlistPackage.sources.size}" else "غير محمّلة",
+                    color = if (isLoaded) AccentGold else MutedText,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .background(Color(0x33FFFFFF), RoundedCornerShape(50))
+                        .padding(horizontal = 9.dp, vertical = 3.dp)
+                )
+            }
+            Text(
+                providers.joinToString(" + "),
+                color = Silver,
+                fontSize = 10.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                playlistPackage.description,
+                color = MutedText,
+                fontSize = 10.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = onDownload,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Outlined.CloudDownload, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (isLoaded) "تحديث الباقة" else "تحميل الباقة", fontWeight = FontWeight.Bold)
+                }
+                if (isLoaded) {
+                    TextButton(onClick = onShowLibrary) {
+                        Icon(Icons.Outlined.Tv, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("البث المباشر")
                     }
                 }
             }
