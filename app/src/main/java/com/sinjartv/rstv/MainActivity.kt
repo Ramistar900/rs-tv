@@ -1147,7 +1147,7 @@ private fun RSTVHome() {
                         RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS || it == "nexonic-official-verified" } }
                         RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                        RSTVTab.HOME, RSTVTab.LIVE -> cloudRamiChannels
+                        RSTVTab.HOME, RSTVTab.LIVE -> if (selectedTab == RSTVTab.LIVE) (visibleChannels + visibleSourceLibraryChannels).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) } else cloudRamiChannels
                             .filter { "rami-cloud-tv" in it.sourceIds }
                             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                         else -> (visibleChannels + visibleSourceLibraryChannels)
@@ -1275,7 +1275,7 @@ private fun RSTVHome() {
                                 RSTVTab.SOURCES -> visibleSourceLibraryChannels.filter { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS || it == "nexonic-official-verified" } }
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                                RSTVTab.HOME, RSTVTab.LIVE -> cloudRamiChannels
+                                RSTVTab.HOME, RSTVTab.LIVE -> if (selectedTab == RSTVTab.LIVE) (visibleChannels + visibleSourceLibraryChannels).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) } else cloudRamiChannels
                                     .filter { "rami-cloud-tv" in it.sourceIds }
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
@@ -1367,7 +1367,7 @@ private fun RSTVHome() {
                                 RSTVTab.FAVORITES -> favoriteChannels
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                                RSTVTab.HOME, RSTVTab.LIVE -> cloudRamiChannels
+                                RSTVTab.HOME, RSTVTab.LIVE -> if (selectedTab == RSTVTab.LIVE) (visibleChannels + visibleSourceLibraryChannels).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) } else cloudRamiChannels
                                     .filter { "rami-cloud-tv" in it.sourceIds }
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
@@ -5279,6 +5279,7 @@ private fun RamiCloudBroadcastOverlay(
             clockTransparent = channel.clockTransparent,
             liveTransparent = channel.liveTransparent,
             tickerText = channel.tickerText,
+            tickerLogoUrl = channel.logoUrl,
             tickerTextSizeSp = channel.tickerTextSizeSp,
             modifier = Modifier.align(Alignment.BottomCenter)
         )

@@ -40,6 +40,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
+import android.graphics.Bitmap
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,9 +84,11 @@ fun RamiBroadcastBar(
     clockTransparent: Boolean = false,
     liveTransparent: Boolean = false,
     serverTimeOffsetMs: Long = 0L,
+    tickerLogoUrl: String? = null,
     modifier: Modifier = Modifier
 ) {
     val timeColor = if (clockTextColor == "gold") GoldLight else Color.White
+    val tickerLogo = rememberRamiLogoBitmap(tickerLogoUrl)
 
     var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(serverTimeOffsetMs) {
@@ -133,6 +145,7 @@ fun RamiBroadcastBar(
                     val tickerEnd = fullWidth
                     val tickerWidth = (tickerEnd - tickerStart).coerceAtLeast(0.dp)
                     ScrollingTicker(
+                        logo = tickerLogo,
                         text = tickerText.ifBlank { "معاينة الشريط الإخباري" },
                         fontSize = (unit.value * 22f * tickerTextSizeSp.coerceIn(10, 28) / 14f).coerceAtLeast(13f).sp,
                         modifier = Modifier.offset(x = tickerStart, y = unit * 330f)
@@ -197,9 +210,25 @@ fun RamiBroadcastBar(
     }
 }
 
+/** Replaces each "&" in the ticker text with the channel logo; other characters stay as they are. */
+private fun tickerAnnotated(text: String, logo: Bitmap?): AnnotatedString = buildAnnotatedString {
+    text.forEach { ch ->
+        if (ch == '&' && logo != null) appendInlineContent("logo", "&") else append(ch)
+    }
+}
+
+private fun tickerInlineContent(logo: Bitmap?, fontSize: TextUnit): Map<String, InlineTextContent> =
+    if (logo == null) emptyMap() else mapOf(
+        "logo" to InlineTextContent(
+            Placeholder(fontSize * 1.4f, fontSize * 1.4f, PlaceholderVerticalAlign.Center)
+        ) {
+            Image(bitmap = logo.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize())
+        }
+    )
+
 /** Text that travels from the left edge of the bar to the right edge and starts again. */
 @Composable
-private fun ScrollingTicker(text: String, fontSize: TextUnit, modifier: Modifier) {
+private fun ScrollingTicker(logo: Bitmap?, text: String, fontSize: TextUnit, modifier: Modifier) {
     var boxPx by remember { mutableStateOf(0) }
     var textPx by remember { mutableStateOf(0) }
     val transition = rememberInfiniteTransition(label = "ticker")
@@ -214,7 +243,9 @@ private fun ScrollingTicker(text: String, fontSize: TextUnit, modifier: Modifier
         contentAlignment = Alignment.CenterStart
     ) {
         Text(
-            text = text,
+            text = remember(text, logo) { tickerAnnotated(text, logo) },
+            inlineContent = remember(logo, fontSize) { tickerInlineContent(logo, fontSize) },
+            style = TextStyle(textDirection = TextDirection.Rtl),
             color = Color.White,
             fontSize = fontSize,
             fontWeight = FontWeight.Medium,
