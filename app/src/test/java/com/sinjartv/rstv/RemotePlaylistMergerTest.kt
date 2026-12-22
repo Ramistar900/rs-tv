@@ -231,4 +231,22 @@ class RemotePlaylistMergerTest {
                 RemotePlaylistMerger.canonicalStreamKey("https://cdn.example/live.m3u8?token=b")
         )
     }
+    @Test
+    fun channelLazyIdentityRemovesExactDuplicatesButKeepsDifferentHeaderProfiles() {
+        val first = RSTVChannel(
+            name = "First", tvgId = null, group = null, logoUrl = null,
+            streamUrl = "https://cdn.example/live.m3u8",
+            httpHeaders = mapOf("User-Agent" to "PlayerA")
+        )
+        val duplicate = first.copy(name = "Duplicate metadata")
+        val alternateProfile = first.copy(httpHeaders = mapOf("User-Agent" to "PlayerB"))
+
+        val unique = listOf(first, duplicate, alternateProfile).distinctByStreamIdentity()
+
+        assertEquals(2, unique.size)
+        assertEquals(channelLazyItemKey(first), channelLazyItemKey(duplicate))
+        assertTrue(channelLazyItemKey(first) != channelLazyItemKey(alternateProfile))
+        assertEquals(unique.size, unique.map(::channelLazyItemKey).distinct().size)
+    }
+
 }
