@@ -292,7 +292,7 @@ private fun deriveChannelCollections(
     val favorites = knownByKey.values.filter { !AdultContentPolicy.isAdult(it) && it.streamUrl in favoriteUrls }
     val recent = historyUrls.mapNotNull { knownByStreamUrl[it] }
         .filterNot(AdultContentPolicy::isAdult)
-        .distinctBy { it.streamUrl }
+        .distinctByStreamIdentity()
     val query = searchQuery.trim()
 
     return DerivedChannelCollections(
@@ -1755,7 +1755,7 @@ private fun HomeContent(
             item {
                 Text("تابع المشاهدة", color = SoftWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
-            items(recentChannels.take(8), key = { it.streamUrl }) { channel ->
+            items(recentChannels.take(8), key = { channelLazyItemKey(it) }) { channel ->
                 CompactChannelCard(channel = channel, onClick = { onPlay(channel) })
             }
         }
@@ -1943,7 +1943,7 @@ private fun LiveContent(
         val savedOrder = loadChannelOrder(context)
         val result = withContext(Dispatchers.Default) {
             val groups = orderedChannelGroups(channelSnapshot)
-            val numbered = applySavedChannelOrder(groups.flatMap { it.second }.distinctBy { it.streamUrl }, savedOrder)
+            val numbered = applySavedChannelOrder(groups.flatMap { it.second }.distinctByStreamIdentity(), savedOrder)
                 .mapIndexed { index, channel -> (index + 1) to channel }
             Triple(groups, numbered, numbered.associate { it.second.streamUrl to it.first })
         }
@@ -2438,7 +2438,7 @@ private fun LiveContent(
                                 modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)
                             )
                         }
-                        items(groupChannels, key = { it.streamUrl }) { channel ->
+                        items(groupChannels, key = { channelLazyItemKey(it) }) { channel ->
                             HomeChannelRow(
                                 progress = currentProgrammeProgressFrom(channel, programmesByChannel),
                                 number = numberByUrl[channel.streamUrl] ?: 0,
@@ -2957,7 +2957,7 @@ private fun FullscreenChannelSelectorDialog(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(bottom = 8.dp)
                     ) {
-                        items(filteredChannels, key = { it.second.streamUrl }) { (number, channel) ->
+                        items(filteredChannels, key = { channelLazyItemKey(it.second) }) { (number, channel) ->
                             FullscreenChannelRow(
                                 number = number,
                                 channel = channel,
@@ -3131,15 +3131,6 @@ private fun FullscreenChannelRow(
     }
 }
 
-private val COMMUNITY_IPTV_SOURCE_IDS = setOf(
-    "nexonic-community-verified",
-    "doubo-worldwide-live",
-    "doubo-arabic-live",
-    "doubo-kurdish-live",
-    "iptv-org-arabic-language",
-    "iptv-org-kurdish-language"
-)
-
 @Composable
 private fun OnlineSourcesContent(
     status: String,
@@ -3154,19 +3145,20 @@ private fun OnlineSourcesContent(
     modifier: Modifier = Modifier
 ) {
     val communitySources = remember(sources) {
-        sources.filter { it.id in COMMUNITY_IPTV_SOURCE_IDS }.sortedBy { it.name }
+        sources.filter { RemotePlaylistSources.isCommunitySource(it.id) }.sortedBy { it.name }
     }
     val communityPackage = remember(communitySources) {
         RemotePlaylistPackage(
             id = "community-iptv-all",
             name = "القنوات المجتمعية",
-            description = "حزمة موحدة للمصادر المجتمعية العربية والكردية والعالمية. تُدمج القنوات وتُزال روابط البث المتطابقة قبل إضافتها إلى البث المباشر.",
+            description = "حزمة موحدة لجميع قوائم المجتمع المتنوعة. تُدمج القنوات وتُزال روابط البث المتطابقة قبل إضافتها إلى البث المباشر.",
             packageGroup = "إضافة القنوات المجتمعية",
             sources = communitySources
         )
     }
     val communityChannels = remember(channels) {
-        channels.filter { channel -> channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS } }
+        channels.filter { channel -> channel.sourceIds.any(RemotePlaylistSources::isCommunitySource) }
+            .distinctByStreamIdentity()
             .sortedWith(compareBy<RSTVChannel>({ it.group.orEmpty() }, { it.name.lowercase() }))
     }
     val groupOrder = listOf(
@@ -3176,7 +3168,7 @@ private fun OnlineSourcesContent(
         "قنوات الأفلام", "قنوات المسلسلات", "قنوات الرياضة", "فهارس IPTV الإضافية"
     )
     val packages = remember(sources) {
-        RemotePlaylistSources.displayPackages(sources.filterNot { it.id in COMMUNITY_IPTV_SOURCE_IDS })
+        RemotePlaylistSources.displayPackages(sources.filterNot { RemotePlaylistSources.isCommunitySource(it.id) })
     }
     val groupedPackages = remember(packages) {
         packages.groupBy { it.packageGroup }
@@ -3240,9 +3232,9 @@ private fun OnlineSourcesContent(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("عربي • كردي • عالمي", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("مصادر مجتمعية متنوعة", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(
-                        "مصادر عربية وكردية وعالمية. تُضاف القنوات إلى مكتبتك عند اختيار التحميل فقط.",
+                        "قوائم عامة متنوعة من مصادر مجتمعية متعددة. تُضاف القنوات إلى مكتبتك عند اختيار التحميل فقط.",
                         color = MutedText,
                         fontSize = 10.sp
                     )
@@ -3281,7 +3273,7 @@ private fun OnlineSourcesContent(
                     item(key = "community-iptv-group-$group") {
                         Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
-                    items(entries, key = { it.streamUrl }) { channel ->
+                    items(entries, key = { channelLazyItemKey(it) }) { channel ->
                         CompactChannelCard(channel = channel, onClick = { onPlay(channel) })
                     }
                 }
@@ -3430,7 +3422,7 @@ private fun ChannelLibraryContent(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(channels, key = { it.streamUrl }) { channel ->
+                items(channels, key = { channelLazyItemKey(it) }) { channel ->
                     ChannelCard(
                         channel = channel,
                         active = false,
@@ -3537,14 +3529,14 @@ private fun CompactChannelCard(channel: RSTVChannel, onClick: () -> Unit) {
                 Text(channel.name, color = SoftWhite, fontWeight = FontWeight.SemiBold)
                 Text(channel.group ?: "قناة", color = MutedText, fontSize = 10.sp)
                 val sourceLabel = when {
-                    channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS } -> "مجتمعي • غير رسمي"
+                    channel.sourceIds.any(RemotePlaylistSources::isCommunitySource) -> "مجتمعي • غير رسمي"
                     "nexonic-official-verified" in channel.sourceIds -> "رسمي • مجاني"
                     else -> "مصدر IPTV • راجع المصدر"
                 }
                 Text(
                     sourceLabel,
                     color = when {
-                        channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS } -> Color(0xFFFFC36A)
+                        channel.sourceIds.any(RemotePlaylistSources::isCommunitySource) -> Color(0xFFFFC36A)
                         "nexonic-official-verified" in channel.sourceIds -> Color(0xFF75D6A5)
                         else -> Silver
                     },
@@ -3605,7 +3597,7 @@ private fun GuideContent(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(currentAndUpcoming, key = { "${it.channelId}-${it.startMillis}-${it.title}" }) { programme ->
+                items(currentAndUpcoming.distinctBy { listOf(it.channelId, it.startMillis, it.endMillis, it.title) }, key = { listOf(it.channelId, it.startMillis, it.endMillis, it.title) }) { programme ->
                     ProgrammeCard(programme)
                 }
             }
@@ -4133,7 +4125,7 @@ private fun RamiCloudAdminContent(
                 }) { Icon(Icons.Outlined.CloudDownload, null); Text("تحديث") }
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(channels, key = { it.channel }) { item ->
+                items(channels.distinctBy { it.channel }, key = { it.channel }) { item ->
                     Card(Modifier.fillMaxWidth().clickable { openChannel(item) }, colors = CardDefaults.cardColors(containerColor = AdminCardColor)) {
                         Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(
@@ -5619,7 +5611,7 @@ private fun MoviesLibraryContent(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(visible, key = { it.streamUrl }) { item ->
+                items(visible, key = { channelLazyItemKey(it) }) { item ->
                     ChannelCard(
                         channel = item,
                         active = selectedChannel?.streamUrl == item.streamUrl,

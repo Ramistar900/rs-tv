@@ -148,7 +148,7 @@ fun RamiAdminRedesign(
     var newName by remember { mutableStateOf("") }
 
     suspend fun fetchChannels(): List<RamiTvAdminChannel> =
-        withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminChannels(adminSessionToken) }
+        withContext(Dispatchers.IO) { RamiTvCloudCatalog.loadAdminChannels(adminSessionToken).distinctBy { it.channel } }
 
     fun reload() {
         scope.launch {
