@@ -1969,6 +1969,7 @@ private fun LiveContent(
     var lastRemoteKeyAt by remember { mutableStateOf(0L) }
     // Video zoom, mute, audio track, sleep timer, brightness, and the options panel (remote MENU).
     var videoZoom by remember { mutableFloatStateOf(1f) }
+    var videoDisplayMode by remember { mutableIntStateOf(0) }
     var isMuted by remember { mutableStateOf(false) }
     var sleepMinutes by remember { mutableIntStateOf(0) }
     var brightness by remember { mutableFloatStateOf(1f) }
@@ -2054,7 +2055,7 @@ private fun LiveContent(
                         PlayerView(viewContext).apply {
                             this.player = player
                             useController = false
-                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                            resizeMode = videoResizeMode(videoDisplayMode)
                             // The gold spinner below replaces the default buffering indicator.
                             setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
                             keepScreenOn = true
@@ -2063,7 +2064,7 @@ private fun LiveContent(
                     update = { view ->
                         view.player = player
                         view.useController = false
-                        view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                        view.resizeMode = videoResizeMode(videoDisplayMode)
                         view.keepScreenOn = true
                     }
                 )
@@ -2105,6 +2106,9 @@ private fun LiveContent(
                         },
                         "تصغير الفيديو" to {
                             videoZoom = (videoZoom - 0.25f).coerceAtLeast(1f)
+                        },
+                        "شكل الصورة: ${videoDisplayModeLabel(videoDisplayMode)}" to {
+                            videoDisplayMode = (videoDisplayMode + 1) % 3
                         },
                         "الصوت: $audioLabel" to {
                             if (audioGroups.isNotEmpty()) {
@@ -2632,6 +2636,19 @@ private fun remoteDigitFor(key: Key): Char? = when (key) {
 }
 
 /** Options panel opened with the remote MENU key; each row runs its action. */
+/** Picture shape for the fullscreen player: 0 = full frame, 1 = fill and crop, 2 = stretch. */
+private fun videoDisplayModeLabel(mode: Int): String = when (mode) {
+    0 -> "إطار كامل"
+    1 -> "ملء مع قص"
+    else -> "تمديد"
+}
+
+private fun videoResizeMode(mode: Int): Int = when (mode) {
+    0 -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+    1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+    else -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+}
+
 @Composable
 private fun FullscreenOptionsDialog(
     rows: List<Pair<String, () -> Unit>>,
