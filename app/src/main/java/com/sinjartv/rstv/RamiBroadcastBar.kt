@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import android.graphics.Bitmap
 import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
@@ -49,7 +50,6 @@ import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -210,8 +210,6 @@ fun RamiBroadcastBar(
     }
 }
 
-/** Text that travels from the left edge of the bar to the right edge and starts again. */
-@Composable
 /** Replaces each "&" in the ticker text with the channel logo; other characters stay as they are. */
 private fun tickerAnnotated(text: String, logo: Bitmap?): AnnotatedString = buildAnnotatedString {
     text.forEach { ch ->
@@ -228,6 +226,7 @@ private fun tickerInlineContent(logo: Bitmap?, fontSize: TextUnit): Map<String, 
         }
     )
 
+/** Text that travels from the left edge of the bar to the right edge and starts again. */
 @Composable
 private fun ScrollingTicker(logo: Bitmap?, text: String, fontSize: TextUnit, modifier: Modifier) {
     var boxPx by remember { mutableStateOf(0) }
