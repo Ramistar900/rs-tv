@@ -173,4 +173,18 @@ class RemotePlaylistSourcesTest {
         assertTrue(portuguese.playlistUrl.endsWith("/M3UPT.m3u"))
         assertFalse(portuguese.attribution.isNullOrBlank())
     }
+    @Test
+    fun communitySectionDoesNotAbsorbDouboOrIptvOrgPackages() {
+        assertEquals(setOf("nexonic-community-verified"), RemotePlaylistSources.communitySourceIds)
+        assertTrue(RemotePlaylistSources.isCommunitySource("nexonic-community-verified"))
+        assertFalse(RemotePlaylistSources.isCommunitySource("doubo-world"))
+        assertFalse(RemotePlaylistSources.isCommunitySource("doubo-arabic"))
+        assertFalse(RemotePlaylistSources.isCommunitySource("iptv-org-world"))
+        assertFalse(RemotePlaylistSources.isCommunitySource("iptv-org-arabic-language"))
+
+        val packages = RemotePlaylistSources.displayPackages(RemotePlaylistSources.playlists)
+        assertTrue(packages.any { item -> item.sources.any { it.id == "doubo-world" } })
+        assertTrue(packages.any { item -> item.sources.any { it.id == "iptv-org-world" } })
+    }
+
 }
