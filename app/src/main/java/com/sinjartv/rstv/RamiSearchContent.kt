@@ -43,7 +43,7 @@ internal fun RamiSearchContent(
 ) {
     val query = searchQuery.trim()
     val results = if (query.isEmpty()) emptyList()
-    else channels.filter { it.name.contains(query, ignoreCase = true) }.take(200)
+    else channels.filter { it.name.contains(query, ignoreCase = true) }.distinctByStreamIdentity().take(200)
 
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text("البحث", color = Color(0xFFF7F3E8), fontSize = 21.sp)
@@ -61,7 +61,7 @@ internal fun RamiSearchContent(
             query.isEmpty() -> Text("اكتب اسم القناة لتظهر النتائج.", color = Color(0xFF9A9A9A), fontSize = 13.sp)
             results.isEmpty() -> Text("لا توجد نتائج لـ \"$query\".", color = Color(0xFF9A9A9A), fontSize = 13.sp)
             else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(results, key = { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }) { channel ->
+                items(results, key = { channelLazyItemKey(it) }) { channel ->
                     Row(
                         modifier = Modifier.fillMaxWidth().clickable { onPlay(channel) }.padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically
