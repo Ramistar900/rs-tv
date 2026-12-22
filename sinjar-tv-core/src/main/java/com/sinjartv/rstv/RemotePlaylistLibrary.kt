@@ -102,3 +102,12 @@ object RemotePlaylistMerger {
     private fun betterValue(first: String, second: String): String =
         if (first.isBlank() || first == "قناة بدون اسم") second else first
 }
+
+
+/** Stable Compose identity for a channel; includes URL and HTTP header profile. */
+fun channelLazyItemKey(channel: RSTVChannel): String =
+    RemotePlaylistMerger.canonicalStreamKey(channel.streamUrl, channel.httpHeaders)
+
+/** Removes repeated stream identities while retaining distinct header profiles. */
+fun Iterable<RSTVChannel>.distinctByStreamIdentity(): List<RSTVChannel> =
+    distinctBy(::channelLazyItemKey)
