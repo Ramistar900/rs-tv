@@ -1943,7 +1943,7 @@ private fun LiveContent(
         val savedOrder = loadChannelOrder(context)
         val result = withContext(Dispatchers.Default) {
             val groups = orderedChannelGroups(channelSnapshot)
-            val numbered = applySavedChannelOrder(groups.flatMap { it.second }.distinctBy { it.streamUrl }, savedOrder)
+            val numbered = applySavedChannelOrder(groups.flatMap { it.second }.distinctByStreamIdentity(), savedOrder)
                 .mapIndexed { index, channel -> (index + 1) to channel }
             Triple(groups, numbered, numbered.associate { it.second.streamUrl to it.first })
         }
