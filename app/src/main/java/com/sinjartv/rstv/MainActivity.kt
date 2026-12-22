@@ -3151,7 +3151,7 @@ private fun OnlineSourcesContent(
         RemotePlaylistPackage(
             id = "community-iptv-all",
             name = "القنوات المجتمعية",
-            description = "حزمة موحدة للمصادر المجتمعية العربية والكردية والعالمية. تُدمج القنوات وتُزال روابط البث المتطابقة قبل إضافتها إلى البث المباشر.",
+            description = "حزمة موحدة لجميع قوائم المجتمع المتنوعة. تُدمج القنوات وتُزال روابط البث المتطابقة قبل إضافتها إلى البث المباشر.",
             packageGroup = "إضافة القنوات المجتمعية",
             sources = communitySources
         )
@@ -3232,9 +3232,9 @@ private fun OnlineSourcesContent(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("عربي • كردي • عالمي", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("مصادر مجتمعية متنوعة", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(
-                        "مصادر عربية وكردية وعالمية. تُضاف القنوات إلى مكتبتك عند اختيار التحميل فقط.",
+                        "قوائم عامة متنوعة من مصادر مجتمعية متعددة. تُضاف القنوات إلى مكتبتك عند اختيار التحميل فقط.",
                         color = MutedText,
                         fontSize = 10.sp
                     )
