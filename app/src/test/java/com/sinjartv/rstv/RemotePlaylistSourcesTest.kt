@@ -175,12 +175,20 @@ class RemotePlaylistSourcesTest {
     }
     @Test
     fun communitySectionDoesNotAbsorbDouboOrIptvOrgPackages() {
-        assertEquals(setOf("nexonic-community-verified"), RemotePlaylistSources.communitySourceIds)
+        assertEquals(
+            setOf("free-tv", "freecasthub", "m3upt-portuguese", "romaxa-world-auto-checked", "nexonic-community-verified"),
+            RemotePlaylistSources.communitySourceIds
+        )
         assertTrue(RemotePlaylistSources.isCommunitySource("nexonic-community-verified"))
+        assertTrue(RemotePlaylistSources.isCommunitySource("free-tv"))
+        assertTrue(RemotePlaylistSources.isCommunitySource("freecasthub"))
+        assertTrue(RemotePlaylistSources.isCommunitySource("m3upt-portuguese"))
+        assertTrue(RemotePlaylistSources.isCommunitySource("romaxa-world-auto-checked"))
         assertFalse(RemotePlaylistSources.isCommunitySource("doubo-world"))
         assertFalse(RemotePlaylistSources.isCommunitySource("doubo-arabic"))
         assertFalse(RemotePlaylistSources.isCommunitySource("iptv-org-world"))
         assertFalse(RemotePlaylistSources.isCommunitySource("iptv-org-arabic-language"))
+        assertFalse(RemotePlaylistSources.isCommunitySource("nexonic-official-verified"))
 
         val packages = RemotePlaylistSources.displayPackages(RemotePlaylistSources.playlists)
         assertTrue(packages.any { item -> item.sources.any { it.id == "doubo-world" } })
