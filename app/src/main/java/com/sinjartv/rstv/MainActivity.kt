@@ -4125,7 +4125,7 @@ private fun RamiCloudAdminContent(
                 }) { Icon(Icons.Outlined.CloudDownload, null); Text("تحديث") }
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(channels, key = { it.channel }) { item ->
+                items(channels.distinctBy { it.channel }, key = { it.channel }) { item ->
                     Card(Modifier.fillMaxWidth().clickable { openChannel(item) }, colors = CardDefaults.cardColors(containerColor = AdminCardColor)) {
                         Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(
