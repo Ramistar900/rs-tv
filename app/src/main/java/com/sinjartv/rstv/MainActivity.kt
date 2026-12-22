@@ -3529,14 +3529,14 @@ private fun CompactChannelCard(channel: RSTVChannel, onClick: () -> Unit) {
                 Text(channel.name, color = SoftWhite, fontWeight = FontWeight.SemiBold)
                 Text(channel.group ?: "قناة", color = MutedText, fontSize = 10.sp)
                 val sourceLabel = when {
-                    channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS } -> "مجتمعي • غير رسمي"
+                    channel.sourceIds.any(RemotePlaylistSources::isCommunitySource) -> "مجتمعي • غير رسمي"
                     "nexonic-official-verified" in channel.sourceIds -> "رسمي • مجاني"
                     else -> "مصدر IPTV • راجع المصدر"
                 }
                 Text(
                     sourceLabel,
                     color = when {
-                        channel.sourceIds.any { it in COMMUNITY_IPTV_SOURCE_IDS } -> Color(0xFFFFC36A)
+                        channel.sourceIds.any(RemotePlaylistSources::isCommunitySource) -> Color(0xFFFFC36A)
                         "nexonic-official-verified" in channel.sourceIds -> Color(0xFF75D6A5)
                         else -> Silver
                     },
