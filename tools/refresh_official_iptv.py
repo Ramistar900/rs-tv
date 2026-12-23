@@ -79,6 +79,14 @@ def select_official_entries(content: str) -> list[tuple[str, str]]:
 
 
 
+# Community entries named after movies or series rather than broadcast channels are dropped at import,
+# so the removal survives the daily refresh. Edit this list to change what is excluded.
+COMMUNITY_EXCLUDED_NAME = re.compile(
+    r"\b(movies?|films?|cinema|series|serie)\b|فيلم|أفلام|مسلسل|مسلسلات|سينما",
+    re.IGNORECASE,
+)
+
+
 def is_community_https_hls(extinf: str, stream_url: str) -> bool:
     attrs = attributes(extinf)
     if attrs.get("x-tier", "").strip().lower() != "community":
@@ -100,6 +108,8 @@ def is_community_https_hls(extinf: str, stream_url: str) -> bool:
         return False
     name = attrs.get("tvg-name") or extinf.split(",", 1)[-1].strip()
     if "radio" in name.lower() and "tv" not in name.lower():
+        return False
+    if COMMUNITY_EXCLUDED_NAME.search(name):
         return False
     return bool(attrs.get("group-title") and attrs.get("tvg-country") and name)
 
