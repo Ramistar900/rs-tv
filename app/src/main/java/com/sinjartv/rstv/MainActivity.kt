@@ -3256,7 +3256,10 @@ private fun OnlineSourcesContent(
                         Spacer(Modifier.width(7.dp))
                         Text("تحميل القنوات المجتمعية", color = ScreenBlack, fontWeight = FontWeight.Bold)
                     }
-                    if (communityChannels.isNotEmpty()) {
+                }
+            }
+        }
+        if (communityChannels.isNotEmpty()) {
             item(key = "community-channel-summary") {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
