@@ -82,7 +82,7 @@ object RemotePlaylistMerger {
     }
 
     private val episodeOrOnDemandPattern = Regex(
-        """(?i)(?:\\bS\\d{1,2}\\s*E\\d{1,3}\\b|\\bSeason\\s*\\d+\\b.*\\bEpisode\\s*\\d+\\b|\\bEpisode\\s*\\d+\\b|الحلقة\\s*\\d+|الموسم\\s*\\d+)"""
+        """(?i)(?:\bS\d{1,2}\s*E\d{1,3}\b|\bSeason\s*\d+\b.*\bEpisode\s*\d+\b|\bEpisode\s*\d+\b|الحلقة\s*\d+|الموسم\s*\d+)"""
     )
 
     private fun isEpisodeOrOnDemandEntry(channel: RSTVChannel): Boolean {
