@@ -3257,27 +3257,35 @@ private fun OnlineSourcesContent(
                         Text("تحميل القنوات المجتمعية", color = ScreenBlack, fontWeight = FontWeight.Bold)
                     }
                     if (communityChannels.isNotEmpty()) {
-                        Text("تم تحميل القنوات ويمكن مشاهدتها الآن في البث المباشر.", color = Silver, fontSize = 10.sp)
+            item(key = "community-channel-summary") {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = PanelBlack),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            "تم تحميل ${communityChannels.size} قناة مجتمعية",
+                            color = Silver,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                        Text(
+                            "القنوات تظهر ضمن قائمة البث المباشر. لن نعرض آلاف البطاقات هنا حتى تبقى أقسام Doubo وIPTV-org وبقية المصادر ظاهرة وسهلة الوصول.",
+                            color = MutedText,
+                            fontSize = 10.sp
+                        )
                         TextButton(onClick = onShowLibrary) {
                             Icon(Icons.Outlined.Tv, contentDescription = null, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(5.dp))
-                            Text("فتح البث المباشر")
+                            Text("فتح القنوات في البث المباشر")
                         }
                     }
                 }
             }
-        }
-        if (communityChannels.isNotEmpty()) {
-            communityChannels.groupBy { it.group?.takeIf(String::isNotBlank) ?: "قنوات متنوعة" }
-                .toSortedMap()
-                .forEach { (group, entries) ->
-                    item(key = "community-iptv-group-$group") {
-                        Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                    items(entries, key = { channelLazyItemKey(it) }) { channel ->
-                        CompactChannelCard(channel = channel, onClick = { onPlay(channel) })
-                    }
-                }
         }
 
         // Section 2: one box per country (Doubo and IPTV-org), grouped by region.
