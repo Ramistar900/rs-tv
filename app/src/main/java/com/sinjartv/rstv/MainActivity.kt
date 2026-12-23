@@ -2076,18 +2076,19 @@ private fun LiveContent(
                     strokeWidth = 4.dp
                 )
             }
-            RamiOverlayLogos(
-                logo1Bitmap = channelLogoBitmap,
-                logo1Position = selectedChannel.logoPosition,
-                logo1SizeDp = selectedChannel.logoSizeDp,
-                logo1Animation = selectedChannel.logoAnimation,
-                logo2Bitmap = channelLogo2Bitmap,
-                logo2Position = selectedChannel.logo2Position,
-                logo2SizeDp = selectedChannel.logo2SizeDp,
-                logo2Animation = selectedChannel.logo2Animation,
-                modifier = Modifier.fillMaxSize()
-            )
+            // The app's logo overlay is only for RAMİ channels; other channels already show their own logo in the picture.
             if ("rami-cloud-tv" in selectedChannel.sourceIds || "rami-ad-scene" in selectedChannel.sourceIds) {
+                RamiOverlayLogos(
+                    logo1Bitmap = channelLogoBitmap,
+                    logo1Position = selectedChannel.logoPosition,
+                    logo1SizeDp = selectedChannel.logoSizeDp,
+                    logo1Animation = selectedChannel.logoAnimation,
+                    logo2Bitmap = channelLogo2Bitmap,
+                    logo2Position = selectedChannel.logo2Position,
+                    logo2SizeDp = selectedChannel.logo2SizeDp,
+                    logo2Animation = selectedChannel.logo2Animation,
+                    modifier = Modifier.fillMaxSize()
+                )
                 RamiCloudBroadcastOverlay(
                     channel = selectedChannel,
                     modifier = Modifier.fillMaxSize()
