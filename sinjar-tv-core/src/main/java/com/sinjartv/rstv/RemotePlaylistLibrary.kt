@@ -43,7 +43,11 @@ object RemotePlaylistMerger {
             val parsed = M3uPlaylistParser.parse(snapshot.content)
             if (!parsed.isValidPlaylist) return@forEach
 
-            parsed.channels.forEach { channel ->
+            parsed.channels
+                .filterNot { channel ->
+                    RemotePlaylistSources.isCommunitySource(snapshot.id) && isEpisodeOrOnDemandEntry(channel)
+                }
+                .forEach { channel ->
                 val key = canonicalStreamKey(channel.streamUrl, channel.httpHeaders)
                 val incoming = channel.copy(
                     country = channel.country?.takeIf(String::isNotBlank) ?: countryBySourceId[snapshot.id] ?: countryFromPackageId(snapshot.id),
@@ -75,6 +79,15 @@ object RemotePlaylistMerger {
             }
         }
         return merged.values.toList()
+    }
+
+    private val episodeOrOnDemandPattern = Regex(
+        """(?i)(?:\\bS\\d{1,2}\\s*E\\d{1,3}\\b|\\bSeason\\s*\\d+\\b.*\\bEpisode\\s*\\d+\\b|\\bEpisode\\s*\\d+\\b|الحلقة\\s*\\d+|الموسم\\s*\\d+)"""
+    )
+
+    private fun isEpisodeOrOnDemandEntry(channel: RSTVChannel): Boolean {
+        val metadata = "${channel.name} ${channel.group.orEmpty()} ${channel.tvgId.orEmpty()}"
+        return episodeOrOnDemandPattern.containsMatchIn(metadata)
     }
 
     private fun countryFromPackageId(sourceId: String): String? {
