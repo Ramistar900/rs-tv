@@ -79,6 +79,11 @@ def select_official_entries(content: str) -> list[tuple[str, str]]:
 
 
 
+# Community entries named as episodes of a series (for example "Show - S01E03") are not broadcast channels,
+# so they are dropped at import and the removal survives the daily refresh. Real channels are kept.
+COMMUNITY_EXCLUDED_NAME = re.compile(r"\bS\d{1,2}\s*E\d{1,3}\b", re.IGNORECASE)
+
+
 def is_community_https_hls(extinf: str, stream_url: str) -> bool:
     attrs = attributes(extinf)
     if attrs.get("x-tier", "").strip().lower() != "community":
@@ -100,6 +105,8 @@ def is_community_https_hls(extinf: str, stream_url: str) -> bool:
         return False
     name = attrs.get("tvg-name") or extinf.split(",", 1)[-1].strip()
     if "radio" in name.lower() and "tv" not in name.lower():
+        return False
+    if COMMUNITY_EXCLUDED_NAME.search(name):
         return False
     return bool(attrs.get("group-title") and attrs.get("tvg-country") and name)
 
