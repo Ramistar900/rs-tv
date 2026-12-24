@@ -16,7 +16,11 @@ internal data class RemoteIptvCatalogSnapshot(
     val revision: String,
     val refreshMinutes: Int,
     val sources: List<RemoteCatalogSourceDefinition>,
-    val channels: List<RSTVChannel>
+    val channels: List<RSTVChannel>,
+    /** Country codes for IPTV-org packages; null when the catalogue does not publish them. */
+    val iptvOrgCountryCodes: List<String>? = null,
+    /** Country codes for Doubo packages; null when the catalogue does not publish them. */
+    val douboCountryCodes: List<String>? = null
 )
 
 /**
@@ -153,7 +157,13 @@ internal object RemoteIptvCatalog {
             revision = root.optString("revision", root.optString("updatedAt", "unknown")),
             refreshMinutes = root.optInt("refreshMinutes", 15).coerceIn(5, 240),
             sources = sources,
-            channels = channels
+            channels = channels,
+            iptvOrgCountryCodes = root.optJSONArray("iptvOrgCountryCodes")?.let { array ->
+                (0 until array.length()).mapNotNull { array.optString(it).trim().uppercase().takeIf { code -> code.matches(Regex("[A-Z]{2}")) } }
+            },
+            douboCountryCodes = root.optJSONArray("douboCountryCodes")?.let { array ->
+                (0 until array.length()).mapNotNull { array.optString(it).trim().uppercase().takeIf { code -> code.matches(Regex("[A-Z]{2}")) } }
+            }
         )
     }
 }

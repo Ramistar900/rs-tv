@@ -40,7 +40,7 @@ internal class AutomaticIptvSyncWorker(
         // Catalogue feeds use their own interval; downloaded country packages refresh every 6 hours.
         val catalogIds = automaticSources.map { it.source.id }.toSet()
         val jobs = automaticSources.map { it.source to it.refreshIntervalMinutes } +
-            savedPackageSources(applicationContext)
+            savedPackageSources(applicationContext, catalog.iptvOrgCountryCodes, catalog.douboCountryCodes)
                 .filter { it.id !in catalogIds }
                 .map { it to 360 }
 
@@ -78,13 +78,17 @@ internal class AutomaticIptvSyncWorker(
     }
 
     /** Country packages the user has downloaded, rebuilt from their known definitions. */
-    private fun savedPackageSources(context: Context): List<RemotePlaylistSource> {
+    private fun savedPackageSources(
+        context: Context,
+        catalogIptvOrgCodes: List<String>?,
+        catalogDouboCodes: List<String>?
+    ): List<RemotePlaylistSource> {
         val savedIds = LocalLibraryStore.loadRemoteSources(context).map { it.id }.toSet()
-        val iptvOrgCodes = savedIds.filter { it.startsWith("iptv-org-") }
+        val savedIptvOrgCodes = savedIds.filter { it.startsWith("iptv-org-") }
             .map { it.removePrefix("iptv-org-").uppercase(Locale.ROOT) }
         return (RemotePlaylistSources.playlists +
-            RemotePlaylistSources.douboCountryPackages() +
-            RemotePlaylistSources.countryPackages(iptvOrgCodes))
+            RemotePlaylistSources.douboCountryPackages(catalogDouboCodes) +
+            RemotePlaylistSources.countryPackages(savedIptvOrgCodes + catalogIptvOrgCodes.orEmpty()))
             .filter { it.id in savedIds }
             .distinctBy { it.id }
     }

@@ -611,6 +611,10 @@ private fun RSTVHome() {
             remoteCatalogChannels = catalog.channels.filterNot(AdultContentPolicy::isAdult)
             remoteCatalogRefreshMinutes = catalog.refreshMinutes
             remoteCatalogRevision++
+            catalog.iptvOrgCountryCodes?.let { iptvOrgCodes ->
+                countryPackageSources = RemotePlaylistSources.countryPackages(iptvOrgCodes) +
+                    RemotePlaylistSources.douboCountryPackages(catalog.douboCountryCodes)
+            }
 
             val savedSources = withContext(Dispatchers.IO) { LocalLibraryStore.loadRemoteSources(context) }
             val definitions = (RemotePlaylistSources.playlists + countryPackageSources + catalog.sources.map { it.source })
