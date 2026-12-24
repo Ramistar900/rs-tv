@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
@@ -36,10 +37,16 @@ internal class AutomaticIptvSyncWorker(
         val now = System.currentTimeMillis()
         var failures = 0
 
-        automaticSources.forEach { definition ->
-            val source = definition.source
+        // Catalogue feeds use their own interval; downloaded country packages refresh every 6 hours.
+        val catalogIds = automaticSources.map { it.source.id }.toSet()
+        val jobs = automaticSources.map { it.source to it.refreshIntervalMinutes } +
+            savedPackageSources(applicationContext)
+                .filter { it.id !in catalogIds }
+                .map { it to 360 }
+
+        jobs.forEach { (source, intervalMinutes) ->
             val lastRefresh = preferences.getLong("last_refresh_${source.id}", 0L)
-            if (now - lastRefresh < definition.refreshIntervalMinutes * 60_000L) {
+            if (now - lastRefresh < intervalMinutes * 60_000L) {
                 return@forEach
             }
 
@@ -68,6 +75,18 @@ internal class AutomaticIptvSyncWorker(
         }
 
         if (failures > 0) Result.retry() else Result.success()
+    }
+
+    /** Country packages the user has downloaded, rebuilt from their known definitions. */
+    private fun savedPackageSources(context: Context): List<RemotePlaylistSource> {
+        val savedIds = LocalLibraryStore.loadRemoteSources(context).map { it.id }.toSet()
+        val iptvOrgCodes = savedIds.filter { it.startsWith("iptv-org-") }
+            .map { it.removePrefix("iptv-org-").uppercase(Locale.ROOT) }
+        return (RemotePlaylistSources.playlists +
+            RemotePlaylistSources.douboCountryPackages() +
+            RemotePlaylistSources.countryPackages(iptvOrgCodes))
+            .filter { it.id in savedIds }
+            .distinctBy { it.id }
     }
 }
 
