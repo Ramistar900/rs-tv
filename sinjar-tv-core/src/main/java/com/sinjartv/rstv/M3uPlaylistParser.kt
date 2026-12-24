@@ -65,6 +65,9 @@ object M3uPlaylistParser {
         "accept" to "Accept"
     )
 
+    /** Entries named as episodes of a series (for example "Show - S01E03") are not channels. */
+    private val episodeTitlePattern = Regex("""\bS\d{1,2}\s*E\d{1,3}\b""", RegexOption.IGNORE_CASE)
+
     fun parse(content: String): M3uParseResult {
         val lines = content.lineSequence().map(String::trim).filter(String::isNotEmpty).iterator()
         if (!lines.hasNext() || !lines.next().startsWith("#EXTM3U", ignoreCase = true)) {
@@ -137,6 +140,7 @@ object M3uPlaylistParser {
 
             val channel = pending ?: continue
             pending = null
+            if (episodeTitlePattern.containsMatchIn(channel.name)) continue
 
             val streamUri = runCatching { URI(line) }.getOrNull()
             val host = streamUri?.host?.lowercase().orEmpty()
