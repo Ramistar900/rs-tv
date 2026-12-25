@@ -2648,7 +2648,7 @@ private fun remoteDigitFor(key: Key): Char? = when (key) {
 /** Options panel opened with the remote MENU key; each row runs its action. */
 /** Samples the picture every 700 ms and draws it blurred behind the video, so the sides are not black. */
 @Composable
-private fun VideoBlurBackdrop(player: Player, playerView: Array<PlayerView?>) {
+private fun VideoBlurBackdrop(player: Player?, playerView: Array<PlayerView?>) {
     var frame by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(player) {
         while (true) {
