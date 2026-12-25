@@ -1,5 +1,9 @@
 package com.sinjartv.rstv
 
+import android.view.LayoutInflater
+import android.view.TextureView
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
@@ -1971,6 +1975,7 @@ private fun LiveContent(
     // Video zoom, mute, audio track, sleep timer, brightness, and the options panel (remote MENU).
     var videoZoom by remember { mutableFloatStateOf(1f) }
     var videoDisplayMode by remember { mutableIntStateOf(0) }
+    val fullscreenPlayerView = remember { arrayOfNulls<PlayerView>(1) }
     var isMuted by remember { mutableStateOf(false) }
     var sleepMinutes by remember { mutableIntStateOf(0) }
     var brightness by remember { mutableFloatStateOf(1f) }
@@ -2047,13 +2052,16 @@ private fun LiveContent(
                 val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
                 RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
             } else {
+                // Full-frame mode: the empty sides show a blurred copy of the picture instead of black bars.
+                if (videoDisplayMode == 0) VideoBlurBackdrop(player, fullscreenPlayerView)
                 AndroidView(
                     modifier = Modifier.fillMaxSize().graphicsLayer {
                         scaleX = videoZoom
                         scaleY = videoZoom
                     },
                     factory = { viewContext ->
-                        PlayerView(viewContext).apply {
+                        (LayoutInflater.from(viewContext).inflate(R.layout.player_texture_view, null) as PlayerView).apply {
+                            fullscreenPlayerView[0] = this
                             this.player = player
                             useController = false
                             resizeMode = videoResizeMode(videoDisplayMode)
@@ -2638,6 +2646,30 @@ private fun remoteDigitFor(key: Key): Char? = when (key) {
 }
 
 /** Options panel opened with the remote MENU key; each row runs its action. */
+/** Samples the picture every 700 ms and draws it blurred behind the video, so the sides are not black. */
+@Composable
+private fun VideoBlurBackdrop(player: Player?, playerView: Array<PlayerView?>) {
+    var frame by remember { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(player) {
+        while (true) {
+            val surface = playerView[0]?.videoSurfaceView as? TextureView
+            surface?.takeIf { it.isAvailable }?.getBitmap(48, 27)?.let { frame = it.asImageBitmap() }
+            delay(700)
+        }
+    }
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        frame?.let {
+            Image(
+                bitmap = it,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().blur(28.dp)
+            )
+        }
+        Box(modifier = Modifier.fillMaxSize().background(Color(0x66000000)))
+    }
+}
+
 /** Picture shape for the fullscreen player: 0 = full frame, 1 = fill and crop, 2 = stretch. */
 private fun videoDisplayModeLabel(mode: Int): String = when (mode) {
     0 -> "إطار كامل"
