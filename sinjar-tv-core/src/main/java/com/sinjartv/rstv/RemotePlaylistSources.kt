@@ -769,8 +769,11 @@ object RemotePlaylistSources {
         "XK"
     )
 
-    fun douboCountryPackages(): List<RemotePlaylistSource> =
-        douboCountryCodes.sortedWith(compareBy({ countryGroupFor(it) }, { countryName(it) }))
+    /** Doubo packages for the codes the catalogue publishes; the built-in list when none are given. */
+    fun douboCountryPackages(codes: Collection<String>? = null): List<RemotePlaylistSource> =
+        (codes?.map { it.trim().uppercase(Locale.ROOT) }?.filter { it.matches(Regex("[A-Z]{2}")) }?.distinct()
+            ?.takeIf { it.isNotEmpty() } ?: douboCountryCodes.toList())
+            .sortedWith(compareBy({ countryGroupFor(it) }, { countryName(it) }))
             .map { code ->
                 val playlistCode = if (code == "GB") "uk" else code.lowercase(Locale.ROOT)
                 RemotePlaylistSource(
