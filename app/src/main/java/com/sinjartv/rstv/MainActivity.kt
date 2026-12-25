@@ -293,7 +293,9 @@ private fun deriveChannelCollections(
             RemotePlaylistMerger.canonicalStreamKey(channel.streamUrl, channel.httpHeaders) !in adultKeys
     }
     val knownByStreamUrl = knownByKey.values.associateBy { it.streamUrl }
-    val favorites = knownByKey.values.filter { !AdultContentPolicy.isAdult(it) && it.streamUrl in favoriteUrls }
+    val favorites = (userChannels + sourceChannels)
+        .filter { !AdultContentPolicy.isAdult(it) && it.streamUrl in favoriteUrls }
+        .distinctBy { it.streamUrl }
     val recent = historyUrls.mapNotNull { knownByStreamUrl[it] }
         .filterNot(AdultContentPolicy::isAdult)
         .distinctByStreamIdentity()
@@ -1947,7 +1949,10 @@ private fun LiveContent(
         val channelSnapshot = channels.toList()
         val savedOrder = loadChannelOrder(context)
         val result = withContext(Dispatchers.Default) {
-            val groups = orderedChannelGroups(channelSnapshot)
+            // RAMİ TV channels come first in the live list, then the rest in their groups.
+            val isRami = { channel: RSTVChannel -> "rami-cloud-tv" in channel.sourceIds || "rami-ad-scene" in channel.sourceIds }
+            val groups = orderedChannelGroups(channelSnapshot.filter(isRami)) +
+                orderedChannelGroups(channelSnapshot.filterNot(isRami))
             val numbered = applySavedChannelOrder(groups.flatMap { it.second }.distinctByStreamIdentity(), savedOrder)
                 .mapIndexed { index, channel -> (index + 1) to channel }
             Triple(groups, numbered, numbered.associate { it.second.streamUrl to it.first })
@@ -3300,19 +3305,6 @@ private fun OnlineSourcesContent(
                 }
             }
         }
-        if (communityChannels.isNotEmpty()) {
-            communityChannels.groupBy { it.group?.takeIf(String::isNotBlank) ?: "قنوات متنوعة" }
-                .toSortedMap()
-                .forEach { (group, entries) ->
-                    item(key = "community-iptv-group-$group") {
-                        Text(group, color = Silver, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                    }
-                    items(entries, key = { channelLazyItemKey(it) }) { channel ->
-                        CompactChannelCard(channel = channel, onClick = { onPlay(channel) })
-                    }
-                }
-        }
-
         // Section 2: one box per country (Doubo and IPTV-org), grouped by region.
         if (groupedPackages.isNotEmpty()) {
             item(key = "section-countries") {
