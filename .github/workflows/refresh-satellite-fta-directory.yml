@@ -33,8 +33,14 @@ jobs:
         working-directory: tools
         run: python -m unittest test_refresh_satellite_directory.py -v
       - name: Refresh Nilesat, Arabsat/Badr and Hot Bird FTA directory
-        if: github.event_name != 'pull_request'
         run: python tools/refresh_satellite_directory.py
+      - name: Upload generated satellite directory for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: rs-tv-satellite-fta-directory
+          path: catalog/satellite-fta-directory.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Commit refreshed satellite directory
         if: github.event_name != 'pull_request'
         run: |
