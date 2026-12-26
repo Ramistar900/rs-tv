@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-26",
+  "description": "Curated free-to-air satellite lineups cross-referenced with currently maintained Internet IPTV streams. Satellite FTA status and Internet stream availability are separate facts.",
+  "tiers": {
+    "official": {
+      "input": "catalog/official-broadcaster-verified.m3u",
+      "label": "official broadcaster streams",
+      "rightsNote": "The upstream list classifies these as official-tier publisher streams; playback and territorial availability can still vary."
+    },
+    "community": {
+      "input": "catalog/community-verified-iptv.m3u",
+      "label": "community / unofficial streams",
+      "rightsNote": "Community tier means technically checked community links, not broadcaster authorisation or copyright clearance."
+    }
+  },
+  "satellites": [
+    {
+      "id": "nilesat",
+      "name": "Nilesat",
+      "arabic": "نايل سات",
+      "orbitalPosition": "7°W",
+      "referenceUrls": [
+        "https://en.kingofsat.info/sat-nilesat201",
+        "https://en.kingofsat.info/sat-ab7"
+      ],
+      "officialNames": [
+        "Al Arabiya",
+        "Al Hadath",
+        "Sky News Arabia",
+        "Rudaw TV"
+      ],
+      "communityNames": [
+        "MBC 5",
+        "MBC Masr",
+        "MBC Masr Drama",
+        "MBC Iraq",
+        "Al Sharqiya",
+        "Al Sharqiya News",
+        "2M Monde",
+        "Angel TV",
+        "Sat 7 Arabic",
+        "Sat 7 Kids"
+      ],
+      "minimumOfficial": 1,
+      "minimumCommunity": 1
+    },
+    {
+      "id": "arabsat",
+      "name": "Arabsat / Badr",
+      "arabic": "عرب سات بدر",
+      "orbitalPosition": "26°E",
+      "referenceUrls": [
+        "https://en.kingofsat.info/sat-badr8"
+      ],
+      "officialNames": [
+        "Al Arabiya",
+        "Al Arabiya Business",
+        "Al Hadath",
+        "Sky News Arabia",
+        "TRT Arabi",
+        "Qatar Television",
+        "Qatar Television 2",
+        "Qatar Television The Holy Quran"
+      ],
+      "communityNames": [
+        "MBC 5",
+        "CNBC Arabiya",
+        "Al Mashhad",
+        "Al Saudiya Alaan"
+      ],
+      "minimumOfficial": 1,
+      "minimumCommunity": 1
+    },
+    {
+      "id": "hotbird",
+      "name": "Hot Bird",
+      "arabic": "هوت بيرد",
+      "orbitalPosition": "13°E",
+      "referenceUrls": [
+        "https://en.kingofsat.info/tv.php?aff=lis&cl=&filtre=Clear&ordre=date_maj&pos=13E"
+      ],
+      "officialNames": [
+        "Al Arabiya",
+        "Al Hadath",
+        "Sky News Arabia",
+        "TRT Arabi",
+        "Al Jazeera Arabic",
+        "Al Jazeera English"
+      ],
+      "communityNames": [
+        "CNBC Europe",
+        "Daystar TV"
+      ],
+      "minimumOfficial": 1,
+      "minimumCommunity": 1
+    }
+  ]
+}
