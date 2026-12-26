@@ -61,7 +61,7 @@ class SatelliteIptvBuilderTests(unittest.TestCase):
                 self.assertTrue(selected, f"{satellite['id']} {tier} unexpectedly empty")
                 self.assertFalse(missing, f"{satellite['id']} {tier} names missing: {missing}")
                 self.assertTrue(output.startswith("#EXTM3U"))
-                self.assertIn("Internet IPTV links only", output)
+                self.assertIn("Internet IPTV links selected from the existing upstream tier", output)
 
     def test_only_https_urls_are_parsed(self):
         source = (
