@@ -1958,6 +1958,8 @@ private fun LiveContent(
     }
     val selectedChannelNumber = numberByStreamUrl[selectedChannel?.streamUrl]
     var showChannelInfo by remember { mutableStateOf(false) }
+    // Kept here, outside the fullscreen branch, so the list keeps its scroll position when fullscreen closes.
+    val liveListState = rememberLazyListState()
     val isBuffering = player?.let { rememberPlayerIsBuffering(it).value } ?: false
 
     // CH+ / CH- : switch to the next or previous channel in the numbered order (wraps around).
@@ -2435,6 +2437,7 @@ private fun LiveContent(
                     }
                 }
                 LazyColumn(
+                    state = liveListState,
                     modifier = Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
