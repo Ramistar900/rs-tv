@@ -146,7 +146,7 @@ def parse_rows(html: str, satellite: dict) -> list[dict]:
 
 def fetch_page(position: str, offset: int, timeout: int = 45) -> str:
     params = {
-        "aff": "zap", "filtre": "Clear", "find2_opts": "1",
+        "aff": "zap", "filtre": "Clear", "find2_opts": "1", "media": "tv",
         "lim": str(offset), "ordre": "freq", "pos": position, "standard": "All",
     }
     url = BASE + "?" + urlencode(params)
