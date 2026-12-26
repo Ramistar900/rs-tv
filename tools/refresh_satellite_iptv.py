@@ -125,8 +125,22 @@ def main() -> int:
             output_path = ROOT / "catalog" / f"satellite-{satellite['id']}-{tier}.m3u"
 
             if args.check:
-                if not output_path.exists() or output_path.read_text(encoding="utf-8") != output:
-                    stale.append(str(output_path.relative_to(ROOT)))
+                if not output_path.exists():
+                    stale.append(str(output_path.relative_to(ROOT)) + " (missing)")
+                else:
+                    existing = output_path.read_text(encoding="utf-8")
+                    if existing != output:
+                        mismatch = next(
+                            (position for position, (left, right) in enumerate(zip(existing, output)) if left != right),
+                            min(len(existing), len(output)),
+                        )
+                        print(
+                            f"Snapshot mismatch {output_path.relative_to(ROOT)} at char {mismatch}; "
+                            f"existing={existing[max(0, mismatch - 50):mismatch + 100]!r}; "
+                            f"generated={output[max(0, mismatch - 50):mismatch + 100]!r}; "
+                            f"lengths existing={len(existing)} generated={len(output)}"
+                        )
+                        stale.append(str(output_path.relative_to(ROOT)))
             else:
                 output_path.write_text(output, encoding="utf-8")
 
