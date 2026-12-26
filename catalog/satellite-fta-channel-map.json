@@ -43,7 +43,8 @@
         "Sat 7 Kids"
       ],
       "minimumOfficial": 1,
-      "minimumCommunity": 1
+      "minimumCommunity": 1,
+      "checkedAt": "2026-12-26"
     },
     {
       "id": "arabsat",
@@ -70,7 +71,8 @@
         "Al Saudiya Alaan"
       ],
       "minimumOfficial": 1,
-      "minimumCommunity": 1
+      "minimumCommunity": 1,
+      "checkedAt": "2026-12-26"
     },
     {
       "id": "hotbird",
@@ -93,7 +95,8 @@
         "Daystar TV"
       ],
       "minimumOfficial": 1,
-      "minimumCommunity": 1
+      "minimumCommunity": 1,
+      "checkedAt": "2026-12-26"
     }
   ]
 }
