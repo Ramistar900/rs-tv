@@ -63,6 +63,12 @@ class SatelliteIptvBuilderTests(unittest.TestCase):
                 self.assertTrue(output.startswith("#EXTM3U"))
                 self.assertIn("Internet IPTV links selected from the existing upstream tier", output)
 
+    def test_channel_name_normalization_handles_diacritics(self):
+        self.assertEqual(
+            satellite_builder.normalize_channel_name("TRT Kurdî"),
+            satellite_builder.normalize_channel_name("TRT Kurdi"),
+        )
+
     def test_only_https_urls_are_parsed(self):
         source = (
             "#EXTM3U\n"
