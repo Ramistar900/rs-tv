@@ -97,7 +97,7 @@ def build_playlist(
     header = [
         "#EXTM3U",
         f"# RS-TV satellite package: {satellite['name']} {satellite['orbitalPosition']} — {tier_label}",
-        "# Internet IPTV links selected from the existing upstream tier; this is not a satellite transponder feed.",
+        "# Internet IPTV links selected from the current upstream tier; this is not a satellite transponder feed.",
         f"# Satellite free-to-air reference status checked {satellite.get('checkedAt', 'unknown')}; stream playback/territory may vary.",
     ]
     body: list[str] = []
