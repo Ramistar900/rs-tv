@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +18,8 @@ MANIFEST_PATH = ROOT / "catalog" / "satellite-fta-channel-map.json"
 
 
 def normalize_channel_name(value: str) -> str:
-    value = value.casefold()
+    value = unicodedata.normalize("NFKD", value.casefold())
+    value = "".join(character for character in value if not unicodedata.combining(character))
     value = re.sub(r"[^a-z0-9\u0600-\u06ff]+", "", value)
     return value
 
