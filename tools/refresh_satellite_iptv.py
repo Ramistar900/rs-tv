@@ -88,15 +88,15 @@ def build_playlist(
         unique.append(entry)
 
     tier_label = (
-        "official broadcaster Internet streams"
+        "Official Free-to-Air Streams"
         if tier == "official"
-        else "community / unofficial Internet streams"
+        else "Community Free Streams"
     )
     header = [
         "#EXTM3U",
         f"# RS-TV satellite package: {satellite['name']} {satellite['orbitalPosition']} — {tier_label}",
         "# Internet IPTV links only; this is not a satellite transponder feed.",
-        f"# FTA satellite reference checked: {satellite['checkedAt'] if 'checkedAt' in satellite else 'see manifest checkedAt'}.",
+        f"# Satellite free-to-air reference status checked {satellite.get('checkedAt', 'unknown')}; stream playback/territory may vary.",
     ]
     body: list[str] = []
     for entry in unique:
