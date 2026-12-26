@@ -197,3 +197,17 @@ FTA reference pages checked on 26 December 2026:
 - Nilesat 201 and the 7°W cluster: https://en.kingofsat.info/sat-nilesat201 and https://en.kingofsat.info/sat-ab7
 - Arabsat / Badr 8: https://en.kingofsat.info/sat-badr8
 - Hot Bird 13F/13G: https://en.kingofsat.info/tv.php?aff=lis&cl=&filtre=Clear&ordre=date_maj&pos=13E
+
+
+### Expanded package snapshot (26 December 2026)
+
+After matching the complete current Clear/FTA **TV-only** satellite tables against the two existing HTTPS IPTV tiers, the six packages contain:
+
+| Orbital group | Official tier | Community tier | Package entries |
+| --- | ---: | ---: | ---: |
+| Nilesat 7°W | 6 | 37 | 43 |
+| Arabsat / Badr 26°E | 6 | 18 | 24 |
+| Hot Bird 13°E | 8 | 20 | 28 |
+| **Total** | **20** | **75** | **95** |
+
+There are 77 distinct stream URLs across the six packages (75 distinct displayed channel names). Counts are package entries, so the same channel can appear in more than one orbital group. The satellite reference tables are much larger than these numbers (for example, the 7°W Clear TV table lists hundreds of records); RS TV only includes entries for which the corresponding official/community Internet IPTV catalogue has a matching HTTPS stream. This prevents filling the package with satellite-only channel names that have no playable IPTV URL.
