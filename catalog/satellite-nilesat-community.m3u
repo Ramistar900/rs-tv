@@ -1,0 +1,24 @@
+#EXTM3U
+# RS-TV satellite package: Nilesat 7°W — Community Free Streams
+# Internet IPTV links selected from the existing upstream tier; this is not a satellite transponder feed.
+# Satellite free-to-air reference status checked 2026-12-26; stream playback/territory may vary.
+#EXTINF:-1 tvg-id="MBC5.ae@SD" tvg-name="MBC 5" tvg-country="AE" tvg-language="Arabic" tvg-logo="https://i.imgur.com/fRWaDyF.png" group-title="United Arab Emirates" x-tier="community" x-status="verified" x-quality="1080p",MBC 5
+https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-5/ee6b000cee0629411b666ab26cb13e9b/index.m3u8
+#EXTINF:-1 tvg-id="MBCMasr.eg@SD" tvg-name="MBC Masr" tvg-country="EG" tvg-language="Arabic" tvg-logo="https://i.imgur.com/o2elx0u.png" group-title="Egypt" x-tier="community" x-status="verified" x-quality="1080p",MBC Masr
+https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr/956eac069c78a35d47245db6cdbb1575/index.m3u8
+#EXTINF:-1 tvg-id="MBCMasrDrama.sa@SD" tvg-name="MBC Masr Drama" tvg-country="SA" tvg-language="Arabic" tvg-logo="https://media0070.elcinema.com/tvguide/1399_1.png" group-title="Saudi Arabia" x-tier="community" x-status="verified" x-quality="1080p",MBC Masr Drama
+https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-masr-drama/567b703c19ede6598222de81b0e4508b/index.m3u8
+#EXTINF:-1 tvg-id="MBCIraq.iq@SD" tvg-name="MBC Iraq" tvg-country="IQ" tvg-language="Arabic" tvg-logo="https://i.imgur.com/D0LxiPE.png" group-title="Iraq" x-tier="community" x-status="verified" x-quality="1080p",MBC Iraq
+https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-iraq/e38c44b1b43474e1c39cb5b90203691e/index.m3u8
+#EXTINF:-1 tvg-id="AlSharqiya.iq@SD" tvg-name="Al Sharqiya" tvg-country="IQ" tvg-language="Arabic" tvg-logo="https://i.imgur.com/mJIG5IV.png" group-title="Iraq" x-tier="community" x-status="verified" x-quality="1080p",Al Sharqiya
+https://indexforce.com/tvhighres/mystream/playlist.m3u8
+#EXTINF:-1 tvg-id="AlSharqiyaNews.iq@SD" tvg-name="Al Sharqiya News" tvg-country="IQ" tvg-language="Arabic" tvg-logo="https://i.imgur.com/PeAcXB9.png" group-title="Iraq" x-tier="community" x-status="verified" x-quality="1080p",Al Sharqiya News
+https://indexforce.com/newshighres/mystream/playlist.m3u8
+#EXTINF:-1 tvg-id="2MMonde.ma@HD" tvg-name="2M Monde" tvg-country="MA" tvg-language="Arabic;French" tvg-logo="https://i.imgur.com/MvpntzA.png" group-title="Morocco" x-tier="community" x-status="verified" x-quality="sd",2M Monde
+https://r.eu.cdn-redge.media/livehls/oeu/mt/live/2m_monde/live.livx/playlist.m3u8
+#EXTINF:-1 tvg-id="AngelTV.in@India" tvg-name="Angel TV" tvg-country="IN" tvg-language="Tamil" tvg-logo="https://i.imgur.com/qKLEGU7.png" group-title="India" x-tier="community" x-status="verified" x-quality="sd",Angel TV
+https://cdn.pishow.tv/ott/live/453/master.m3u8
+#EXTINF:-1 tvg-id="Sat7Arabic.cy@SD" tvg-name="Sat 7 Arabic" tvg-country="CY" tvg-language="Arabic" tvg-logo="https://i.imgur.com/BzDjQeQ.png" group-title="Cyprus" x-tier="community" x-status="verified" x-quality="1080p",Sat 7 Arabic
+https://svs.itworkscdn.net/sat7arabiclive/sat7arabic.smil/playlist_dvr.m3u8
+#EXTINF:-1 tvg-id="Sat7Kids.cy@SD" tvg-name="Sat 7 Kids" tvg-country="CY" tvg-language="Arabic" tvg-logo="https://i.imgur.com/M0ik0i2.png" group-title="Cyprus" x-tier="community" x-status="verified" x-quality="1080p",Sat 7 Kids
+https://svs.itworkscdn.net/sat7kidslive/sat7kids.smil/playlist_dvr.m3u8
