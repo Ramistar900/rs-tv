@@ -30,7 +30,7 @@ SATELLITES = [
     {"id": "hotbird", "name": "هوت بيرد", "position": "13°E", "query_position": "13E",
      "satellites": ["Hot Bird 13F", "Hot Bird 13G"]},
 ]
-FREQUENCY_RE = re.compile(r"(?<!\d)(\d{4,5}(?:\.\d{1,2})?)\s*(MHz)?\s*([HVL R])", re.I)
+FREQUENCY_RE = re.compile(r"(?<!\d)(\d{4,5}(?:\.\d{1,2})?)\s*(MHz)?\s*([HVLR])", re.I)
 SR_RE = re.compile(r"(?:SR\s*:?\s*)?(\d{4,6})\s*(?:FEC\s*:?\s*([0-9/]+))?", re.I)
 POLARISATIONS = {"H": "H", "V": "V", "L": "L", "R": "R"}
 
