@@ -1,0 +1,55 @@
+name: Refresh satellite FTA transponder directory
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/refresh_satellite_directory.py"
+      - "tools/test_refresh_satellite_directory.py"
+      - ".github/workflows/refresh-satellite-fta-directory.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rs-tv-satellite-fta-directory
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || 'main' }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test satellite directory parser
+        working-directory: tools
+        run: python -m unittest test_refresh_satellite_directory.py -v
+      - name: Refresh Nilesat, Arabsat/Badr and Hot Bird FTA directory
+        run: python tools/refresh_satellite_directory.py
+      - name: Upload generated satellite directory for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: rs-tv-satellite-fta-directory
+          path: catalog/satellite-fta-directory.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Commit refreshed satellite directory
+        if: github.event_name != 'pull_request'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog/satellite-fta-directory.json
+          if git diff --cached --quiet; then
+            echo "Satellite FTA directory unchanged."
+            exit 0
+          fi
+          git commit -m "chore: refresh satellite FTA transponder directory"
+          git push origin HEAD:main
