@@ -22,7 +22,7 @@ class SatelliteDirectoryParserTests(unittest.TestCase):
         self.assertEqual(12148.8, row["frequency_mhz"])
         self.assertEqual("H", row["polarisation"])
         self.assertEqual("FTA", row["encryption"])
-        self.assertEqual("Nilesat", row["satellite"])
+        self.assertEqual("نايل سات", row["satellite"])
 
     def test_keeps_each_orbital_package_separate(self):
         self.assertEqual(["7W", "26E", "13E"], [x["query_position"] for x in SATELLITES])
