@@ -21,7 +21,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.SatelliteAlt
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -314,7 +313,7 @@ internal fun SatelliteDirectoryScreen(
                             Text("دليل الأقمار الصناعية", color = SatelliteGold, fontSize = 21.sp, fontWeight = FontWeight.Black)
                             Text("قنوات تلفزيونية مجانية • بيانات استقبال فعلية", color = SatelliteMuted, fontSize = 11.sp)
                         }
-                        Icon(Icons.Outlined.SatelliteAlt, contentDescription = null, tint = SatelliteGold, modifier = Modifier.size(30.dp))
+                        Icon(Icons.Outlined.Tv, contentDescription = null, tint = SatelliteGold, modifier = Modifier.size(30.dp))
                     }
                 }
                 item {
