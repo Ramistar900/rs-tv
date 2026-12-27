@@ -1,6 +1,8 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from refresh_satellite_directory import SATELLITES, build_directory, parse_rows, validate_satellite_page
+from refresh_satellite_directory import (\n    SATELLITES, attach_internet_streams, build_directory, parse_iptv_package,\n    parse_rows, validate_satellite_page,\n)
 
 
 class SatelliteDirectoryParserTests(unittest.TestCase):
@@ -146,6 +148,39 @@ class SatelliteDirectoryParserTests(unittest.TestCase):
                 "<h1>Nilesat 201 (7.0°W)</h1>",
                 SATELLITES[0]["pages"][0],
             )
+
+    def test_exact_iptv_links_are_optional_and_never_fuzzy_matched(self):
+        directory = {
+            "satellites": [{
+                "id": "nilesat",
+                "channels": [
+                    {"name": "Al Nahar", "id": "al-nahar"},
+                    {"name": "Al Nahar Plus", "id": "al-nahar-plus"},
+                ],
+            }]
+        }
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "catalog").mkdir()
+            (root / "catalog" / "satellite-nilesat-official.m3u").write_text(
+                "#EXTM3U\\n#EXTINF:-1,Al Nahar\\nhttps://official.example/live.m3u8\\n",
+                encoding="utf-8",
+            )
+            (root / "catalog" / "satellite-nilesat-community.m3u").write_text(
+                "#EXTM3U\\n#EXTINF:-1,Al Nahar\\nhttps://community.example/live.m3u8\\n"
+                "#EXTINF:-1,Al Nahar HD Plus\\nhttps://community.example/plus.m3u8\\n",
+                encoding="utf-8",
+            )
+            attach_internet_streams(directory, root=root)
+
+        first, second = directory["satellites"][0]["channels"]
+        self.assertEqual(2, first["internet_stream_count"])
+        self.assertEqual(
+            ["official", "community"],
+            [item["tier"] for item in first["internet_streams"]],
+        )
+        self.assertEqual(0, second["internet_stream_count"])
+        self.assertEqual([], second["internet_streams"])
 
 
 if __name__ == "__main__":
