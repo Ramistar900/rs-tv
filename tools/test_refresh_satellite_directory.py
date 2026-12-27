@@ -2,7 +2,10 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from refresh_satellite_directory import (\n    SATELLITES, attach_internet_streams, build_directory, parse_iptv_package,\n    parse_rows, validate_satellite_page,\n)
+from refresh_satellite_directory import (
+    SATELLITES, attach_internet_streams, build_directory, parse_iptv_package,
+    parse_rows, validate_satellite_page,
+)
 
 
 class SatelliteDirectoryParserTests(unittest.TestCase):
