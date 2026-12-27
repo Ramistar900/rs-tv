@@ -76,6 +76,7 @@ class SatelliteDirectoryParserTests(unittest.TestCase):
             if slug == "sat-nilesat301":
                 return "<html><body>page without service rows</body></html>"
             return """
+            <h1>Nilesat 201 (7.0°W)</h1><h4>Free To Air only</h4>
             <table><tr><td>7.0°W</td><td>Nilesat 201 12</td><td>11784.90 V</td>
             <td>4</td><td>Middle-East</td><td>DVB-S</td><td>QPSK</td>
             <td>27500</td><td>5/6</td></tr></table>
