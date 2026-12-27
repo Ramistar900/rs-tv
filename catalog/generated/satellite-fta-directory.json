@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at_utc": "2026-12-27T02:23:29Z",
+  "generated_at_utc": "2026-12-27T02:25:40Z",
   "catalogue_type": "satellite_rf_fta_tv_directory",
   "important": "FTA satellite reception metadata only. This directory contains no Internet stream URLs and does not imply playback rights or availability.",
   "encryption_policy": "Only source rows filtered as Clear/FTA are accepted.",
