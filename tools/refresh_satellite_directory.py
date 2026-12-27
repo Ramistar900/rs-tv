@@ -10,6 +10,8 @@ import argparse
 import json
 import re
 import time
+import unicodedata
+from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -249,6 +251,84 @@ def validate_satellite_page(html: str, satellite_page: dict) -> None:
         raise RuntimeError(f"KingOfSat did not confirm the Clear/FTA filter for {satellite_page['name']}")
 
 
+
+
+def normalize_channel_name(value: str) -> str:
+    """Exact-match key for joining RF listings to independently sourced IPTV names."""
+    decomposed = unicodedata.normalize("NFKD", value or "")
+    without_marks = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9\u0600-\u06ff]", "", without_marks.casefold())
+
+
+def parse_iptv_package(text: str, tier: str, package_path: str) -> dict[str, list[dict]]:
+    """Read direct HTTPS M3U entries; no approximate channel-name matching."""
+    lines = text.lstrip("\ufeff").splitlines()
+    entries: dict[str, list[dict]] = {}
+    for index, line in enumerate(lines):
+        if not line.startswith("#EXTINF:"):
+            continue
+        name = line.rsplit(",", 1)[-1].strip()
+        key = normalize_channel_name(name)
+        if not key:
+            continue
+        stream_url = None
+        for candidate in lines[index + 1:]:
+            if candidate.startswith("#EXTINF:"):
+                break
+            value = candidate.strip()
+            if not value:
+                continue
+            if value.startswith("#"):
+                continue
+            parsed = urlsplit(value)
+            if (
+                parsed.scheme.lower() == "https"
+                and parsed.hostname
+                and not parsed.username
+                and not parsed.password
+            ):
+                stream_url = value
+                break
+        if stream_url:
+            entries.setdefault(key, []).append({
+                "channel_name": name,
+                "url": stream_url,
+                "tier": tier,
+                "package": package_path,
+            })
+    return entries
+
+
+def attach_internet_streams(directory: dict, root: Path = ROOT) -> None:
+    """Attach only exact-name direct stream URLs from the matching orbital IPTV packages."""
+    for group in directory["satellites"]:
+        candidates = {}
+        for tier in ("official", "community"):
+            relative = f"catalog/satellite-{group['id']}-{tier}.m3u"
+            path = root / relative
+            if not path.exists():
+                continue
+            tier_entries = parse_iptv_package(
+                path.read_text(encoding="utf-8"),
+                tier=tier,
+                package_path=relative,
+            )
+            for key, values in tier_entries.items():
+                candidates.setdefault(key, []).extend(values)
+
+        for channel in group["channels"]:
+            matches = candidates.get(normalize_channel_name(channel["name"]), [])
+            seen_urls = set()
+            streams = []
+            for entry in sorted(matches, key=lambda item: (item["tier"] != "official", item["url"])):
+                if entry["url"] in seen_urls:
+                    continue
+                seen_urls.add(entry["url"])
+                streams.append(entry)
+            channel["internet_streams"] = streams
+            channel["internet_stream_count"] = len(streams)
+
+
 def build_directory(fetch=fetch_page, sleep_seconds=0.5):
     generated = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     groups = []
@@ -336,6 +416,7 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     directory = build_directory()
+    attach_internet_streams(directory)
     rendered = json.dumps(directory, ensure_ascii=False, indent=2) + "\n"
 
     if args.check:
