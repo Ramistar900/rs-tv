@@ -92,15 +92,7 @@ private data class SatelliteChannelData(
     val modulation: String,
     val languageCodes: List<String>,
     val serviceId: Int?,
-    val videoPid: Int?,
-    val streams: List<SatelliteInternetStream>
-)
-
-private data class SatelliteInternetStream(
-    val channelName: String,
-    val url: String,
-    val tier: String,
-    val packagePath: String
+    val videoPid: Int?
 )
 
 private object SatelliteDirectoryAsset {
@@ -139,23 +131,6 @@ private object SatelliteDirectoryAsset {
                                 languages.optString(languageIndex).takeIf { it.isNotBlank() }?.let(::add)
                             }
                         }
-                        val streamsArray = item.optJSONArray("internet_streams")
-                        val streamList = buildList {
-                            if (streamsArray != null) for (streamIndex in 0 until streamsArray.length()) {
-                                val stream = streamsArray.optJSONObject(streamIndex) ?: continue
-                                val url = stream.optString("url")
-                                if (url.startsWith("https://")) {
-                                    add(
-                                        SatelliteInternetStream(
-                                            channelName = stream.optString("channel_name", item.optString("name")),
-                                            url = url,
-                                            tier = stream.optString("tier", "community"),
-                                            packagePath = stream.optString("package")
-                                        )
-                                    )
-                                }
-                            }
-                        }
                         add(
                             SatelliteChannelData(
                                 id = item.optString("id", "channel-$channelIndex"),
@@ -172,8 +147,7 @@ private object SatelliteDirectoryAsset {
                                 modulation = item.optString("modulation", "—"),
                                 languageCodes = languageList,
                                 serviceId = item.optInt("service_id").takeIf { it > 0 },
-                                videoPid = item.optInt("video_pid").takeIf { it > 0 },
-                                streams = streamList
+                                videoPid = item.optInt("video_pid").takeIf { it > 0 }
                             )
                         )
                     }
@@ -222,7 +196,6 @@ private fun satelliteLanguageLabel(code: String): String = when (code.lowercase(
 @Composable
 internal fun SatelliteDirectoryScreen(
     onBack: () -> Unit,
-    onPlay: (RSTVChannel) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -461,13 +434,18 @@ internal fun SatelliteDirectoryScreen(
                             }
                         }
                     } else {
-                        items(filteredChannels, key = { "${group.id}-${it.id}-${it.frequencyMhz}-${it.polarisation}" }) { channel ->
-                            SatelliteChannelCard(channel = channel, onPlay = onPlay)
+                        items(
+                            filteredChannels,
+                            key = {
+                                "${group.id}-${it.id}-${it.frequencyMhz}-${it.polarisation}-${it.serviceId ?: 0}-${it.videoPid ?: 0}"
+                            }
+                        ) { channel ->
+                            SatelliteChannelCard(channel = channel)
                         }
                     }
                     item {
                         Text(
-                            "ملاحظة: FTA تعني مجانية عبر الاستقبال الفضائي. لا تعني توفر بث عبر الإنترنت أو حق إعادة التوزيع. زر التشغيل يظهر فقط عند وجود رابط IPTV مباشر مطابق بالاسم من حزمة هذا القمر.",
+                            "ملاحظة: هذا دليل ترددات واستقبال فضائي فقط؛ لا يتضمن تشغيل قنوات عبر الإنترنت.",
                             color = SatelliteMuted,
                             fontSize = 10.sp,
                             lineHeight = 15.sp
@@ -526,10 +504,7 @@ private fun satelliteFieldColors() = OutlinedTextFieldDefaults.colors(
 )
 
 @Composable
-private fun SatelliteChannelCard(
-    channel: SatelliteChannelData,
-    onPlay: (RSTVChannel) -> Unit
-) {
+private fun SatelliteChannelCard(channel: SatelliteChannelData) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = SatelliteCardBackground),
@@ -576,39 +551,11 @@ private fun SatelliteChannelCard(
                 color = SatelliteMuted,
                 fontSize = 9.sp
             )
-            if (channel.streams.isEmpty()) {
-                Text(
-                    "لا يتوفر رابط IPTV مباشر موثّق — استخدم بيانات الاستقبال الفضائي أعلاه.",
-                    color = SatelliteMuted,
-                    fontSize = 10.sp
-                )
-            } else {
-                channel.streams.forEach { stream ->
-                    val tierLabel = if (stream.tier == "official") "مصدر رسمي" else "مصدر مجتمعي"
-                    Button(
-                        onClick = {
-                            onPlay(
-                                RSTVChannel(
-                                    name = channel.name,
-                                    tvgId = null,
-                                    group = "القنوات الفضائية",
-                                    logoUrl = null,
-                                    country = channel.country,
-                                    contentRating = null,
-                                    streamUrl = stream.url,
-                                    sourceIds = setOf("satellite-fta-${channel.orbitalPosition}-${stream.tier}"),
-                                    sourceNames = setOf("دليل الأقمار الصناعية"),
-                                    sourceProviders = setOf(tierLabel)
-                                )
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = SatelliteGold, contentColor = Color(0xFF17130A))
-                    ) {
-                        Text("تشغيل عبر الإنترنت • $tierLabel", fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                    }
-                }
-            }
+            Text(
+                "بيانات استقبال فضائي فقط — لا يتوفر تشغيل عبر الإنترنت من هذا الدليل.",
+                color = SatelliteMuted,
+                fontSize = 10.sp
+            )
         }
     }
 }
