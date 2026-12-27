@@ -1,37 +1,92 @@
 import unittest
 
-from refresh_satellite_directory import SATELLITES, parse_rows
+from refresh_satellite_directory import SATELLITES, build_directory, parse_rows
 
 
 class SatelliteDirectoryParserTests(unittest.TestCase):
-    def test_parses_clear_tv_and_transponder_data(self):
+    def setUp(self):
+        self.group = SATELLITES[0]
+        self.page = self.group["pages"][0]
+
+    def test_parses_live_shape_clear_tv_and_transponder_data(self):
         html = """
+        <table><tr>
+          <td>7.0°W</td><td>Nilesat 201 12</td><td>11784.90 V</td>
+          <td>4</td><td>Middle-East</td><td>DVB-S</td><td>QPSK</td>
+          <td>27500</td><td>5/6</td><td></td><td>2026-12-24</td>
+        </tr></table>
+        <table><tr>
+          <td><b>Transport Stream</b></td><td>42.2 Mb/s</td>
+          <td></td><td>NID 2048 - TSID 18</td><td>2026-06-07</td>
+        </tr></table>
         <table>
-          <tr><td>7.0°W</td><td>Nilesat 201</td><td>12148.80 H</td>
-              <td>DVB-S</td><td>QPSK</td><td>27500</td><td>3/4</td></tr>
-          <tr><td><a href="/detail-sbc">SBC</a></td><td>Saudi Arabia</td>
-              <td>Various</td><td>SBA</td><td>Clear</td><td>2603</td></tr>
-          <tr><td><a href="/detail-encrypted">Paid TV</a></td><td>France</td>
-              <td>Movies</td><td>Provider</td><td>Viaccess</td><td>100</td></tr>
+          <tr><td></td><td><a href="/channelhistory.php?ch=1001">Al Nahar</a></td>
+            <td>Egypt</td><td>General</td><td>NILESAT</td><td>Clear</td>
+            <td>1801</td><td>1801</td><td>1901 ara</td><td>801</td>
+            <td>1801</td><td></td><td>2026-06-07</td></tr>
+          <tr><td></td><td>Paid TV</td><td>France</td><td>Movies</td><td>Provider</td>
+            <td>Viaccess</td><td>1900</td><td>1900</td><td>1901 fra</td><td>802</td>
+            <td>1900</td><td></td><td>2026-06-07</td></tr>
+          <tr><td></td><td>Radio One</td><td>Egypt</td><td>Music</td><td>NILESAT</td>
+            <td>Clear</td><td>1802</td><td></td><td>1902 ara</td><td>803</td>
+            <td>1802</td><td></td><td>2026-06-07</td></tr>
         </table>
         """
-        rows = parse_rows(html, SATELLITES[0])
+        rows = parse_rows(html, self.group, self.page)
         self.assertEqual(1, len(rows))
         row = rows[0]
-        self.assertEqual("SBC", row["name"])
-        self.assertEqual(12148.8, row["frequency_mhz"])
-        self.assertEqual("H", row["polarisation"])
+        self.assertEqual("Al Nahar", row["name"])
+        self.assertEqual(11784.9, row["frequency_mhz"])
+        self.assertEqual("V", row["polarisation"])
+        self.assertEqual(27500, row["symbol_rate"])
+        self.assertEqual("5/6", row["fec"])
+        self.assertEqual("DVB-S", row["standard"])
+        self.assertEqual("QPSK", row["modulation"])
+        self.assertEqual(1801, row["service_id"])
+        self.assertEqual(1801, row["video_pid"])
         self.assertEqual("FTA", row["encryption"])
-        self.assertEqual("نايل سات", row["satellite"])
+        self.assertEqual("TV", row["media_type"])
+        self.assertEqual("1001", row["channel_id"])
 
-    def test_keeps_each_orbital_package_separate(self):
-        self.assertEqual(["7W", "26E", "13E"], [x["query_position"] for x in SATELLITES])
+    def test_uses_all_three_orbital_groups_and_seven_satellite_pages(self):
         self.assertEqual(["nilesat", "arabsat", "hotbird"], [x["id"] for x in SATELLITES])
+        self.assertEqual(
+            ["7°W", "26°E", "13°E"],
+            [x["position"] for x in SATELLITES],
+        )
+        self.assertEqual([3, 2, 2], [len(x["pages"]) for x in SATELLITES])
+        self.assertEqual(
+            [
+                "sat-nilesat201", "sat-nilesat301", "sat-ab7",
+                "sat-badr7", "sat-badr8",
+                "sat-hb13f", "sat-hb13g",
+            ],
+            [page["slug"] for group in SATELLITES for page in group["pages"]],
+        )
 
     def test_empty_or_unparseable_pages_do_not_produce_a_fake_catalogue(self):
         with self.assertRaises(RuntimeError):
-            from refresh_satellite_directory import build_directory
             build_directory(fetch=lambda *_: "<html><body>blocked</body></html>", sleep_seconds=0)
+
+    def test_every_physical_satellite_page_must_return_rows(self):
+        calls = []
+
+        def fetch(slug):
+            calls.append(slug)
+            if slug == "sat-nilesat301":
+                return "<html><body>page without service rows</body></html>"
+            return """
+            <table><tr><td>7.0°W</td><td>Nilesat 201 12</td><td>11784.90 V</td>
+            <td>4</td><td>Middle-East</td><td>DVB-S</td><td>QPSK</td>
+            <td>27500</td><td>5/6</td></tr></table>
+            <table><tr><td></td><td>Test channel</td><td>Egypt</td><td>General</td>
+            <td>NILESAT</td><td>Clear</td><td>1801</td><td>1801</td>
+            <td>1901 ara</td><td>801</td><td>1801</td><td></td><td>2026-06-07</td></tr></table>
+            """
+
+        with self.assertRaisesRegex(RuntimeError, "Nilesat 301"):
+            build_directory(fetch=fetch, sleep_seconds=0)
+        self.assertEqual(["sat-nilesat201", "sat-nilesat301"], calls)
 
 
 if __name__ == "__main__":
