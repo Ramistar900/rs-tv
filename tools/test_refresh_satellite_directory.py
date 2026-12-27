@@ -44,6 +44,7 @@ class SatelliteDirectoryParserTests(unittest.TestCase):
         self.assertEqual("QPSK", row["modulation"])
         self.assertEqual(1801, row["service_id"])
         self.assertEqual(1801, row["video_pid"])
+        self.assertEqual(["ara"], row["language_codes"])
         self.assertEqual("FTA", row["encryption"])
         self.assertEqual("TV", row["media_type"])
         self.assertEqual("1001", row["channel_id"])
