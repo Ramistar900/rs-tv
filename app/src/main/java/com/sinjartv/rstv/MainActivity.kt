@@ -427,7 +427,7 @@ private fun RSTVHome() {
     var favoriteUrls by remember { mutableStateOf<Set<String>>(emptySet()) }
     // The merged source list only changes when its inputs change, not on every channel switch.
     var mergedSourceSnapshot by remember { mutableStateOf<List<RSTVChannel>>(emptyList()) }
-    LaunchedEffect(sourceLibraryChannels, cloudRamiChannels) {
+    LaunchedEffect(libraryRevision, sourceLibraryChannels, cloudRamiChannels) {
         mergedSourceSnapshot = withContext(Dispatchers.Default) {
             // Only downloaded/saved IPTV playlists and RAMI cloud channels belong in Live TV.
             // The remote catalog is a source directory; it must not expose channels before download.
