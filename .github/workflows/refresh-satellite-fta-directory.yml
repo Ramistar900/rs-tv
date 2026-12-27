@@ -39,7 +39,7 @@ jobs:
       - name: Test satellite directory parser
         working-directory: tools
         run: python -m unittest test_refresh_satellite_directory.py -v
-      - name: Refresh Nilesat, Arabsat/Badr and Hot Bird FTA directory
+      - name: Refresh all configured satellite FTA orbital groups
         run: python tools/refresh_satellite_directory.py
       - name: Upload generated satellite directory for review
         uses: actions/upload-artifact@v4
