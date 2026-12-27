@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Refresh the satellite FTA transponder directory for 7W, 26E and 13E.
+"""Refresh the satellite FTA TV transponder directory for 7W, 26E and 13E.
 
-This catalogue is RF reception metadata, not an IPTV playlist. It deliberately
-contains no stream URLs. Only rows returned by KingOfSat's Clear-only filter
-are accepted; the app must never infer playback availability from an FTA row.
+This is reception metadata only, not an IPTV playlist. No stream URL or playback
+availability is inferred from a satellite listing.
 """
 from __future__ import annotations
 
@@ -14,29 +13,54 @@ import time
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.error import URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "catalog" / "satellite-fta-directory.json"
-BASE = "https://en.kingofsat.info/find2.php"
-USER_AGENT = "RS-TV-SatelliteDirectory/1.0 (+https://github.com/Ramistar900/rs-tv)"
-PAGE_SIZE = 50
-SATELLITES = [
-    {"id": "nilesat", "name": "نايل سات", "position": "7°W", "query_position": "7W",
-     "satellites": ["Nilesat 201", "Nilesat 301", "Eutelsat 7 West A"]},
-    {"id": "arabsat", "name": "عرب سات / بدر", "position": "26°E", "query_position": "26E",
-     "satellites": ["Badr 7", "Badr 8"]},
-    {"id": "hotbird", "name": "هوت بيرد", "position": "13°E", "query_position": "13E",
-     "satellites": ["Hot Bird 13F", "Hot Bird 13G"]},
-]
-FREQUENCY_RE = re.compile(r"(?<!\d)(\d{4,5}(?:\.\d{1,2})?)\s*(MHz)?\s*([HVLR])", re.I)
-SR_RE = re.compile(r"(?:SR\s*:?\s*)?(\d{4,6})\s*(?:FEC\s*:?\s*([0-9/]+))?", re.I)
+BASE = "https://en.kingofsat.info"
+USER_AGENT = "RS-TV-SatelliteDirectory/1.1 (+https://github.com/Ramistar900/rs-tv)"
 POLARISATIONS = {"H": "H", "V": "V", "L": "L", "R": "R"}
+ORBITAL_RE = re.compile(r"^\d+(?:\.\d+)?\s*°\s*[WE]$", re.I)
+FREQUENCY_RE = re.compile(r"(?<!\d)(\d{4,5}(?:\.\d{1,2})?)\s*([HVLR])", re.I)
+INTEGER_RE = re.compile(r"\d+")
+
+SATELLITES = [
+    {
+        "id": "nilesat",
+        "name": "نايل سات",
+        "position": "7°W",
+        "pages": [
+            {"name": "Nilesat 201", "slug": "sat-nilesat201"},
+            {"name": "Nilesat 301", "slug": "sat-nilesat301"},
+            {"name": "Eutelsat 7 West A", "slug": "sat-ab7"},
+        ],
+    },
+    {
+        "id": "arabsat",
+        "name": "عرب سات / بدر",
+        "position": "26°E",
+        "pages": [
+            {"name": "Badr 7", "slug": "sat-badr7"},
+            {"name": "Badr 8", "slug": "sat-badr8"},
+        ],
+    },
+    {
+        "id": "hotbird",
+        "name": "هوت بيرد",
+        "position": "13°E",
+        "pages": [
+            {"name": "Hot Bird 13F", "slug": "sat-hb13f"},
+            {"name": "Hot Bird 13G", "slug": "sat-hb13g"},
+        ],
+    },
+]
 
 
 class TableParser(HTMLParser):
-    """Extract text cells and links from HTML table rows without third-party deps."""
+    """Collect table rows and their links, preserving the source row structure."""
+
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.rows = []
@@ -64,10 +88,9 @@ class TableParser(HTMLParser):
 
     def handle_endtag(self, tag):
         if tag == "a" and self._anchor is not None:
-            link = self._anchor
             self._row["links"].append({
-                "href": link["href"],
-                "text": " ".join(link["text"]).strip(),
+                "href": self._anchor["href"],
+                "text": " ".join(self._anchor["text"]).strip(),
             })
             self._anchor = None
         elif tag in ("td", "th") and self._cell is not None:
@@ -81,115 +104,204 @@ class TableParser(HTMLParser):
             self._anchor = None
 
 
-def parse_rows(html: str, satellite: dict) -> list[dict]:
+def _clean(value: str | None) -> str | None:
+    value = re.sub(r"\s+", " ", value or "").strip()
+    if not value or value.casefold() in {"undefined", "n/a", "-"}:
+        return None
+    return value
+
+
+def _first_int(value: str | None) -> int | None:
+    match = INTEGER_RE.search(value or "")
+    return int(match.group(0)) if match else None
+
+
+def parse_rows(html: str, orbital_group: dict, satellite_page: dict) -> list[dict]:
+    """Parse KingOfSat's transponder row followed by its TV service rows.
+
+    The source currently presents a transponder as its own one-row table and
+    then presents the services in a following table. Service names are plain
+    text cells (not detail links), so the parser intentionally does not require
+    an anchor to identify a channel.
+    """
     parser = TableParser()
     parser.feed(html)
     results = []
-    current_tp = {}
+    current_tp = None
+
     for row in parser.rows:
         cells = [re.sub(r"\s+", " ", c).strip() for c in row["cells"]]
-        joined = " | ".join(cells)
-        freq = FREQUENCY_RE.search(joined)
-        if freq:
-            current_tp = {
-                "frequency_mhz": float(freq.group(1)),
-                "polarisation": POLARISATIONS[freq.group(3).upper()],
-                "symbol_rate": None,
-                "fec": None,
-                "standard": None,
-                "modulation": None,
-            }
-            sr = SR_RE.search(joined[freq.end():])
-            if sr:
-                current_tp["symbol_rate"] = int(sr.group(1))
-                current_tp["fec"] = sr.group(2)
-            for value in cells:
-                if "DVB-S" in value.upper():
-                    current_tp["standard"] = value
-                if "QPSK" in value.upper() or "8PSK" in value.upper():
-                    current_tp["modulation"] = value
-        if not current_tp or not cells:
+
+        # Transponder header: [orbital position, satellite/TP, frequency+pol, ...]
+        if len(cells) >= 9 and ORBITAL_RE.match(cells[0] or ""):
+            freq = FREQUENCY_RE.search(cells[2] if len(cells) > 2 else "")
+            if freq and len(cells) > 8:
+                tp_number_match = re.search(r"(?:^|\s)(\d+)\s*$", cells[1])
+                current_tp = {
+                    "frequency_mhz": float(freq.group(1)),
+                    "polarisation": POLARISATIONS[freq.group(2).upper()],
+                    "transponder_number": int(tp_number_match.group(1)) if tp_number_match else None,
+                    "symbol_rate": _first_int(cells[7]),
+                    "fec": _clean(cells[8]),
+                    "standard": _clean(cells[5]),
+                    "modulation": _clean(cells[6]),
+                }
+                continue
+
+        if not current_tp or len(cells) < 10:
             continue
-        # Channel rows expose a channel-detail link and a literal Clear encryption cell.
-        clear = any(value.casefold() == "clear" for value in cells)
-        if not clear:
+
+        # Current KingOfSat service rows: name, country, category, package,
+        # encryption, SID, video PID, audio PID(s), PMT, PCR, TXT, update.
+        if len(cells) < 13 or cells[5].casefold() != "clear":
             continue
-        links = [x for x in row["links"] if x["text"] and x["href"]]
-        channel_link = next((x for x in links if "detail" in x["href"].lower()), None)
-        if not channel_link:
+
+        name = _clean(cells[1])
+        if not name or name.casefold() in {"name", "image"}:
             continue
-        name = channel_link["text"]
-        if name.lower() in {"image", "logo"}:
+
+        # media=tv is requested from the source, and a video PID is required
+        # as a second guard against accidentally importing radio services.
+        video_pid = _first_int(cells[7])
+        if video_pid is None:
             continue
-        country = cells[1] if len(cells) > 1 else None
-        category = cells[2] if len(cells) > 2 else None
-        sid = next((int(v) for v in cells if v.isdigit() and 0 < int(v) < 65536), None)
+
+        service_id = _first_int(cells[6])
+        history_link = next(
+            (x["href"] for x in row["links"] if "channelhistory.php?ch=" in x["href"].lower()),
+            None,
+        )
+        channel_id_match = re.search(r"[?&]ch=(\d+)", history_link or "")
+        channel_id = channel_id_match.group(1) if channel_id_match else None
+        name_slug = re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-")
+
         results.append({
-            "id": re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-"),
+            "id": f"kos-{channel_id}" if channel_id else name_slug,
+            "channel_id": channel_id,
             "name": name,
-            "country": country if country and country != "undefined" else None,
-            "category": category if category and category != "undefined" else None,
-            "satellite": satellite["name"],
-            "orbital_position": satellite["position"],
+            "country": _clean(cells[2]),
+            "category": _clean(cells[3]),
+            "satellite": satellite_page["name"],
+            "orbital_group": orbital_group["name"],
+            "orbital_position": orbital_group["position"],
+            "transponder_number": current_tp["transponder_number"],
             "frequency_mhz": current_tp["frequency_mhz"],
             "polarisation": current_tp["polarisation"],
             "symbol_rate": current_tp["symbol_rate"],
             "fec": current_tp["fec"],
             "standard": current_tp["standard"],
             "modulation": current_tp["modulation"],
+            "service_id": service_id,
+            "video_pid": video_pid,
             "encryption": "FTA",
+            "media_type": "TV",
             "source": "KingOfSat",
-            "source_url": "https://en.kingofsat.info" + (channel_link["href"] if channel_link["href"].startswith("/") else "/" + channel_link["href"]),
+            "source_url": f"{BASE}/{satellite_page['slug']}?filtre=Clear&media=tv&ordre=freq",
+            "channel_history_url": (
+                f"{BASE}/{history_link.lstrip('/')}" if history_link else None
+            ),
         })
+
     return results
 
 
-def fetch_page(position: str, offset: int, timeout: int = 45) -> str:
-    params = {
-        "aff": "zap", "filtre": "Clear", "find2_opts": "1", "media": "tv",
-        "lim": str(offset), "ordre": "freq", "pos": position, "standard": "All",
-    }
-    url = BASE + "?" + urlencode(params)
-    request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "text/html"})
-    with urlopen(request, timeout=timeout) as response:
-        if response.status != 200:
-            raise RuntimeError(f"KingOfSat returned HTTP {response.status} for {position}")
-        return response.read().decode("utf-8", errors="replace")
+def fetch_page(slug: str, timeout: int = 60) -> str:
+    """Fetch one satellite's Clear/FTA and TV-only listing."""
+    params = {"filtre": "Clear", "media": "tv", "ordre": "freq"}
+    url = f"{BASE}/{slug}?" + urlencode(params)
+    request = Request(url, headers={
+        "User-Agent": USER_AGENT,
+        "Accept": "text/html,application/xhtml+xml",
+        "Accept-Language": "en",
+    })
+    last_error = None
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"KingOfSat returned HTTP {response.status} for {slug}")
+                html = response.read().decode("utf-8", errors="replace")
+                if "Free To Air only" not in html and "filtre=Clear" not in html:
+                    raise RuntimeError(f"KingOfSat did not confirm the Clear filter for {slug}")
+                return html
+        except (URLError, TimeoutError, RuntimeError) as exc:
+            last_error = exc
+            if attempt == 2:
+                break
+            time.sleep(2 * (attempt + 1))
+    raise RuntimeError(f"Unable to fetch {slug} after retries: {last_error}")
 
 
 def build_directory(fetch=fetch_page, sleep_seconds=0.5):
     generated = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     groups = []
-    for satellite in SATELLITES:
+
+    for orbital_group in SATELLITES:
         rows = []
-        for offset in range(0, PAGE_SIZE * 30, PAGE_SIZE):
-            html = fetch(satellite["query_position"], offset)
-            page_rows = parse_rows(html, satellite)
+        page_summaries = []
+        for satellite_page in orbital_group["pages"]:
+            html = fetch(satellite_page["slug"])
+            page_rows = parse_rows(html, orbital_group, satellite_page)
+            if not page_rows:
+                raise RuntimeError(
+                    f"No Clear TV rows parsed for {satellite_page['name']}; "
+                    "refusing to publish a partial satellite directory"
+                )
             rows.extend(page_rows)
-            if len(page_rows) < PAGE_SIZE:
-                break
+            page_summaries.append({
+                "name": satellite_page["name"],
+                "slug": satellite_page["slug"],
+                "channel_count": len({x["channel_id"] or x["id"] for x in page_rows}),
+                "transmission_count": len(page_rows),
+                "source_url": f"{BASE}/{satellite_page['slug']}?filtre=Clear&media=tv&ordre=freq",
+            })
             time.sleep(sleep_seconds)
-        # Preserve distinct transponders; remove only exact duplicate service/transponder rows.
+
+        # Preserve separate RF transmissions, but remove exact duplicate service/TP rows.
         unique = {}
-        for row in rows:
-            key = (row["id"], row["frequency_mhz"], row["polarisation"], row["symbol_rate"])
-            unique[key] = row
-        services = list(unique.values())
-        if not services:
-            raise RuntimeError(f"No FTA TV rows parsed for {satellite['id']}; refusing to overwrite catalogue")
+        for item in rows:
+            key = (
+                item["channel_id"] or item["id"],
+                item["frequency_mhz"],
+                item["polarisation"],
+                item["symbol_rate"],
+                item["service_id"],
+            )
+            unique[key] = item
+        channels = list(unique.values())
+        if not channels:
+            raise RuntimeError(
+                f"No FTA TV rows parsed for {orbital_group['id']}; "
+                "refusing to overwrite catalogue"
+            )
+
         groups.append({
-            **satellite,
-            "source_url": f"https://en.kingofsat.info/find2.php?filtre=Clear&pos={satellite['query_position']}",
-            "channel_count": len({row["id"] for row in services}),
-            "transmission_count": len(services),
-            "channels": sorted(services, key=lambda x: (x["name"].casefold(), x["frequency_mhz"])),
+            "id": orbital_group["id"],
+            "name": orbital_group["name"],
+            "position": orbital_group["position"],
+            "satellites": page_summaries,
+            "channel_count": len({x["channel_id"] or x["id"] for x in channels}),
+            "transmission_count": len(channels),
+            "channels": sorted(
+                channels,
+                key=lambda x: (x["name"].casefold(), x["frequency_mhz"], x["polarisation"]),
+            ),
+            "classification_note": (
+                "The satellite source does not label services as official or community. "
+                "No such status is inferred here."
+            ),
         })
+
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "generated_at_utc": generated,
-        "catalogue_type": "satellite_rf_fta_directory",
-        "important": "FTA satellite reception metadata only. No Internet stream or playback rights are implied.",
-        "encryption_policy": "Only Clear/FTA rows from the source filter are accepted; encrypted rows are excluded.",
+        "catalogue_type": "satellite_rf_fta_tv_directory",
+        "important": (
+            "FTA satellite reception metadata only. This directory contains no Internet "
+            "stream URLs and does not imply playback rights or availability."
+        ),
+        "encryption_policy": "Only source rows filtered as Clear/FTA are accepted.",
+        "media_policy": "TV-only source filter plus a required video PID; radio/data rows are excluded.",
         "source": "KingOfSat",
         "satellites": groups,
     }
@@ -201,17 +313,26 @@ def main():
     args = parser.parse_args()
     directory = build_directory()
     rendered = json.dumps(directory, ensure_ascii=False, indent=2) + "\n"
+
     if args.check:
         if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != rendered:
-            raise SystemExit("Satellite FTA directory snapshot is missing or stale")
+            raise SystemExit("Satellite FTA TV directory snapshot is missing or stale")
     else:
         OUTPUT.parent.mkdir(parents=True, exist_ok=True)
         temp = OUTPUT.with_suffix(".json.tmp")
         temp.write_text(rendered, encoding="utf-8")
         temp.replace(OUTPUT)
+
     print(json.dumps({
         "generated_at_utc": directory["generated_at_utc"],
-        "satellites": {x["id"]: {"channels": x["channel_count"], "transmissions": x["transmission_count"]} for x in directory["satellites"]},
+        "satellites": {
+            group["id"]: {
+                "channels": group["channel_count"],
+                "transmissions": group["transmission_count"],
+                "physical_satellites": len(group["satellites"]),
+            }
+            for group in directory["satellites"]
+        },
     }, ensure_ascii=False, indent=2))
 
 
