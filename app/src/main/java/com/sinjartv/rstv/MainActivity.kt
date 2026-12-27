@@ -201,6 +201,7 @@ import com.google.common.util.concurrent.MoreExecutors
 import com.bumptech.glide.Glide
 import com.sinjartv.rstv.StreamPlaybackDiagnostic
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -424,12 +425,18 @@ private fun RSTVHome() {
     var historyRevision by remember { mutableIntStateOf(0) }
     var derivedCollections by remember { mutableStateOf(DerivedChannelCollections()) }
     var favoriteUrls by remember { mutableStateOf<Set<String>>(emptySet()) }
-    LaunchedEffect(libraryRevision, favouriteRevision, historyRevision, searchQuery, remoteCatalogRevision, cloudRamiChannels) {
+    // The merged source list only changes when its inputs change, not on every channel switch.
+    var mergedSourceSnapshot by remember { mutableStateOf<List<RSTVChannel>>(emptyList()) }
+    LaunchedEffect(sourceLibraryChannels, remoteCatalogChannels, cloudRamiChannels) {
+        mergedSourceSnapshot = withContext(Dispatchers.Default) {
+            // RAMI cloud channels are merged into the main Live TV collection.
+            (sourceLibraryChannels.toList() + remoteCatalogChannels + cloudRamiChannels)
+                .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+        }
+    }
+    LaunchedEffect(libraryRevision, favouriteRevision, historyRevision, searchQuery, remoteCatalogRevision, cloudRamiChannels, mergedSourceSnapshot) {
         val userSnapshot = channels.toList()
-        // RAMI cloud channels are merged into the main Live TV collection.
-        val sourceSnapshot = (
-            sourceLibraryChannels.toList() + remoteCatalogChannels + cloudRamiChannels
-        ).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+        val sourceSnapshot = mergedSourceSnapshot
         val (favoriteSnapshot, historySnapshot) = withContext(Dispatchers.IO) {
             LocalLibraryStore.favoriteStreams(context) to LocalLibraryStore.history(context)
         }
@@ -825,6 +832,16 @@ private fun RSTVHome() {
     }
 
 
+    // Recent-history refresh is debounced so quick channel switching does not rebuild the lists each time.
+    var historyRefreshJob by remember { mutableStateOf<Job?>(null) }
+    fun scheduleHistoryRefresh() {
+        historyRefreshJob?.cancel()
+        historyRefreshJob = scope.launch {
+            delay(2_000L)
+            historyRevision++
+        }
+    }
+
     fun playChannel(channel: RSTVChannel) {
         if ("rami-ad-scene" in channel.sourceIds) {
             val channelId = channel.tvgId?.removePrefix("rami-ad-scene-")
@@ -894,7 +911,7 @@ private fun RSTVHome() {
                     LocalLibraryStore.addToHistory(context, channel.streamUrl)
                 }
             }
-            historyRevision++
+            scheduleHistoryRefresh()
         }
         if (!RamiPlaybackCommands.playIptv(exoPlayer, channel.streamUrl, channel.httpHeaders)) {
             status = "مشغل البث غير جاهز بعد. حاول بعد لحظة."
