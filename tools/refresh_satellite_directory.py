@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh the satellite FTA TV transponder directory for 7W, 26E and 13E.
+"""Refresh the verified multi-orbit satellite FTA TV transponder directory.
 
 This is reception metadata only, not an IPTV playlist. No stream URL or playback
 availability is inferred from a satellite listing.
