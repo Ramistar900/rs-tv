@@ -3,8 +3,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from refresh_satellite_directory import (
-    SATELLITES, attach_internet_streams, build_directory, parse_iptv_package,
-    parse_rows, validate_satellite_page,
+    SATELLITES, attach_internet_streams, build_directory, count_transponders,
+    deduplicate_channel_rows, parse_iptv_package, parse_rows, validate_satellite_page,
 )
 
 
@@ -74,6 +74,23 @@ class SatelliteDirectoryParserTests(unittest.TestCase):
         self.assertEqual(len(slugs), len(set(slugs)))
         self.assertGreaterEqual(len(slugs), 20)
         self.assertTrue(any(page.get("allow_empty_tv") for group in SATELLITES for page in group["pages"]))
+
+    def test_deduplicates_same_channel_across_transponders_but_counts_rf_carriers(self):
+        rows = [
+            {"id": "kos-10", "channel_id": "10", "name": "Example TV",
+             "frequency_mhz": 11000.0, "polarisation": "H", "symbol_rate": 27500,
+             "service_id": 100},
+            {"id": "kos-10", "channel_id": "10", "name": "Example TV",
+             "frequency_mhz": 11100.0, "polarisation": "V", "symbol_rate": 30000,
+             "service_id": 100},
+            {"id": "kos-11", "channel_id": "11", "name": "Other TV",
+             "frequency_mhz": 11000.0, "polarisation": "H", "symbol_rate": 27500,
+             "service_id": 101},
+        ]
+        unique = deduplicate_channel_rows(rows)
+        self.assertEqual(["10", "11"], [row["channel_id"] for row in unique])
+        self.assertEqual(2, len(unique))
+        self.assertEqual(2, count_transponders(rows))
 
     def test_empty_or_unparseable_pages_do_not_produce_a_fake_catalogue(self):
         with self.assertRaises(RuntimeError):
