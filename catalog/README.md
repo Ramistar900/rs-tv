@@ -224,3 +224,10 @@ The generated snapshot is bundled from `catalog/generated/satellite-fta-director
 ### Verified snapshot — 2026-12-27
 
 The live import on 2026-12-27 produced 1,012 unique free-to-air TV services across the three orbital groups (1,059 distinct RF service/transponder records): Nilesat 7°W 442, Arabsat/Badr 26°E 332, and Hot Bird 13°E 238. Badr 7 remains listed in the Arabsat group with zero qualifying free-to-air TV services; radio-only entries are not counted. Exact-name matching against the separate orbital IPTV packages attached 90 HTTPS stream entries to 87 channel records. The remaining channels show reception parameters only; they do not get a playback button. These figures are a dated source snapshot, not a promise that all services are active or available in every region.
+
+
+## Expanded satellite directory
+
+The directory is being expanded from the original Nilesat, Arabsat/Badr and Hot Bird groups to include verified KingOfSat orbital listings such as Al Yah 1, Express AM6/AMU1, Yamal 402, Amos 17/4, TurkmenÄlem/MonacoSat, Türksat, Astra 19.2°E/28.2°E/4.8°E, Eutelsat 16°E and 8°W. The refresh workflow accepts only pages whose satellite heading and Clear/FTA filter are verified, and it refuses to publish a partial non-empty satellite listing.
+
+ChinaSat 6B is not yet included in the generated FTA directory: it requires a separate Sattvinfo source adapter because it is not present in the current KingOfSat satellite index used by this generator. The legacy Amos 3/7 4°W position is not represented as active; current Amos entries are included only at their presently catalogued orbital positions. No unverified channels, frequencies, or IPTV playback URLs are fabricated.
