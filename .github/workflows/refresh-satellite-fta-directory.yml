@@ -56,6 +56,7 @@ jobs:
           snapshot_file="$(mktemp)"
           cp catalog/generated/satellite-fta-directory.json "$snapshot_file"
           git fetch origin "$TARGET_BRANCH"
+          rm -f catalog/generated/satellite-fta-directory.json
           git checkout -B "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
           mkdir -p catalog/generated
           cp "$snapshot_file" catalog/generated/satellite-fta-directory.json
