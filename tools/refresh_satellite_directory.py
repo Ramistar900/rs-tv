@@ -414,6 +414,30 @@ def attach_internet_streams(directory: dict, root: Path = ROOT) -> None:
             channel["internet_stream_count"] = len(streams)
 
 
+def deduplicate_channel_rows(rows):
+    """Keep one reception entry per channel within an orbital group.
+
+    A channel may be listed on multiple transponders or physical spacecraft at
+    the same orbital position. The directory is a channel directory, not a
+    transponder scan log, so repeated channel IDs are collapsed deterministically.
+    """
+    unique = {}
+    for item in rows:
+        identity = item.get("channel_id") or item.get("id")
+        if not identity:
+            identity = re.sub(r"[^a-z0-9]+", "-", item.get("name", "").casefold()).strip("-")
+        unique.setdefault(identity, item)
+    return list(unique.values())
+
+
+def count_transponders(rows):
+    """Count distinct RF carriers independently from the unique channel list."""
+    return len({
+        (item["frequency_mhz"], item["polarisation"], item.get("symbol_rate"))
+        for item in rows
+    })
+
+
 def build_directory(fetch=fetch_page, sleep_seconds=0.5):
     generated = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     groups = []
@@ -435,7 +459,7 @@ def build_directory(fetch=fetch_page, sleep_seconds=0.5):
                 "name": satellite_page["name"],
                 "slug": satellite_page["slug"],
                 "channel_count": len({x["channel_id"] or x["id"] for x in page_rows}),
-                "transmission_count": len(page_rows),
+                "transmission_count": count_transponders(page_rows),
                 "status": "no_free_tv_services" if not page_rows else "has_free_tv_services",
                 "note": (
                     "No Clear TV service with a video PID is listed for this satellite; "
@@ -446,18 +470,9 @@ def build_directory(fetch=fetch_page, sleep_seconds=0.5):
             })
             time.sleep(sleep_seconds)
 
-        # Preserve separate RF transmissions, but remove exact duplicate service/TP rows.
-        unique = {}
-        for item in rows:
-            key = (
-                item["channel_id"] or item["id"],
-                item["frequency_mhz"],
-                item["polarisation"],
-                item["symbol_rate"],
-                item["service_id"],
-            )
-            unique[key] = item
-        channels = list(unique.values())
+        # A channel is shown once per orbital group, even when the source lists
+        # the same service on several transponders or physical spacecraft.
+        channels = deduplicate_channel_rows(rows)
         if not channels:
             raise RuntimeError(
                 f"No FTA TV rows parsed for {orbital_group['id']}; "
@@ -470,7 +485,7 @@ def build_directory(fetch=fetch_page, sleep_seconds=0.5):
             "position": orbital_group["position"],
             "satellites": page_summaries,
             "channel_count": len({x["channel_id"] or x["id"] for x in channels}),
-            "transmission_count": len(channels),
+            "transmission_count": count_transponders(rows),
             "channels": sorted(
                 channels,
                 key=lambda x: (x["name"].casefold(), x["frequency_mhz"], x["polarisation"]),
