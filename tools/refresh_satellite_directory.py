@@ -57,6 +57,91 @@ SATELLITES = [
             {"name": "Hot Bird 13G", "slug": "sat-hb13g"},
         ],
     },
+    {
+        "id": "yahsat",
+        "name": "ياه سات",
+        "position": "52.5°E",
+        "pages": [{"name": "Al Yah 1", "slug": "sat-yahsat1a"}],
+    },
+    {
+        "id": "express-am6",
+        "name": "إكسبريس AM6",
+        "position": "53°E",
+        "pages": [{"name": "Express AM6", "slug": "sat-eam6"}],
+    },
+    {
+        "id": "express-amu1",
+        "name": "إكسبريس AMU1",
+        "position": "36°E",
+        "pages": [{"name": "Express AMU1", "slug": "sat-eamu1"}],
+    },
+    {
+        "id": "yamal",
+        "name": "يامال",
+        "position": "55°E",
+        "pages": [{"name": "Yamal 402", "slug": "sat-yamal402"}],
+    },
+    {
+        "id": "amos",
+        "name": "عاموس",
+        "position": "17°E",
+        "pages": [{"name": "Amos 17", "slug": "sat-amos17"}],
+    },
+    {
+        "id": "amos4",
+        "name": "عاموس 4",
+        "position": "65°E",
+        "pages": [{"name": "Amos 4", "slug": "sat-amos4", "allow_empty_tv": True}],
+    },
+    {
+        "id": "turkmenalem",
+        "name": "تركمان عالم / موناكوسات",
+        "position": "52°E",
+        "pages": [{"name": "TurkmenÄlem / MonacoSat", "slug": "sat-monacosat"}],
+    },
+    {
+        "id": "turksat",
+        "name": "تركسات",
+        "position": "42°E",
+        "pages": [{"name": "Türksat 4A", "slug": "sat-turksat4a"}],
+    },
+    {
+        "id": "astra19",
+        "name": "أسترا 19.2",
+        "position": "19.2°E",
+        "pages": [
+            {"name": "Astra 1N", "slug": "sat-astra1n"},
+            {"name": "Astra 1P", "slug": "sat-astra1p"},
+        ],
+    },
+    {
+        "id": "astra28",
+        "name": "أسترا 28.2",
+        "position": "28.2°E",
+        "pages": [
+            {"name": "Astra 2E", "slug": "sat-astra2e"},
+            {"name": "Astra 2F", "slug": "sat-astra2f"},
+            {"name": "Astra 2G", "slug": "sat-astra2g"},
+        ],
+    },
+    {
+        "id": "astra4",
+        "name": "أسترا 4.8",
+        "position": "4.8°E",
+        "pages": [{"name": "Astra 4A", "slug": "sat-astra4"}],
+    },
+    {
+        "id": "eutelsat16",
+        "name": "يوتلسات 16",
+        "position": "16°E",
+        "pages": [{"name": "Eutelsat 16A", "slug": "sat-ew3c"}],
+    },
+    {
+        "id": "eutelsat8w",
+        "name": "يوتلسات 8 غرب",
+        "position": "8°W",
+        "pages": [{"name": "Eutelsat 8 West B", "slug": "sat-e8westb"}],
+    },
 ]
 
 
