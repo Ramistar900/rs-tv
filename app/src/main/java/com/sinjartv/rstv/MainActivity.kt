@@ -1582,7 +1582,6 @@ private fun ScreenBody(
     when (tab) {
         RSTVTab.SATELLITE -> SatelliteDirectoryScreen(
             onBack = { onNavigate(RSTVTab.SETTINGS) },
-            onPlay = onPlay,
             modifier = modifier
         )
         RSTVTab.SOURCES -> OnlineSourcesContent(
