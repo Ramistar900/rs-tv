@@ -167,6 +167,7 @@ def parse_rows(html: str, orbital_group: dict, satellite_page: dict) -> list[dic
             continue
 
         service_id = _first_int(cells[6])
+        language_codes = sorted(set(re.findall(r"\\b([a-z]{3})\\b", cells[8].lower()))) if len(cells) > 8 else []
         history_link = next(
             (x["href"] for x in row["links"] if "channelhistory.php?ch=" in x["href"].lower()),
             None,
@@ -181,6 +182,7 @@ def parse_rows(html: str, orbital_group: dict, satellite_page: dict) -> list[dic
             "name": name,
             "country": _clean(cells[2]),
             "category": _clean(cells[3]),
+            "language_codes": language_codes,
             "satellite": satellite_page["name"],
             "orbital_group": orbital_group["name"],
             "orbital_position": orbital_group["position"],
