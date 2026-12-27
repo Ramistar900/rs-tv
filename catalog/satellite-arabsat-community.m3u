@@ -2,10 +2,6 @@
 # RS-TV satellite package: Arabsat / Badr 26°E — Community Free Streams
 # Internet IPTV links selected from the current upstream tier; this is not a satellite transponder feed.
 # Satellite free-to-air reference status checked 2026-12-26; stream playback/territory may vary.
-#EXTINF:-1 tvg-id="TalTV.ne@SD" tvg-name="Tal TV" tvg-country="NE" tvg-language="French;Hausa" tvg-logo="https://i.imgur.com/KWMP0t1.png" group-title="Niger" x-tier="community" x-status="verified" x-quality="1080p",Tal TV
-https://mediaserver1.castpin.com/hls/taltv/index.m3u8
-#EXTINF:-1 tvg-id="TeleSahel.ne@SD" tvg-name="Tele Sahel" tvg-country="NE" tvg-language="French;Hausa" tvg-logo="https://i.imgur.com/vboq428.png" group-title="Niger" x-tier="community" x-status="verified" x-quality="1080p",Tele Sahel
-https://mediaserver1.castpin.com/hls/telesahel/index.m3u8
 #EXTINF:-1 tvg-id="CNNInternational.us@Europe" tvg-name="CNN International" tvg-country="US" tvg-language="English" tvg-logo="https://i.imgur.com/dfxefQw.png" group-title="United States" x-tier="community" x-status="verified" x-quality="1080p",CNN International
 https://d3bp6dwmpbdajl.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-ury0meh5m4nzm/index.m3u8
 #EXTINF:-1 tvg-id="JordanTV.jo@SD" tvg-name="Jordan TV" tvg-country="JO" tvg-language="Arabic" tvg-logo="https://i.imgur.com/0XozB5N.png" group-title="Jordan" x-tier="community" x-status="verified" x-quality="1080p",Jordan TV
@@ -22,8 +18,6 @@ https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-bollywood/546eb40d7dcf9a2
 https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-drama/2c28a458e2f3253e678b07ac7d13fe71/index.m3u8
 #EXTINF:-1 tvg-id="MBCMood.sa@HD" tvg-name="MBC Mood" tvg-country="SA" tvg-language="Arabic" tvg-logo="https://shahid.mbc.net/mediaObject/c2b6a882-458b-446e-b0fe-f97f7992149a?height=auto&width=144&croppingPoint=&version=1&type=png" group-title="Saudi Arabia" x-tier="community" x-status="verified" x-quality="1080p",MBC Mood
 https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-mood/78367bf48ccdba501d0d014a10c21031/index.m3u8
-#EXTINF:-1 tvg-id="KSASports4.sa@SD" tvg-name="KSA Sports 4" tvg-country="SA" tvg-language="Arabic" tvg-logo="https://i.imgur.com/TNZEKP6.png" group-title="Saudi Arabia" x-tier="community" x-status="verified" x-quality="1080p",KSA Sports 4
-https://m3u8-byte.alwaysdata.net/live/17.m3u8
 #EXTINF:-1 tvg-id="BBCArabic.uk@SD" tvg-name="BBC Arabic" tvg-country="UK" tvg-language="Arabic" tvg-logo="https://i.imgur.com/ScyTG6P.png" group-title="United Kingdom" x-tier="community" x-status="verified" x-quality="sd",BBC Arabic
 https://vs-hls-pushb-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_arabic_tv/pc_hd_abr_v2.m3u8
 #EXTINF:-1 tvg-id="AsharqDocumentary.sa@SD" tvg-name="Asharq Documentary" tvg-country="SA" tvg-language="Arabic" tvg-logo="https://i.imgur.com/v6VsFEt.png" group-title="Saudi Arabia" x-tier="community" x-status="verified" x-quality="1080p",Asharq Documentary
