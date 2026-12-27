@@ -211,3 +211,11 @@ After matching the complete current Clear/FTA **TV-only** satellite tables again
 | **Total** | **20** | **75** | **95** |
 
 There are 77 distinct stream URLs across the six packages (75 distinct displayed channel names). Counts are package entries, so the same channel can appear in more than one orbital group. The satellite reference tables are much larger than these numbers (for example, the 7°W Clear TV table lists hundreds of records); RS TV only includes entries for which the corresponding official/community Internet IPTV catalogue has a matching HTTPS stream. This prevents filling the package with satellite-only channel names that have no playable IPTV URL.
+
+## Satellite free-to-air reception directory
+
+The satellite reception directory is separate from Internet IPTV playlists. It is refreshed from the current KingOfSat free-to-air service tables for Nilesat 7°W, Arabsat/Badr 26°E and Hot Bird 13°E. Only Clear services with a video PID are imported as TV; radio and data-only rows are excluded. A satellite with no qualifying TV service remains visible with a zero count when that state is confirmed by the source (currently Badr 7).
+
+Each service carries reception metadata such as frequency, polarisation, symbol rate, FEC, DVB standard, modulation, country, category, audio language codes and service/video identifiers. These fields do not contain or imply an Internet stream. A playback action must only be shown when a separate verified IPTV entry is matched.
+
+The generated snapshot is bundled from `catalog/generated/satellite-fta-directory.json`. Official/community labels apply only to the separate IPTV stream catalogues and are not inferred for satellite RF services.
