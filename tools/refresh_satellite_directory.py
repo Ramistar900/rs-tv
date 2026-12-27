@@ -42,7 +42,7 @@ SATELLITES = [
         "name": "عرب سات / بدر",
         "position": "26°E",
         "pages": [
-            {"name": "Badr 7", "slug": "sat-badr7"},
+            {"name": "Badr 7", "slug": "sat-badr7", "allow_empty_tv": True},
             {"name": "Badr 8", "slug": "sat-badr8"},
         ],
     },
@@ -232,6 +232,21 @@ def fetch_page(slug: str, timeout: int = 60) -> str:
     raise RuntimeError(f"Unable to fetch {slug} after retries: {last_error}")
 
 
+def validate_satellite_page(html: str, satellite_page: dict) -> None:
+    """Reject blocked, unfiltered, or wrong-satellite pages before parsing."""
+    heading = re.search(r"<h1[^>]*>(.*?)</h1>", html, re.I | re.S)
+    if not heading:
+        raise RuntimeError(f"KingOfSat page has no satellite heading for {satellite_page['name']}")
+    visible_heading = re.sub(r"<[^>]+>", " ", heading.group(1))
+    visible_heading = re.sub(r"\s+", " ", visible_heading).strip()
+    if satellite_page["name"].casefold() not in visible_heading.casefold():
+        raise RuntimeError(
+            f"Expected {satellite_page['name']} but received heading: {visible_heading}"
+        )
+    if "Free To Air only" not in html:
+        raise RuntimeError(f"KingOfSat did not confirm the Clear/FTA filter for {satellite_page['name']}")
+
+
 def build_directory(fetch=fetch_page, sleep_seconds=0.5):
     generated = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     groups = []
@@ -241,8 +256,9 @@ def build_directory(fetch=fetch_page, sleep_seconds=0.5):
         page_summaries = []
         for satellite_page in orbital_group["pages"]:
             html = fetch(satellite_page["slug"])
+            validate_satellite_page(html, satellite_page)
             page_rows = parse_rows(html, orbital_group, satellite_page)
-            if not page_rows:
+            if not page_rows and not satellite_page.get("allow_empty_tv", False):
                 raise RuntimeError(
                     f"No Clear TV rows parsed for {satellite_page['name']}; "
                     "refusing to publish a partial satellite directory"
@@ -253,6 +269,12 @@ def build_directory(fetch=fetch_page, sleep_seconds=0.5):
                 "slug": satellite_page["slug"],
                 "channel_count": len({x["channel_id"] or x["id"] for x in page_rows}),
                 "transmission_count": len(page_rows),
+                "status": "no_free_tv_services" if not page_rows else "has_free_tv_services",
+                "note": (
+                    "No Clear TV service with a video PID is listed for this satellite; "
+                    "radio and unnamed/non-video services are intentionally excluded."
+                    if not page_rows else None
+                ),
                 "source_url": f"{BASE}/{satellite_page['slug']}?filtre=Clear&media=tv&ordre=freq",
             })
             time.sleep(sleep_seconds)
