@@ -219,3 +219,8 @@ The satellite reception directory is separate from Internet IPTV playlists. It i
 Each service carries reception metadata such as frequency, polarisation, symbol rate, FEC, DVB standard, modulation, country, category, audio language codes and service/video identifiers. These fields do not contain or imply an Internet stream. A playback action must only be shown when a separate verified IPTV entry is matched.
 
 The generated snapshot is bundled from `catalog/generated/satellite-fta-directory.json`. Official/community labels apply only to the separate IPTV stream catalogues and are not inferred for satellite RF services.
+
+
+### Verified snapshot — 2026-12-27
+
+The live import on 2026-12-27 produced 1,012 unique free-to-air TV services across the three orbital groups (1,059 distinct RF service/transponder records): Nilesat 7°W 442, Arabsat/Badr 26°E 332, and Hot Bird 13°E 238. Badr 7 remains listed in the Arabsat group with zero qualifying free-to-air TV services; radio-only entries are not counted. Exact-name matching against the separate orbital IPTV packages attached 90 HTTPS stream entries to 87 channel records. The remaining channels show reception parameters only; they do not get a playback button. These figures are a dated source snapshot, not a promise that all services are active or available in every region.
