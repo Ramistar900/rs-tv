@@ -261,10 +261,10 @@ internal fun SatelliteDirectoryScreen(
                 channel.name.contains(searchText, ignoreCase = true) ||
                 channel.country.contains(searchText, ignoreCase = true) ||
                 channel.category.contains(searchText, ignoreCase = true) ||
-                channel.frequencyMhz.toString().contains(searchText, ignoreCase = true) ||
+                String.format(Locale.US, "%.2f", channel.frequencyMhz).contains(searchText, ignoreCase = true) ||
                 channel.languageCodes.any { satelliteLanguageLabel(it).contains(searchText, ignoreCase = true) }
             val frequencyMatches = frequencyText.isBlank() ||
-                channel.frequencyMhz.toString().contains(frequencyText, ignoreCase = true)
+                String.format(Locale.US, "%.2f", channel.frequencyMhz).contains(frequencyText, ignoreCase = true)
             searchMatches && frequencyMatches &&
                 (selectedCountry == "الكل" || channel.country == selectedCountry) &&
                 (selectedCategory == "الكل" || channel.category == selectedCategory) &&
