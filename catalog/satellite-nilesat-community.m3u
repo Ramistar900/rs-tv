@@ -18,8 +18,6 @@ https://5b622f07944df.streamlock.net/aghapy.tv/aghapy.smil/playlist.m3u8
 https://ca1.buximedia.com/coa/alkalema/index.m3u8
 #EXTINF:-1 tvg-id="Noursat.lb@SD" tvg-name="Noursat" tvg-country="LB" tvg-language="Arabic" tvg-logo="https://i.imgur.com/6Zs5rx4.png" group-title="Lebanon" x-tier="community" x-status="verified" x-quality="sd",Noursat
 https://svs.itworkscdn.net/nour4satlive/livestream/playlist.m3u8
-#EXTINF:-1 tvg-id="2MMonde.ma@HD" tvg-name="2M Monde" tvg-country="MA" tvg-language="Arabic;French" tvg-logo="https://i.imgur.com/MvpntzA.png" group-title="Morocco" x-tier="community" x-status="verified" x-quality="sd",2M Monde
-https://r.eu.cdn-redge.media/livehls/oeu/mt/live/2m_monde/live.livx/playlist.m3u8
 #EXTINF:-1 tvg-id="AngelTV.in@India" tvg-name="Angel TV" tvg-country="IN" tvg-language="Tamil" tvg-logo="https://i.imgur.com/qKLEGU7.png" group-title="India" x-tier="community" x-status="verified" x-quality="sd",Angel TV
 https://cdn.pishow.tv/ott/live/453/master.m3u8
 #EXTINF:-1 tvg-id="MBCMasr.eg@SD" tvg-name="MBC Masr" tvg-country="EG" tvg-language="Arabic" tvg-logo="https://i.imgur.com/o2elx0u.png" group-title="Egypt" x-tier="community" x-status="verified" x-quality="1080p",MBC Masr
@@ -34,10 +32,6 @@ https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-5/ee6b000cee0629411b666ab
 https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-bollywood/546eb40d7dcf9a209255dd2496903764/index.m3u8
 #EXTINF:-1 tvg-id="MBCDrama.ae@SD" tvg-name="MBC Drama" tvg-country="AE" tvg-language="Arabic" tvg-logo="https://i.imgur.com/g5PWnqp.png" group-title="United Arab Emirates" x-tier="community" x-status="verified" x-quality="1080p",MBC Drama
 https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-drama/2c28a458e2f3253e678b07ac7d13fe71/index.m3u8
-#EXTINF:-1 tvg-id="AlQuranAlKareemTV.sa@SD" tvg-name="Al Quran Al Kareem TV" tvg-country="SA" tvg-language="Arabic" tvg-logo="https://aloula.faulio.com/storage/mediagallery/da/6c/fullhd_7eaf7e165c4cad5b3a45eff65d2011e18be5d670.png" group-title="Saudi Arabia" x-tier="community" x-status="verified" x-quality="1080p",Al Quran Al Kareem TV
-https://m3u8-byte.alwaysdata.net/live/7.m3u8
-#EXTINF:-1 tvg-id="KSASports3.sa@SD" tvg-name="KSA Sports 3" tvg-country="SA" tvg-language="Arabic" tvg-logo="https://i.imgur.com/BXfCvez.png" group-title="Saudi Arabia" x-tier="community" x-status="verified" x-quality="1080p",KSA Sports 3
-https://m3u8-byte.alwaysdata.net/live/16.m3u8
 #EXTINF:-1 tvg-id="SBC.sa@SD" tvg-name="SBC" tvg-country="SA" tvg-language="Arabic" tvg-logo="https://i.imgur.com/9JSQglj.png" group-title="Saudi Arabia" x-tier="community" x-status="verified" x-quality="1080p",SBC
 https://shd-gcp-live.edgenextcdn.net/live/bitmovin-sbc/90e09c0c28db26435799b4a14892a167/index.m3u8
 #EXTINF:-1 tvg-id="SunnaTV.ng@SD" tvg-name="Sunna TV" tvg-country="NG" tvg-language="English" tvg-logo="https://i.imgur.com/K2Snk2T.png" group-title="Nigeria" x-tier="community" x-status="verified" x-quality="sd",Sunna TV
@@ -52,12 +46,6 @@ https://tv.aliman.id/aliman/live.m3u8
 https://live.paltodaytv.com/paltv/live/playlist.m3u8
 #EXTINF:-1 tvg-id="ChadaTV.ma@SD" tvg-name="Chada TV" tvg-country="MA" tvg-language="Arabic" tvg-logo="https://freebox.cdn.scw.iliad.fr/medium_Logo_chada_tv_2ee1412d38.png" group-title="Morocco" x-tier="community" x-status="verified" x-quality="720p",Chada TV
 https://edge19.vedge.infomaniak.com/livecast/ik:chadatv/playlist.m3u8
-#EXTINF:-1 tvg-id="RotanaCinemaKSA.sa@SD" tvg-name="Rotana Cinema KSA" tvg-country="SA" tvg-language="Arabic" tvg-logo="https://i.imgur.com/pGgp38I.png" group-title="Saudi Arabia" x-tier="community" x-status="verified" x-quality="sd",Rotana Cinema KSA
-https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_cinema/live.livx/playlist.m3u8
-#EXTINF:-1 tvg-id="RotanaClassic.sa@SD" tvg-name="Rotana Classic" tvg-country="SA" tvg-language="Arabic" tvg-logo="https://i.imgur.com/pMMUvkt.png" group-title="Saudi Arabia" x-tier="community" x-status="verified" x-quality="sd",Rotana Classic
-https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_classic/live.livx/playlist.m3u8
-#EXTINF:-1 tvg-id="RotanaClip.sa@SD" tvg-name="Rotana Clip" tvg-country="SA" tvg-language="Arabic" tvg-logo="https://i.imgur.com/nhREk0o.png" group-title="Saudi Arabia" x-tier="community" x-status="verified" x-quality="sd",Rotana Clip
-https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rotana_clip/live.livx/playlist.m3u8
 #EXTINF:-1 tvg-id="AsharqDocumentary.sa@SD" tvg-name="Asharq Documentary" tvg-country="SA" tvg-language="Arabic" tvg-logo="https://i.imgur.com/v6VsFEt.png" group-title="Saudi Arabia" x-tier="community" x-status="verified" x-quality="1080p",Asharq Documentary
 https://svs.itworkscdn.net/asharqdocumentarylive/asharqdocumentary.smil/playlist_dvr.m3u8
 #EXTINF:-1 tvg-id="AL24News.dz@SD" tvg-name="AL24 News" tvg-country="DZ" tvg-language="Arabic;French;English" tvg-logo="https://i.imgur.com/vyVEXYL.png" group-title="Algeria" x-tier="community" x-status="verified" x-quality="sd",AL24 News
