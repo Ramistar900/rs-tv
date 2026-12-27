@@ -231,6 +231,7 @@ private enum class RSTVTab(
     MOVIES("أفلام ومسلسلات", Icons.Outlined.VideoLibrary),
     FAVORITES("المفضلة", Icons.Outlined.Favorite),
     GUIDE("دليل البرامج", Icons.Outlined.CalendarToday),
+    SATELLITE("دليل الأقمار الصناعية", Icons.Outlined.Tv),
     SEARCH("البحث", Icons.Outlined.Search),
     SETTINGS("الإعدادات", Icons.Outlined.Settings)
 }
@@ -1579,6 +1580,11 @@ private fun ScreenBody(
 ) {
     val context = LocalContext.current
     when (tab) {
+        RSTVTab.SATELLITE -> SatelliteDirectoryScreen(
+            onBack = { onNavigate(RSTVTab.SETTINGS) },
+            onPlay = onPlay,
+            modifier = modifier
+        )
         RSTVTab.SOURCES -> OnlineSourcesContent(
             status = remotePlaylistStatus,
             sourceLibraryStatus = sourceLibraryStatus,
@@ -1647,6 +1653,7 @@ private fun ScreenBody(
         RSTVTab.SETTINGS -> SettingsContent(
             onAdminRequest = onAdminRequest,
             onOpenSources = { onNavigate(RSTVTab.SOURCES) },
+            onOpenSatelliteDirectory = { onNavigate(RSTVTab.SATELLITE) },
             status = status,
             backgroundRes = backgroundRes,
             onSelectBackground = onSelectBackground,
@@ -3221,6 +3228,7 @@ private fun OnlineSourcesContent(
             .sortedWith(compareBy<RSTVChannel>({ it.group.orEmpty() }, { it.name.lowercase() }))
     }
     val groupOrder = listOf(
+        "نايل سات — 7°W", "عرب سات/بدر — 26°E", "هوت بيرد — 13°E",
         "الدول العربية", "باقات عربية مجمعة", "باقات تركيا", "الدول الأوروبية", "أمريكا الشمالية",
         "أمريكا الجنوبية واللاتينية", "شرق آسيا", "آسيا وبقية العالم",
         "الدول الإفريقية", "أوقيانوسيا", "أوروبا", "أمريكا الجنوبية",
@@ -3694,6 +3702,7 @@ private fun ProgrammeCard(programme: GuideProgramme) {
 private fun SettingsContent(
     onAdminRequest: () -> Unit,
     onOpenSources: () -> Unit,
+    onOpenSatelliteDirectory: () -> Unit,
     status: String,
     backgroundRes: Int,
     onSelectBackground: (Int) -> Unit,
@@ -3744,6 +3753,19 @@ private fun SettingsContent(
                 Icon(Icons.Outlined.CloudDownload, null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text("مصادر IPTV", fontWeight = FontWeight.Bold)
+            }
+        }
+        item {
+            OutlinedButton(
+                onClick = onOpenSatelliteDirectory,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.5.dp, AccentGold),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentGold)
+            ) {
+                Icon(Icons.Outlined.Tv, null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("دليل الأقمار الصناعية", fontWeight = FontWeight.Bold)
             }
         }
         item {

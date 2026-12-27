@@ -195,4 +195,30 @@ class RemotePlaylistSourcesTest {
         assertTrue(packages.any { item -> item.sources.any { it.id == "iptv-org-world" } })
     }
 
+
+    @Test
+    fun satelliteOfficialAndCommunityPackagesStaySeparateUnderTheirOrbitalGroups() {
+        val ids = listOf(
+            "satellite-nilesat-official", "satellite-nilesat-community",
+            "satellite-arabsat-official", "satellite-arabsat-community",
+            "satellite-hotbird-official", "satellite-hotbird-community"
+        )
+        val sources = RemotePlaylistSources.playlists.filter { it.id in ids }
+        assertEquals(6, sources.size)
+        assertFalse(sources.any { RemotePlaylistSources.isCommunitySource(it.id) })
+
+        val packages = RemotePlaylistSources.displayPackages(sources)
+        assertEquals(6, packages.size)
+        assertEquals(2, packages.count { it.packageGroup == "نايل سات — 7°W" })
+        assertEquals(2, packages.count { it.packageGroup == "عرب سات/بدر — 26°E" })
+        assertEquals(2, packages.count { it.packageGroup == "هوت بيرد — 13°E" })
+
+        assertTrue(packages.any { it.id == "satellite-nilesat-official" })
+        assertTrue(packages.any { it.id == "satellite-nilesat-community" })
+        assertTrue(packages.any { it.id == "satellite-arabsat-official" })
+        assertTrue(packages.any { it.id == "satellite-arabsat-community" })
+        assertTrue(packages.any { it.id == "satellite-hotbird-official" })
+        assertTrue(packages.any { it.id == "satellite-hotbird-community" })
+    }
+
 }

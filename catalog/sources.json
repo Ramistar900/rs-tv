@@ -162,6 +162,92 @@
       "upstream_license": "CC0 1.0 for Nexonic playlist/index data; broadcaster trademarks and underlying programme rights remain with their owners.",
       "refresh": "Daily GitHub Actions workflow; Android app auto-syncs the playlist every 6 hours.",
       "notes": "Verified means a recent technical playback check by the upstream publisher, not authorization by the broadcaster. Public availability and a working stream do not establish permission to rebroadcast. Geographic restrictions and broadcaster terms may apply."
+    },
+    {
+      "id": "satellite-nilesat-official",
+      "name": "Nilesat 7°W — Official Free-to-Air Streams",
+      "type": "curated_satellite_fta_internet_iptv_playlist",
+      "url": "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/satellite-nilesat-official.m3u",
+      "satellite_position": "Nilesat 7°W",
+      "stream_tier": "official",
+      "status": "official_tier_streams_from_verified_publisher_catalogue",
+      "upstream": "catalog/official-broadcaster-verified.m3u",
+      "reference_urls": [
+        "https://en.kingofsat.info/sat-nilesat201",
+        "https://en.kingofsat.info/sat-ab7"
+      ],
+      "notes": "The channel names are cross-referenced against a public Clear/FTA lineup at this orbital position. The playable links are Internet streams from the official-tier catalogue, not satellite transponder captures. Geographic availability may vary."
+    },
+    {
+      "id": "satellite-nilesat-community",
+      "name": "Nilesat 7°W — Community Free Streams",
+      "type": "curated_satellite_fta_internet_iptv_playlist",
+      "url": "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/satellite-nilesat-community.m3u",
+      "satellite_position": "Nilesat 7°W",
+      "stream_tier": "community",
+      "status": "community_tier_streams_technical_verification_only",
+      "upstream": "catalog/community-verified-iptv.m3u",
+      "reference_urls": [
+        "https://en.kingofsat.info/sat-nilesat201",
+        "https://en.kingofsat.info/sat-ab7"
+      ],
+      "notes": "The channel names are cross-referenced against a public Clear/FTA lineup at this orbital position. The Internet links come from a community-verified tier; verification is technical only and does not establish broadcaster authorisation or redistribution rights."
+    },
+    {
+      "id": "satellite-arabsat-official",
+      "name": "Arabsat / Badr 26°E — Official Free-to-Air Streams",
+      "type": "curated_satellite_fta_internet_iptv_playlist",
+      "url": "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/satellite-arabsat-official.m3u",
+      "satellite_position": "Arabsat / Badr 26°E",
+      "stream_tier": "official",
+      "status": "official_tier_streams_from_verified_publisher_catalogue",
+      "upstream": "catalog/official-broadcaster-verified.m3u",
+      "reference_urls": [
+        "https://en.kingofsat.info/sat-badr8"
+      ],
+      "notes": "The channel names are cross-referenced against a public Clear/FTA lineup at this orbital position. The playable links are Internet streams from the official-tier catalogue, not satellite transponder captures. Geographic availability may vary."
+    },
+    {
+      "id": "satellite-arabsat-community",
+      "name": "Arabsat / Badr 26°E — Community Free Streams",
+      "type": "curated_satellite_fta_internet_iptv_playlist",
+      "url": "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/satellite-arabsat-community.m3u",
+      "satellite_position": "Arabsat / Badr 26°E",
+      "stream_tier": "community",
+      "status": "community_tier_streams_technical_verification_only",
+      "upstream": "catalog/community-verified-iptv.m3u",
+      "reference_urls": [
+        "https://en.kingofsat.info/sat-badr8"
+      ],
+      "notes": "The channel names are cross-referenced against a public Clear/FTA lineup at this orbital position. The Internet links come from a community-verified tier; verification is technical only and does not establish broadcaster authorisation or redistribution rights."
+    },
+    {
+      "id": "satellite-hotbird-official",
+      "name": "Hot Bird 13°E — Official Free-to-Air Streams",
+      "type": "curated_satellite_fta_internet_iptv_playlist",
+      "url": "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/satellite-hotbird-official.m3u",
+      "satellite_position": "Hot Bird 13°E",
+      "stream_tier": "official",
+      "status": "official_tier_streams_from_verified_publisher_catalogue",
+      "upstream": "catalog/official-broadcaster-verified.m3u",
+      "reference_urls": [
+        "https://en.kingofsat.info/tv.php?aff=lis&cl=&filtre=Clear&ordre=date_maj&pos=13E"
+      ],
+      "notes": "The channel names are cross-referenced against a public Clear/FTA lineup at this orbital position. The playable links are Internet streams from the official-tier catalogue, not satellite transponder captures. Geographic availability may vary."
+    },
+    {
+      "id": "satellite-hotbird-community",
+      "name": "Hot Bird 13°E — Community Free Streams",
+      "type": "curated_satellite_fta_internet_iptv_playlist",
+      "url": "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/satellite-hotbird-community.m3u",
+      "satellite_position": "Hot Bird 13°E",
+      "stream_tier": "community",
+      "status": "community_tier_streams_technical_verification_only",
+      "upstream": "catalog/community-verified-iptv.m3u",
+      "reference_urls": [
+        "https://en.kingofsat.info/tv.php?aff=lis&cl=&filtre=Clear&ordre=date_maj&pos=13E"
+      ],
+      "notes": "The channel names are cross-referenced against a public Clear/FTA lineup at this orbital position. The Internet links come from a community-verified tier; verification is technical only and does not establish broadcaster authorisation or redistribution rights."
     }
   ],
   "channel_record_required_fields": [

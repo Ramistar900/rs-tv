@@ -554,6 +554,54 @@ object RemotePlaylistSources {
             description = "قنوات مصنفة للنرويج. القنوات تُنزّل كحزمة فقط وتظهر لاحقاً في صفحة البث المباشر؛ توفر الرابط لا يثبت الحقوق أو استمرار التشغيل.",
             playlistUrl = "https://iptv-org.github.io/iptv/countries/no.m3u",
             provider = "iptv-org/iptv"
+        ),
+        RemotePlaylistSource(
+            id = "satellite-nilesat-official",
+            name = "Nilesat — البث الرسمي المجاني",
+            description = "قنوات من الطبقة الرسمية المجانية لها روابط بث إنترنت متاحة، ومطابقة لقنوات مجانية على نطاق 7°W. ليست قائمة ترددات فضائية.",
+            playlistUrl = "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/satellite-nilesat-official.m3u",
+            provider = "Nexonic IPTV — Official tier (verified)",
+            attribution = "مصدر البث: قائمة Nexonic الرسمية الموثقة. مرجع حالة FTA: KingOfSat Nilesat 201 وEutelsat 7 West A."
+        ),
+        RemotePlaylistSource(
+            id = "satellite-nilesat-community",
+            name = "Nilesat — قنوات المجتمع المجانية",
+            description = "روابط مجتمعية غير رسمية لقنوات مصنفة مجانية على نطاق 7°W. التحقق التقني لا يعني اعتماد القناة أو منح حقوق إعادة البث.",
+            playlistUrl = "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/satellite-nilesat-community.m3u",
+            provider = "Nexonic IPTV — Community tier (verified)",
+            attribution = "قائمة مجتمعية موثقة تقنياً؛ حقوق المحتوى والعلامات للقنوات وأصحابها."
+        ),
+        RemotePlaylistSource(
+            id = "satellite-arabsat-official",
+            name = "Arabsat/Badr — البث الرسمي المجاني",
+            description = "قنوات من الطبقة الرسمية المجانية لها روابط بث إنترنت متاحة، ومطابقة لقنوات مجانية على بدر 26°E. ليست قائمة ترددات فضائية.",
+            playlistUrl = "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/satellite-arabsat-official.m3u",
+            provider = "Nexonic IPTV — Official tier (verified)",
+            attribution = "مصدر البث: قائمة Nexonic الرسمية الموثقة. مرجع حالة FTA: KingOfSat Badr 8."
+        ),
+        RemotePlaylistSource(
+            id = "satellite-arabsat-community",
+            name = "Arabsat/Badr — قنوات المجتمع المجانية",
+            description = "روابط مجتمعية غير رسمية لقنوات مصنفة مجانية على بدر 26°E. التحقق التقني لا يعني اعتماد القناة أو منح حقوق إعادة البث.",
+            playlistUrl = "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/satellite-arabsat-community.m3u",
+            provider = "Nexonic IPTV — Community tier (verified)",
+            attribution = "قائمة مجتمعية موثقة تقنياً؛ حقوق المحتوى والعلامات للقنوات وأصحابها."
+        ),
+        RemotePlaylistSource(
+            id = "satellite-hotbird-official",
+            name = "Hot Bird — البث الرسمي المجاني",
+            description = "قنوات من الطبقة الرسمية المجانية لها روابط بث إنترنت متاحة، ومطابقة لقنوات مجانية على هوت بيرد 13°E. ليست قائمة ترددات فضائية.",
+            playlistUrl = "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/satellite-hotbird-official.m3u",
+            provider = "Nexonic IPTV — Official tier (verified)",
+            attribution = "مصدر البث: قائمة Nexonic الرسمية الموثقة. مرجع حالة FTA: KingOfSat Hot Bird 13F/13G."
+        ),
+        RemotePlaylistSource(
+            id = "satellite-hotbird-community",
+            name = "Hot Bird — قنوات المجتمع المجانية",
+            description = "روابط مجتمعية غير رسمية لقنوات مصنفة مجانية على هوت بيرد 13°E. التحقق التقني لا يعني اعتماد القناة أو منح حقوق إعادة البث.",
+            playlistUrl = "https://raw.githubusercontent.com/Ramistar900/rs-tv/main/catalog/satellite-hotbird-community.m3u",
+            provider = "Nexonic IPTV — Community tier (verified)",
+            attribution = "قائمة مجتمعية موثقة تقنياً؛ حقوق المحتوى والعلامات للقنوات وأصحابها."
         )
     )
 
@@ -859,6 +907,9 @@ object RemotePlaylistSources {
             return countryGroupFor(countryCode)
         }
         return when {
+            id.startsWith("satellite-nilesat-") -> "نايل سات — 7°W"
+            id.startsWith("satellite-arabsat-") -> "عرب سات/بدر — 26°E"
+            id.startsWith("satellite-hotbird-") -> "هوت بيرد — 13°E"
             id.contains("movie") -> "قنوات الأفلام"
             id.contains("series") -> "قنوات المسلسلات"
             id.contains("sports") -> "قنوات الرياضة"
