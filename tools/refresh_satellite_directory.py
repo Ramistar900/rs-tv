@@ -18,7 +18,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-OUTPUT = ROOT / "catalog" / "satellite-fta-directory.json"
+OUTPUT = ROOT / "catalog" / "generated" / "satellite-fta-directory.json"
 BASE = "https://en.kingofsat.info"
 USER_AGENT = "RS-TV-SatelliteDirectory/1.1 (+https://github.com/Ramistar900/rs-tv)"
 POLARISATIONS = {"H": "H", "V": "V", "L": "L", "R": "R"}
