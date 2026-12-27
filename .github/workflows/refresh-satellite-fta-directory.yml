@@ -6,6 +6,13 @@ on:
     paths:
       - "tools/refresh_satellite_directory.py"
       - "tools/test_refresh_satellite_directory.py"
+      - "catalog/satellite-fta-channel-map.json"
+      - "catalog/satellite-nilesat-official.m3u"
+      - "catalog/satellite-nilesat-community.m3u"
+      - "catalog/satellite-arabsat-official.m3u"
+      - "catalog/satellite-arabsat-community.m3u"
+      - "catalog/satellite-hotbird-official.m3u"
+      - "catalog/satellite-hotbird-community.m3u"
       - ".github/workflows/refresh-satellite-fta-directory.yml"
   workflow_dispatch:
   schedule:
@@ -25,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.pull_request.head.sha || 'main' }}
+          ref: ${{ github.event.pull_request.head.sha || github.ref_name }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -44,7 +51,7 @@ jobs:
       - name: Commit refreshed satellite directory to its branch
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         env:
-          TARGET_BRANCH: ${{ github.event.pull_request.head.ref || 'main' }}
+          TARGET_BRANCH: ${{ github.event.pull_request.head.ref || github.ref_name }}
         run: |
           snapshot_file="$(mktemp)"
           cp catalog/generated/satellite-fta-directory.json "$snapshot_file"
