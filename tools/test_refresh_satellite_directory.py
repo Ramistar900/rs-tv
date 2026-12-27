@@ -54,21 +54,26 @@ class SatelliteDirectoryParserTests(unittest.TestCase):
         self.assertEqual("TV", row["media_type"])
         self.assertEqual("1001", row["channel_id"])
 
-    def test_uses_all_three_orbital_groups_and_seven_satellite_pages(self):
-        self.assertEqual(["nilesat", "arabsat", "hotbird"], [x["id"] for x in SATELLITES])
-        self.assertEqual(
-            ["7°W", "26°E", "13°E"],
-            [x["position"] for x in SATELLITES],
-        )
-        self.assertEqual([3, 2, 2], [len(x["pages"]) for x in SATELLITES])
-        self.assertEqual(
-            [
-                "sat-nilesat201", "sat-nilesat301", "sat-ab7",
-                "sat-badr7", "sat-badr8",
-                "sat-hb13f", "sat-hb13g",
-            ],
-            [page["slug"] for group in SATELLITES for page in group["pages"]],
-        )
+    def test_includes_requested_and_curated_orbital_groups(self):
+        groups = {group["id"]: group for group in SATELLITES}
+        for required in (
+            "nilesat", "arabsat", "hotbird", "yahsat", "express-am6",
+            "express-amu1", "amos", "amos4", "astra19", "astra28",
+            "yamal", "turkmenalem", "turksat", "astra4", "eutelsat16",
+            "eutelsat8w",
+        ):
+            self.assertIn(required, groups)
+
+        self.assertEqual("52.5°E", groups["yahsat"]["position"])
+        self.assertEqual("53°E", groups["express-am6"]["position"])
+        self.assertEqual("36°E", groups["express-amu1"]["position"])
+        self.assertEqual("19.2°E", groups["astra19"]["position"])
+        self.assertEqual("28.2°E", groups["astra28"]["position"])
+
+        slugs = [page["slug"] for group in SATELLITES for page in group["pages"]]
+        self.assertEqual(len(slugs), len(set(slugs)))
+        self.assertGreaterEqual(len(slugs), 20)
+        self.assertTrue(any(page.get("allow_empty_tv") for group in SATELLITES for page in group["pages"]))
 
     def test_empty_or_unparseable_pages_do_not_produce_a_fake_catalogue(self):
         with self.assertRaises(RuntimeError):
@@ -96,14 +101,10 @@ class SatelliteDirectoryParserTests(unittest.TestCase):
         self.assertEqual(["sat-nilesat201", "sat-nilesat301"], calls)
 
     def test_verified_badr7_radio_only_page_is_kept_as_zero_tv(self):
-        orbital_positions = {
-            "nilesat": "7.0°W",
-            "arabsat": "26.0°E",
-            "hotbird": "13.0°E",
-        }
-
         def make_page(group, page, with_tv=True):
-            position = orbital_positions[group["id"]]
+            direction = "W" if "°W" in group["position"] else "E"
+            degrees = float(group["position"].replace("°W", "").replace("°E", ""))
+            position = f"{degrees:.1f}°{direction}"
             heading = f"<h1>{page['name']} ({group['position']})</h1>"
             transponder = f"""
             <table><tr><td>{position}</td><td>{page['name']} 1</td><td>11784.90 V</td>
