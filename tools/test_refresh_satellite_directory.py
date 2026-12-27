@@ -1,6 +1,6 @@
 import unittest
 
-from refresh_satellite_directory import SATELLITES, build_directory, parse_rows
+from refresh_satellite_directory import SATELLITES, build_directory, parse_rows, validate_satellite_page
 
 
 class SatelliteDirectoryParserTests(unittest.TestCase):
@@ -87,6 +87,63 @@ class SatelliteDirectoryParserTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Nilesat 301"):
             build_directory(fetch=fetch, sleep_seconds=0)
         self.assertEqual(["sat-nilesat201", "sat-nilesat301"], calls)
+
+    def test_verified_badr7_radio_only_page_is_kept_as_zero_tv(self):
+        orbital_positions = {
+            "nilesat": "7.0°W",
+            "arabsat": "26.0°E",
+            "hotbird": "13.0°E",
+        }
+
+        def make_page(group, page, with_tv=True):
+            position = orbital_positions[group["id"]]
+            heading = f"<h1>{page['name']} ({group['position']})</h1>"
+            transponder = f"""
+            <table><tr><td>{position}</td><td>{page['name']} 1</td><td>11784.90 V</td>
+            <td>4</td><td>Middle-East</td><td>DVB-S</td><td>QPSK</td>
+            <td>27500</td><td>5/6</td><td></td><td>2026-12-27</td></tr></table>
+            """
+            if with_tv:
+                service = """
+                <table><tr><td></td><td>Test TV</td><td>Egypt</td><td>General</td>
+                <td>NILESAT</td><td>Clear</td><td>1801</td><td>1801</td>
+                <td>1901 ara</td><td>801</td><td>1801</td><td></td><td>2026-12-27</td></tr></table>
+                """
+            else:
+                service = """
+                <h4>9 record(s) - Free To Air only</h4>
+                <table><tr><td></td><td>MFM Radio Casablanca</td><td></td><td></td>
+                <td>MFM</td><td>Clear</td><td>1000</td><td></td><td>101 ara</td>
+                <td>100</td><td>101</td><td></td><td>2026-12-27</td></tr></table>
+                """
+            return heading + "<h4>Free To Air only</h4>" + transponder + service
+
+        def fetch(slug):
+            for group in SATELLITES:
+                for page in group["pages"]:
+                    if page["slug"] == slug:
+                        return make_page(group, page, with_tv=slug != "sat-badr7")
+            raise AssertionError(f"Unexpected satellite page: {slug}")
+
+        directory = build_directory(fetch=fetch, sleep_seconds=0)
+        arabsat = next(x for x in directory["satellites"] if x["id"] == "arabsat")
+        badr7 = next(x for x in arabsat["satellites"] if x["slug"] == "sat-badr7")
+        self.assertEqual(0, badr7["channel_count"])
+        self.assertEqual(0, badr7["transmission_count"])
+        self.assertEqual("no_free_tv_services", badr7["status"])
+        self.assertTrue(any(x["name"] == "Badr 8" for x in arabsat["satellites"]))
+
+    def test_rejects_wrong_or_unfiltered_satellite_source_page(self):
+        with self.assertRaisesRegex(RuntimeError, "Expected Nilesat 201"):
+            validate_satellite_page(
+                "<h1>Badr 8 (26.0°E)</h1><h4>Free To Air only</h4>",
+                SATELLITES[0]["pages"][0],
+            )
+        with self.assertRaisesRegex(RuntimeError, "did not confirm the Clear/FTA filter"):
+            validate_satellite_page(
+                "<h1>Nilesat 201 (7.0°W)</h1>",
+                SATELLITES[0]["pages"][0],
+            )
 
 
 if __name__ == "__main__":
