@@ -166,12 +166,12 @@ class SatelliteDirectoryParserTests(unittest.TestCase):
             root = Path(temp)
             (root / "catalog").mkdir()
             (root / "catalog" / "satellite-nilesat-official.m3u").write_text(
-                "#EXTM3U\\n#EXTINF:-1,Al Nahar\\nhttps://official.example/live.m3u8\\n",
+                "#EXTM3U\n#EXTINF:-1,Al Nahar\nhttps://official.example/live.m3u8\n",
                 encoding="utf-8",
             )
             (root / "catalog" / "satellite-nilesat-community.m3u").write_text(
-                "#EXTM3U\\n#EXTINF:-1,Al Nahar\\nhttps://community.example/live.m3u8\\n"
-                "#EXTINF:-1,Al Nahar HD Plus\\nhttps://community.example/plus.m3u8\\n",
+                "#EXTM3U\n#EXTINF:-1,Al Nahar\nhttps://community.example/live.m3u8\n"
+                "#EXTINF:-1,Al Nahar HD Plus\nhttps://community.example/plus.m3u8\n",
                 encoding="utf-8",
             )
             attach_internet_streams(directory, root=root)
