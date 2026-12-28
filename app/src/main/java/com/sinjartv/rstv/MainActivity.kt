@@ -2458,6 +2458,19 @@ private fun LiveContent(
                         else -> orderedGroups.filter { it.first == activeCategory }
                     }
                 }
+                // Returning to this list (after a tab change or fullscreen) scrolls back to the channel that is playing.
+                LaunchedEffect(groupedChannels, selectedChannel?.streamUrl) {
+                    val target = selectedChannel?.streamUrl ?: return@LaunchedEffect
+                    var itemIndex = 0
+                    for ((_, groupChannels) in groupedChannels) {
+                        val position = groupChannels.indexOfFirst { it.streamUrl == target }
+                        if (position >= 0) {
+                            liveListState.scrollToItem(itemIndex + position + 1)
+                            return@LaunchedEffect
+                        }
+                        itemIndex += groupChannels.size + 1
+                    }
+                }
                 LazyColumn(
                     state = liveListState,
                     modifier = Modifier.fillMaxWidth().weight(1f),
