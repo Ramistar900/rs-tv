@@ -427,10 +427,11 @@ private fun RSTVHome() {
     var favoriteUrls by remember { mutableStateOf<Set<String>>(emptySet()) }
     // The merged source list only changes when its inputs change, not on every channel switch.
     var mergedSourceSnapshot by remember { mutableStateOf<List<RSTVChannel>>(emptyList()) }
-    LaunchedEffect(sourceLibraryChannels, remoteCatalogChannels, cloudRamiChannels) {
+    LaunchedEffect(libraryRevision, sourceLibraryChannels, cloudRamiChannels) {
         mergedSourceSnapshot = withContext(Dispatchers.Default) {
-            // RAMI cloud channels are merged into the main Live TV collection.
-            (sourceLibraryChannels.toList() + remoteCatalogChannels + cloudRamiChannels)
+            // Only downloaded/saved IPTV playlists and RAMI cloud channels belong in Live TV.
+            // The remote catalog is a source directory; it must not expose channels before download.
+            (sourceLibraryChannels.toList() + cloudRamiChannels)
                 .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
         }
     }
@@ -1163,7 +1164,7 @@ private fun RSTVHome() {
                     remotePlaylistStatus = remotePlaylistStatus,
                     sourceLibraryStatus = sourceLibraryStatus,
                     sourceLibraryCount = sourceLibraryCount,
-                    sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size,
+                    sourceLibraryChannelCount = sourceLibraryChannels.size + cloudRamiChannels.size,
                     onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
@@ -1290,7 +1291,7 @@ private fun RSTVHome() {
                             remotePlaylistStatus = remotePlaylistStatus,
                             sourceLibraryStatus = sourceLibraryStatus,
                             sourceLibraryCount = sourceLibraryCount,
-                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size,
+                            sourceLibraryChannelCount = sourceLibraryChannels.size + cloudRamiChannels.size,
                             onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
@@ -1382,7 +1383,7 @@ private fun RSTVHome() {
                             remotePlaylistStatus = remotePlaylistStatus,
                             sourceLibraryStatus = sourceLibraryStatus,
                             sourceLibraryCount = sourceLibraryCount,
-                            sourceLibraryChannelCount = sourceLibraryChannels.size + remoteCatalogChannels.size + cloudRamiChannels.size,
+                            sourceLibraryChannelCount = sourceLibraryChannels.size + cloudRamiChannels.size,
                             onAddSourceToLibrary = { playlistPackage ->
                         RoyalUiSounds.play(context, RoyalUiSound.ACTION_DOWNLOAD)
                         addRemotePlaylistPackageToLibrary(playlistPackage)
