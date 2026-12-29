@@ -3300,7 +3300,7 @@ private fun OnlineSourcesContent(
             }
         }
 
-        item(key = "official-bein-free-channels") {
+        item(key = "official-sports-broadcaster-links") {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = PanelBlack),
@@ -3308,31 +3308,29 @@ private fun OnlineSourcesContent(
             ) {
                 Column(
                     Modifier.fillMaxWidth().padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("قنوات beIN المفتوحة", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("القنوات الرياضية — المصادر الرسمية", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(
-                        "beIN SPORTS المفتوحة • beIN SPORTS الإخبارية",
-                        color = AccentGold,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
-                    Text(
-                        "قناتان مجانيتان بحسب تأكيد beIN الرسمي. نفتح منصة البث الرسمية مباشرة، ولا نستخدم روابط M3U مجهولة أو روابط قنوات مشفرة.",
+                        "روابط مباشرة إلى صفحات المشاهدة الرسمية للقنوات المفتوحة. تُفتح خارج التطبيق في متصفح الجهاز؛ لا نستبدل روابط البث داخل المشغل بروابط غير مؤكدة.",
                         color = MutedText,
                         fontSize = 10.sp
                     )
                     RemotePlaylistSources.officialLiveDestinations.forEach { destination ->
-                        Button(
-                            onClick = { uriHandler.openUri(destination.url) },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
-                            shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
-                        ) {
-                            Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(17.dp))
-                            Spacer(Modifier.width(7.dp))
-                            Text("فتح beIN CONNECT الرسمي", color = ScreenBlack, fontWeight = FontWeight.Bold)
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(destination.name, color = AccentGold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(destination.description, color = MutedText, fontSize = 10.sp)
+                            Button(
+                                onClick = { uriHandler.openUri(destination.url) },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                            ) {
+                                Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(7.dp))
+                                Text("فتح المصدر الرسمي", color = ScreenBlack, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
