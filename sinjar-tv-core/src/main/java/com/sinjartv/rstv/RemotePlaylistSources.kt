@@ -54,6 +54,17 @@ object RemotePlaylistSources {
 
     fun isCommunitySource(sourceId: String): Boolean = sourceId in communitySourceIds
 
+    /** Official free-to-air beIN channels are opened through the broadcaster's own platform. */
+    val officialLiveDestinations = listOf(
+        OfficialLiveDestination(
+            id = "bein-free-to-air",
+            name = "beIN SPORTS المفتوحة والإخبارية",
+            description = "قناتا beIN المجانيتان الرسميتان: beIN SPORTS و beIN SPORTS NEWS. يفتح الرابط منصة beIN CONNECT الرسمية.",
+            url = "https://connect.bein.com/",
+            category = OfficialDestinationCategory.SPORTS
+        )
+    )
+
     val playlists = listOf(
         RemotePlaylistSource(
             id = "doubo-world",
