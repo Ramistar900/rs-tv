@@ -25,6 +25,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Fullscreen
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -58,7 +61,9 @@ internal fun HomeChannelRow(
     channel: RSTVChannel,
     active: Boolean,
     onPlay: () -> Unit,
-    progress: Float? = null
+    progress: Float? = null,
+    favorite: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null
 ) {
     val logo = rememberRamiLogoBitmap(channel.logoUrl)
     val shape = RoundedCornerShape(14.dp)
@@ -117,6 +122,15 @@ internal fun HomeChannelRow(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.width(44.dp)
         )
+        if (onToggleFavorite != null) {
+            androidx.compose.material3.IconButton(onClick = onToggleFavorite) {
+                androidx.compose.material3.Icon(
+                    imageVector = if (favorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = if (favorite) "إزالة من المفضلة" else "إضافة إلى المفضلة",
+                    tint = if (favorite) AccentGold else Color(0xFF8A8A96)
+                )
+            }
+        }
     }
 }
 

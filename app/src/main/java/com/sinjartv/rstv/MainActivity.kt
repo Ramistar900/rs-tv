@@ -2493,7 +2493,9 @@ private fun LiveContent(
                                 number = numberByUrl[channel.streamUrl] ?: 0,
                                 channel = channel,
                                 active = selectedChannel?.streamUrl == channel.streamUrl,
-                                onPlay = { onPlay(channel) }
+                                onPlay = { onPlay(channel) },
+                                favorite = isFavorite(channel),
+                                onToggleFavorite = { onToggleFavorite(channel) }
                             )
                         }
                     }
