@@ -23,6 +23,8 @@ on:
       - "tools/probe_channel_streams.py"
       - "tools/test_probe_channel_streams.py"
       - "tools/scan_channel_health.py"
+      - "tools/probe_arabic_sports.py"
+      - "tools/test_probe_arabic_sports.py"
       - "tools/test_scan_channel_health.py"
       - "app/src/main/java/com/sinjartv/rstv/RemotePlaylistSources.kt"
       - "app/src/test/java/com/sinjartv/rstv/RemotePlaylistSourcesTest.kt"
@@ -61,6 +63,10 @@ jobs:
 
       - name: Probe a small sample of channel endpoints
         run: python tools/probe_channel_streams.py --output stream-probe-report.json
+ 
+      - name: Probe Arabic sports channel streams
+        run: python tools/probe_arabic_sports.py --output arabic-sports-probe-report.json
+        continue-on-error: true
 
       - name: Rotate and test a global batch of unique stream URLs
         env:
@@ -168,6 +174,7 @@ jobs:
             quality-report.json
             stream-probe-report.json
             channel-health-report.json
+            arabic-sports-probe-report.json
             catalog/generated/stream-health.json
           retention-days: 14
 
