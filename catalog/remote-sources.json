@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "revision": 24,
-  "updatedAt": "2026-12-17",
+  "revision": 25,
+  "updatedAt": "2026-12-31",
   "refreshMinutes": 15,
   "sources": [
     {
@@ -103,6 +103,216 @@
       ],
       "enabled": true,
       "autoSync": true,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-public",
+      "name": "Free-Codecs — Public TV",
+      "description": "القنوات العامة. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/public.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-movies",
+      "name": "Free-Codecs — Movies",
+      "description": "قنوات الأفلام. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/movies.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-music",
+      "name": "Free-Codecs — Music",
+      "description": "قنوات الموسيقى. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/music.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-kids",
+      "name": "Free-Codecs — Kids",
+      "description": "قنوات الأطفال. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/kids.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-news",
+      "name": "Free-Codecs — News",
+      "description": "القنوات الإخبارية. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/news.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-entertainment",
+      "name": "Free-Codecs — Entertainment",
+      "description": "قنوات الترفيه. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/entertainment.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-documentary",
+      "name": "Free-Codecs — Documentary",
+      "description": "القنوات الوثائقية. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/documentary.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-comedy",
+      "name": "Free-Codecs — Comedy",
+      "description": "قنوات الكوميديا. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/comedy.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-travel",
+      "name": "Free-Codecs — Travel",
+      "description": "قنوات السفر والسياحة. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/travel.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-animation",
+      "name": "Free-Codecs — Animation",
+      "description": "قنوات الرسوم المتحركة. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/animation.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-series",
+      "name": "Free-Codecs — Series",
+      "description": "قنوات المسلسلات. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/series.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-us",
+      "name": "Free-Codecs — United States (US)",
+      "description": "القنوات الأمريكية. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/us.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-nl",
+      "name": "Free-Codecs — Netherlands (NL)",
+      "description": "القنوات الهولندية. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/nl.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
+      "refreshIntervalMinutes": 360
+    },
+    {
+      "id": "free-codecs-jp",
+      "name": "Free-Codecs — Japan (JP)",
+      "description": "القنوات اليابانية. قائمة M3U مستقلة من Free-Codecs. تُحفظ كباقة منفصلة عن المصادر الأخرى؛ التداخل بين القوائم يُزال عند دمج القنوات المتطابقة دون حذف إدخالات المصدر. تخضع الروابط لفحص الصلاحية والحقوق قبل اعتمادها.",
+      "playlistUrl": "https://www.free-codecs.com/tv/jp.m3u",
+      "provider": "Free-Codecs public IPTV playlists",
+      "attribution": "Source: Free-Codecs public M3U. Public availability does not establish broadcaster authorization or redistribution rights.",
+      "allowedHosts": [
+        "www.free-codecs.com",
+        "free-codecs.com"
+      ],
+      "enabled": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     }
   ],

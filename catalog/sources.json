@@ -248,6 +248,118 @@
         "https://en.kingofsat.info/tv.php?aff=lis&cl=&filtre=Clear&ordre=date_maj&pos=13E"
       ],
       "notes": "The channel names are cross-referenced against a public Clear/FTA lineup at this orbital position. The Internet links come from a community-verified tier; verification is technical only and does not establish broadcaster authorisation or redistribution rights."
+    },
+    {
+      "id": "free-codecs-public",
+      "name": "Free-Codecs — Public TV",
+      "type": "free_codecs_category_playlist",
+      "url": "https://www.free-codecs.com/tv/public.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "القنوات العامة. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
+    },
+    {
+      "id": "free-codecs-movies",
+      "name": "Free-Codecs — Movies",
+      "type": "free_codecs_category_playlist",
+      "url": "https://www.free-codecs.com/tv/movies.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "قنوات الأفلام. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
+    },
+    {
+      "id": "free-codecs-music",
+      "name": "Free-Codecs — Music",
+      "type": "free_codecs_category_playlist",
+      "url": "https://www.free-codecs.com/tv/music.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "قنوات الموسيقى. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
+    },
+    {
+      "id": "free-codecs-kids",
+      "name": "Free-Codecs — Kids",
+      "type": "free_codecs_category_playlist",
+      "url": "https://www.free-codecs.com/tv/kids.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "قنوات الأطفال. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
+    },
+    {
+      "id": "free-codecs-news",
+      "name": "Free-Codecs — News",
+      "type": "free_codecs_category_playlist",
+      "url": "https://www.free-codecs.com/tv/news.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "القنوات الإخبارية. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
+    },
+    {
+      "id": "free-codecs-entertainment",
+      "name": "Free-Codecs — Entertainment",
+      "type": "free_codecs_category_playlist",
+      "url": "https://www.free-codecs.com/tv/entertainment.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "قنوات الترفيه. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
+    },
+    {
+      "id": "free-codecs-documentary",
+      "name": "Free-Codecs — Documentary",
+      "type": "free_codecs_category_playlist",
+      "url": "https://www.free-codecs.com/tv/documentary.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "القنوات الوثائقية. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
+    },
+    {
+      "id": "free-codecs-comedy",
+      "name": "Free-Codecs — Comedy",
+      "type": "free_codecs_category_playlist",
+      "url": "https://www.free-codecs.com/tv/comedy.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "قنوات الكوميديا. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
+    },
+    {
+      "id": "free-codecs-travel",
+      "name": "Free-Codecs — Travel",
+      "type": "free_codecs_category_playlist",
+      "url": "https://www.free-codecs.com/tv/travel.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "قنوات السفر والسياحة. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
+    },
+    {
+      "id": "free-codecs-animation",
+      "name": "Free-Codecs — Animation",
+      "type": "free_codecs_category_playlist",
+      "url": "https://www.free-codecs.com/tv/animation.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "قنوات الرسوم المتحركة. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
+    },
+    {
+      "id": "free-codecs-series",
+      "name": "Free-Codecs — Series",
+      "type": "free_codecs_category_playlist",
+      "url": "https://www.free-codecs.com/tv/series.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "قنوات المسلسلات. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
+    },
+    {
+      "id": "free-codecs-us",
+      "name": "Free-Codecs — United States (US)",
+      "type": "free_codecs_country_playlist",
+      "url": "https://www.free-codecs.com/tv/us.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "القنوات الأمريكية. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
+    },
+    {
+      "id": "free-codecs-nl",
+      "name": "Free-Codecs — Netherlands (NL)",
+      "type": "free_codecs_country_playlist",
+      "url": "https://www.free-codecs.com/tv/nl.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "القنوات الهولندية. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
+    },
+    {
+      "id": "free-codecs-jp",
+      "name": "Free-Codecs — Japan (JP)",
+      "type": "free_codecs_country_playlist",
+      "url": "https://www.free-codecs.com/tv/jp.m3u",
+      "status": "candidate_source_requires_channel_level_review",
+      "notes": "القنوات اليابانية. Separate M3U source. Playlist overlap must not inflate unique channel counts. The public playlist and successful HTTP/M3U checks do not establish channel ownership, broadcaster permission, or redistribution rights. Preserve source attribution and retain all entries unless a separate policy/legal review excludes an entry."
     }
   ],
   "channel_record_required_fields": [

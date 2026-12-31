@@ -197,6 +197,54 @@ class RemotePlaylistSourcesTest {
 
 
     @Test
+    fun freeCodecsCategoriesStaySeparateAndCountryListsUseCountryGroups() {
+        val categoryIds = listOf(
+            "public", "movies", "music", "kids", "news", "entertainment",
+            "documentary", "comedy", "travel", "animation", "series"
+        )
+        val categorySources = categoryIds.map { id ->
+            RemotePlaylistSource(
+                id = "free-codecs-$id",
+                name = "Free-Codecs — $id",
+                description = "Free-Codecs category test",
+                playlistUrl = "https://www.free-codecs.com/tv/$id.m3u",
+                provider = "Free-Codecs",
+                allowedHosts = setOf("www.free-codecs.com", "free-codecs.com")
+            )
+        }
+        val countrySources = listOf("us", "nl", "jp").map { code ->
+            RemotePlaylistSource(
+                id = "free-codecs-$code",
+                name = "Free-Codecs — $code",
+                description = "Free-Codecs country test",
+                playlistUrl = "https://www.free-codecs.com/tv/$code.m3u",
+                provider = "Free-Codecs",
+                allowedHosts = setOf("www.free-codecs.com", "free-codecs.com")
+            )
+        }
+
+        val packages = RemotePlaylistSources.displayPackages(categorySources + countrySources)
+        assertEquals(11, packages.count { it.id.startsWith("free-codecs-") })
+        assertEquals(3, packages.count { it.id.startsWith("country-") })
+        assertEquals("القنوات العامة", packages.single { it.id == "free-codecs-public" }.packageGroup)
+        assertEquals("قنوات الموسيقى", packages.single { it.id == "free-codecs-music" }.packageGroup)
+        assertEquals("قنوات الأطفال", packages.single { it.id == "free-codecs-kids" }.packageGroup)
+        assertEquals("القنوات الإخبارية", packages.single { it.id == "free-codecs-news" }.packageGroup)
+        assertEquals("قنوات الترفيه", packages.single { it.id == "free-codecs-entertainment" }.packageGroup)
+        assertEquals("القنوات الوثائقية", packages.single { it.id == "free-codecs-documentary" }.packageGroup)
+        assertEquals("قنوات الكوميديا", packages.single { it.id == "free-codecs-comedy" }.packageGroup)
+        assertEquals("قنوات السفر والسياحة", packages.single { it.id == "free-codecs-travel" }.packageGroup)
+        assertEquals("قنوات الرسوم المتحركة", packages.single { it.id == "free-codecs-animation" }.packageGroup)
+        assertEquals("قنوات المسلسلات", packages.single { it.id == "free-codecs-series" }.packageGroup)
+        assertEquals("أمريكا الشمالية", packages.single { it.id == "country-US" }.packageGroup)
+        assertEquals("الدول الأوروبية", packages.single { it.id == "country-NL" }.packageGroup)
+        assertEquals("شرق آسيا", packages.single { it.id == "country-JP" }.packageGroup)
+        assertTrue(packages.single { it.id == "country-US" }.sources.any { it.id == "free-codecs-us" })
+        assertTrue(packages.single { it.id == "country-NL" }.sources.any { it.id == "free-codecs-nl" })
+        assertTrue(packages.single { it.id == "country-JP" }.sources.any { it.id == "free-codecs-jp" })
+    }
+
+    @Test
     fun satelliteOfficialAndCommunityPackagesStaySeparateUnderTheirOrbitalGroups() {
         val ids = listOf(
             "satellite-nilesat-official", "satellite-nilesat-community",

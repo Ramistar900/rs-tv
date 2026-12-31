@@ -878,6 +878,8 @@ object RemotePlaylistSources {
             id == "doubo-turkey" || id == "iptv-org-turkey" -> "TR"
             id.startsWith("iptv-org-") -> id.removePrefix("iptv-org-").uppercase(Locale.ROOT)
             id.startsWith("doubo-country-") -> id.removePrefix("doubo-country-").uppercase(Locale.ROOT)
+            id in setOf("free-codecs-us", "free-codecs-nl", "free-codecs-jp") ->
+                id.removePrefix("free-codecs-").uppercase(Locale.ROOT)
             else -> return null
         }
         val normalizedCode = if (code == "UK") "GB" else code
@@ -901,6 +903,8 @@ object RemotePlaylistSources {
         val countryCode = when {
             id.startsWith("iptv-org-") -> id.removePrefix("iptv-org-").uppercase(Locale.ROOT)
             id.startsWith("doubo-country-") -> id.removePrefix("doubo-country-").uppercase(Locale.ROOT)
+            id in setOf("free-codecs-us", "free-codecs-nl", "free-codecs-jp") ->
+                id.removePrefix("free-codecs-").uppercase(Locale.ROOT)
             else -> ""
         }
         if (countryCode.matches(Regex("[A-Z]{2}"))) {
@@ -910,6 +914,17 @@ object RemotePlaylistSources {
             id.startsWith("satellite-nilesat-") -> "نايل سات — 7°W"
             id.startsWith("satellite-arabsat-") -> "عرب سات/بدر — 26°E"
             id.startsWith("satellite-hotbird-") -> "هوت بيرد — 13°E"
+            id == "free-codecs-public" -> "القنوات العامة"
+            id == "free-codecs-movies" -> "قنوات الأفلام"
+            id == "free-codecs-music" -> "قنوات الموسيقى"
+            id == "free-codecs-kids" -> "قنوات الأطفال"
+            id == "free-codecs-news" -> "القنوات الإخبارية"
+            id == "free-codecs-entertainment" -> "قنوات الترفيه"
+            id == "free-codecs-documentary" -> "القنوات الوثائقية"
+            id == "free-codecs-comedy" -> "قنوات الكوميديا"
+            id == "free-codecs-travel" -> "قنوات السفر والسياحة"
+            id == "free-codecs-animation" -> "قنوات الرسوم المتحركة"
+            id == "free-codecs-series" -> "قنوات المسلسلات"
             id.contains("movie") -> "قنوات الأفلام"
             id.contains("series") -> "قنوات المسلسلات"
             id.contains("sports") -> "قنوات الرياضة"
