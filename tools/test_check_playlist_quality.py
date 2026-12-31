@@ -41,6 +41,26 @@ class PlaylistQualityTests(unittest.TestCase):
         self.assertTrue({"doubo-sports", "iptv-org-sports", "iptv-org-movies", "iptv-org-series"} <= ids)
         self.assertTrue({"iptv-org-animation", "iptv-org-auto", "iptv-org-business", "iptv-org-classic", "iptv-org-comedy", "iptv-org-cooking", "iptv-org-culture", "iptv-org-documentary", "iptv-org-education", "iptv-org-entertainment", "iptv-org-family", "iptv-org-general", "iptv-org-kids", "iptv-org-legislative", "iptv-org-lifestyle", "iptv-org-music", "iptv-org-news", "iptv-org-outdoor", "iptv-org-public", "iptv-org-relax", "iptv-org-religious", "iptv-org-science", "iptv-org-travel", "iptv-org-weather"} <= ids)
 
+    def test_audit_includes_all_free_codecs_category_and_country_playlists(self):
+        urls = dict(SOURCES)
+        expected = {
+            "free-codecs-public": "https://www.free-codecs.com/tv/public.m3u",
+            "free-codecs-movies": "https://www.free-codecs.com/tv/movies.m3u",
+            "free-codecs-music": "https://www.free-codecs.com/tv/music.m3u",
+            "free-codecs-kids": "https://www.free-codecs.com/tv/kids.m3u",
+            "free-codecs-news": "https://www.free-codecs.com/tv/news.m3u",
+            "free-codecs-entertainment": "https://www.free-codecs.com/tv/entertainment.m3u",
+            "free-codecs-documentary": "https://www.free-codecs.com/tv/documentary.m3u",
+            "free-codecs-comedy": "https://www.free-codecs.com/tv/comedy.m3u",
+            "free-codecs-travel": "https://www.free-codecs.com/tv/travel.m3u",
+            "free-codecs-animation": "https://www.free-codecs.com/tv/animation.m3u",
+            "free-codecs-series": "https://www.free-codecs.com/tv/series.m3u",
+            "free-codecs-us": "https://www.free-codecs.com/tv/us.m3u",
+            "free-codecs-nl": "https://www.free-codecs.com/tv/nl.m3u",
+            "free-codecs-jp": "https://www.free-codecs.com/tv/jp.m3u",
+        }
+        self.assertEqual({key: urls.get(key) for key in expected}, expected)
+
     def test_audit_includes_all_124_published_doubo_country_playlists(self):
         country_sources = [
             (source_id, url) for source_id, url in SOURCES
