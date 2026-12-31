@@ -347,6 +347,15 @@ class MainActivity : ComponentActivity() {
             RoyalUiSound.ACTION_ADD
         ))
         setContent {
+            val sharedThemeConfig by RoyalSharedAppConfigStore.config.collectAsState()
+            val sharedGold = remember(sharedThemeConfig.primaryGold) {
+                runCatching { Color(android.graphics.Color.parseColor(sharedThemeConfig.primaryGold)) }
+                    .getOrDefault(Color(0xFFE5B94C))
+            }
+            val sharedBackground = remember(sharedThemeConfig.backgroundDark) {
+                runCatching { Color(android.graphics.Color.parseColor(sharedThemeConfig.backgroundDark)) }
+                    .getOrDefault(Color(0xFF0A0C10))
+            }
             RoyalAppGatekeeper(
                 appId = "sinjar",
                 currentVersion = BuildConfig.VERSION_NAME
@@ -355,10 +364,10 @@ class MainActivity : ComponentActivity() {
             RoyalAdaptiveHost {
                 MaterialTheme(
                     colorScheme = darkColorScheme(
-                        primary = AccentRed,
+                        primary = sharedGold,
                         secondary = Silver,
-                        background = ScreenBlack,
-                        surface = PanelBlack,
+                        background = sharedBackground,
+                        surface = sharedBackground,
                         surfaceVariant = PanelRaised,
                         onPrimary = SoftWhite,
                         onBackground = SoftWhite,
