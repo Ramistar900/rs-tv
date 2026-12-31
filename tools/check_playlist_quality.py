@@ -66,7 +66,20 @@ SOURCES = [
     ("m3upt-portuguese", "https://raw.githubusercontent.com/LITUATUI/M3UPT/main/M3U/M3UPT.m3u"),
     ("romaxa-world-auto-checked", "https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/index.m3u"),
     ("nexonic-official-verified", "https://raw.githubusercontent.com/Ramistar900/rs-tv/feat/auto-populated-iptv-channels/catalog/official-broadcaster-verified.m3u"),
-    ("nexonic-community-verified", "https://raw.githubusercontent.com/Ramistar900/rs-tv/feat/auto-populated-iptv-channels/catalog/community-verified-iptv.m3u"),
+    ("nexonic-community-verified", "https://raw.githubusercontent.com/Ramistar900/rs-tv/feat/auto-populated-iptv-channels/catalog/community-verified-iptv.m3u"),    ("free-codecs-public", "https://www.free-codecs.com/tv/public.m3u"),
+    ("free-codecs-movies", "https://www.free-codecs.com/tv/movies.m3u"),
+    ("free-codecs-music", "https://www.free-codecs.com/tv/music.m3u"),
+    ("free-codecs-kids", "https://www.free-codecs.com/tv/kids.m3u"),
+    ("free-codecs-news", "https://www.free-codecs.com/tv/news.m3u"),
+    ("free-codecs-entertainment", "https://www.free-codecs.com/tv/entertainment.m3u"),
+    ("free-codecs-documentary", "https://www.free-codecs.com/tv/documentary.m3u"),
+    ("free-codecs-comedy", "https://www.free-codecs.com/tv/comedy.m3u"),
+    ("free-codecs-travel", "https://www.free-codecs.com/tv/travel.m3u"),
+    ("free-codecs-animation", "https://www.free-codecs.com/tv/animation.m3u"),
+    ("free-codecs-series", "https://www.free-codecs.com/tv/series.m3u"),
+    ("free-codecs-us", "https://www.free-codecs.com/tv/us.m3u"),
+    ("free-codecs-nl", "https://www.free-codecs.com/tv/nl.m3u"),
+    ("free-codecs-jp", "https://www.free-codecs.com/tv/jp.m3u"),
 ]
 
 # Doubo publishes one separate M3U file per country/region. The country lists overlap
