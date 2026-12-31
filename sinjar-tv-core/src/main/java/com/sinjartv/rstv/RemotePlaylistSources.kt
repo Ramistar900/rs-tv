@@ -49,6 +49,7 @@ object RemotePlaylistSources {
         "freecasthub",
         "m3upt-portuguese",
         "romaxa-world-auto-checked",
+        "popular-sports-iptv",
         "nexonic-community-verified"
     )
 
@@ -90,6 +91,14 @@ object RemotePlaylistSources {
             provider = "Doubo Public Channel Directory",
             attribution = "إسناد CC BY 4.0: Doubo Public Channel Directory. ترخيص اختيار الروابط لا يمنح حقوق بث البرامج نفسها.",
             allowedHosts = setOf("cdn.jsdelivr.net", "fastly.jsdelivr.net", "gcore.jsdelivr.net", "testingcf.jsdelivr.net")
+        ),
+        RemotePlaylistSource(
+            id = "popular-sports-iptv",
+            name = "Popular Sports IPTV — قائمة رياضية إضافية",
+            description = "قائمة مجتمعية إضافية تضم 286 مدخلاً رياضياً في النسخة المضافة. قد تتضمن روابط متوقفة أو مقيدة جغرافياً أو غير معتمدة لإعادة البث؛ تُعرض كحزمة مستقلة ولا تستبدل أي قناة موجودة. يجب التحقق من حقوق كل قناة قبل اعتمادها.",
+            playlistUrl = "https://gist.githubusercontent.com/osamasharf/d6ac14497216d3eac44f45c8ac292137/raw/01edbf067d8a9ca0f054fecc87d5befc275f45ac/Sport.m3u",
+            provider = "osamasharf / Sport.m3u (CODECS.COM)",
+            attribution = "مصدر مجتمعي خارجي؛ نسبة القائمة لمصدرها، ولا تمنح القائمة بحد ذاتها حقوق بث محتوى القنوات."
         ),
         RemotePlaylistSource(
             id = "iptv-org-world",
