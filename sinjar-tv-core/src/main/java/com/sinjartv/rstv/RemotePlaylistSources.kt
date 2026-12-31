@@ -54,6 +54,41 @@ object RemotePlaylistSources {
 
     fun isCommunitySource(sourceId: String): Boolean = sourceId in communitySourceIds
 
+    /**
+     * Official broadcaster destinations. These open the broadcaster's own
+     * player/app externally; they are not represented as in-app stream URLs.
+     */
+    val officialLiveDestinations = listOf(
+        OfficialLiveDestination(
+            id = "abu-dhabi-sports-official",
+            name = "أبوظبي الرياضية",
+            description = "البث الرسمي لقنوات أبوظبي الرياضية عبر قسم ADMN في STARZPLAY.",
+            url = "https://starzplay.com/ar/admn",
+            category = OfficialDestinationCategory.SPORTS
+        ),
+        OfficialLiveDestination(
+            id = "alkass-sports-official",
+            name = "قنوات الكأس الرياضية",
+            description = "الموقع الرسمي للكأس ومنه منصة شووف للبث الحي للقنوات.",
+            url = "https://www.alkass.net/index?ch=oneHi",
+            category = OfficialDestinationCategory.SPORTS
+        ),
+        OfficialLiveDestination(
+            id = "dubai-sports-official",
+            name = "دبي الرياضية",
+            description = "قنوات دبي الرياضية 1 و2 ضمن قسم البث المباشر في منصة Dubai+.",
+            url = "https://www.dubaiplus.net/web?lang=ar",
+            category = OfficialDestinationCategory.SPORTS
+        ),
+        OfficialLiveDestination(
+            id = "saudi-sports-official",
+            name = "القنوات الرياضية السعودية",
+            description = "صفحة البث المباشر الرسمية لقناة KSA Sports TV على YouTube؛ قد يظهر البث عند توفره.",
+            url = "https://www.youtube.com/@Riyadiyatv/streams",
+            category = OfficialDestinationCategory.SPORTS
+        )
+    )
+
     val playlists = listOf(
         RemotePlaylistSource(
             id = "doubo-world",
