@@ -1,5 +1,7 @@
 package com.sinjartv.rstv
 
+import com.rami.client.remote.RoyalAppGatekeeper
+
 import android.view.LayoutInflater
 import android.view.TextureView
 import androidx.compose.ui.draw.blur
@@ -342,6 +344,11 @@ class MainActivity : ComponentActivity() {
             RoyalUiSound.ACTION_ADD
         ))
         setContent {
+            RoyalAppGatekeeper(
+                appId = "sinjar",
+                currentVersion = BuildConfig.VERSION_NAME
+            ) {
+
             RoyalAdaptiveHost {
                 MaterialTheme(
                     colorScheme = darkColorScheme(
@@ -359,7 +366,9 @@ class MainActivity : ComponentActivity() {
                     RSTVHome()
                 }
             }
-        }
+        
+            }
+}
     }
 
     override fun onDestroy() {
