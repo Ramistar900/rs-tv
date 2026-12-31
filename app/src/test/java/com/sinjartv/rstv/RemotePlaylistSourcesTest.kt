@@ -176,7 +176,7 @@ class RemotePlaylistSourcesTest {
     @Test
     fun communitySectionDoesNotAbsorbDouboOrIptvOrgPackages() {
         assertEquals(
-            setOf("free-tv", "freecasthub", "m3upt-portuguese", "romaxa-world-auto-checked", "nexonic-community-verified"),
+            setOf("free-tv", "freecasthub", "m3upt-portuguese", "romaxa-world-auto-checked", "popular-sports-iptv", "nexonic-community-verified"),
             RemotePlaylistSources.communitySourceIds
         )
         assertTrue(RemotePlaylistSources.isCommunitySource("nexonic-community-verified"))
@@ -184,11 +184,16 @@ class RemotePlaylistSourcesTest {
         assertTrue(RemotePlaylistSources.isCommunitySource("freecasthub"))
         assertTrue(RemotePlaylistSources.isCommunitySource("m3upt-portuguese"))
         assertTrue(RemotePlaylistSources.isCommunitySource("romaxa-world-auto-checked"))
+        assertTrue(RemotePlaylistSources.isCommunitySource("popular-sports-iptv"))
         assertFalse(RemotePlaylistSources.isCommunitySource("doubo-world"))
         assertFalse(RemotePlaylistSources.isCommunitySource("doubo-arabic"))
         assertFalse(RemotePlaylistSources.isCommunitySource("iptv-org-world"))
         assertFalse(RemotePlaylistSources.isCommunitySource("iptv-org-arabic-language"))
         assertFalse(RemotePlaylistSources.isCommunitySource("nexonic-official-verified"))
+        val popularSports = RemotePlaylistSources.playlists.single { it.id == "popular-sports-iptv" }
+        assertTrue(popularSports.playlistUrl.startsWith("https://gist.githubusercontent.com/"))
+        assertEquals("قنوات الرياضة", popularSports.packageGroup)
+        assertEquals("osamasharf / Sport.m3u (CODECS.COM)", popularSports.provider)
 
         val packages = RemotePlaylistSources.displayPackages(RemotePlaylistSources.playlists)
         assertTrue(packages.any { item -> item.sources.any { it.id == "doubo-world" } })
