@@ -1,5 +1,8 @@
 package com.sinjartv.rstv
 
+import com.rami.client.remote.RoyalSharedAppConfigStore
+import androidx.compose.runtime.collectAsState
+
 import com.rami.client.remote.RoyalAppGatekeeper
 
 import android.view.LayoutInflater
@@ -1586,7 +1589,24 @@ private fun ScreenBody(
     onUiSoundVolumeChange: (Float) -> Unit,
     activePlaybackType: String,
     modifier: Modifier = Modifier
-) {
+ ) {
+    val sharedConfig by RoyalSharedAppConfigStore.config.collectAsState()
+    if (!sharedConfig.featureFlags.getOrDefault("enable_live_tv", true) &&
+        tab in setOf(RSTVTab.HOME, RSTVTab.LIVE)
+    ) {
+        Box(
+            modifier = modifier.fillMaxSize().background(Color(0xFF0A0C10)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "تم إيقاف البث المباشر مؤقتاً من لوحة المطور.",
+                color = Color(0xFFE5B94C),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        return
+    }
     val context = LocalContext.current
     when (tab) {
         RSTVTab.SOURCES -> OnlineSourcesContent(
