@@ -227,6 +227,7 @@ private enum class RSTVTab(
 ) {
     HOME("الرئيسية", Icons.Outlined.Home),
     LIVE("البث المباشر", Icons.Outlined.Tv),
+    SPORTS("SPORTS", Icons.Outlined.Equalizer),
     SOURCES("مصادر IPTV", Icons.Outlined.CloudDownload),
     MOVIES("أفلام ومسلسلات", Icons.Outlined.VideoLibrary),
     FAVORITES("المفضلة", Icons.Outlined.Favorite),
@@ -235,10 +236,10 @@ private enum class RSTVTab(
     SETTINGS("الإعدادات", Icons.Outlined.Settings)
 }
 
-// Bottom bar matches the design: home, favourites, guide, search, settings (RTL order).
-// IPTV sources live inside settings; the movies tab was removed from navigation.
+// Dedicated sports destination is available in both TV rail and phone navigation.
 private val primaryNavigationTabs = listOf(
     RSTVTab.HOME,
+    RSTVTab.SPORTS,
     RSTVTab.FAVORITES,
     RSTVTab.GUIDE,
     RSTVTab.SEARCH,
@@ -258,6 +259,7 @@ private data class DerivedChannelCollections(
     val regularChannels: List<RSTVChannel> = emptyList(),
     val regularSourceLibraryChannels: List<RSTVChannel> = emptyList(),
     val favoriteChannels: List<RSTVChannel> = emptyList(),
+    val sportsChannels: List<RSTVChannel> = emptyList(),
     val recentChannels: List<RSTVChannel> = emptyList(),
     val visibleChannels: List<RSTVChannel> = emptyList(),
     val visibleSourceLibraryChannels: List<RSTVChannel> = emptyList()
@@ -297,6 +299,14 @@ private fun deriveChannelCollections(
     val favorites = (userChannels + sourceChannels)
         .filter { !AdultContentPolicy.isAdult(it) && it.streamUrl in favoriteUrls }
         .distinctBy { it.streamUrl }
+    // Sports is a read-only view over existing channel collections.
+    val sports = (userChannels + sourceChannels)
+        .filter { channel ->
+            !AdultContentPolicy.isAdult(channel) &&
+                (channel.group.orEmpty().contains("sport", ignoreCase = true) ||
+                    channel.group.orEmpty().contains("رياض", ignoreCase = true))
+        }
+        .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
     val recent = historyUrls.mapNotNull { knownByStreamUrl[it] }
         .filterNot(AdultContentPolicy::isAdult)
         .distinctByStreamIdentity()
@@ -308,6 +318,7 @@ private fun deriveChannelCollections(
         regularChannels = regularUser,
         regularSourceLibraryChannels = regularSources,
         favoriteChannels = favorites,
+        sportsChannels = sports,
         recentChannels = recent,
         visibleChannels = regularUser.filter { channel ->
             query.isBlank() ||
@@ -1172,6 +1183,7 @@ private fun RSTVHome() {
                     onShowSourceLibrary = ::showSourceLibrary,
                     channels = when (selectedTab) {
                         RSTVTab.FAVORITES -> favoriteChannels
+                        RSTVTab.SPORTS -> derivedCollections.sportsChannels
                         RSTVTab.SOURCES -> visibleSourceLibraryChannels.distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                         RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                             .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
@@ -1299,6 +1311,7 @@ private fun RSTVHome() {
                             onShowSourceLibrary = ::showSourceLibrary,
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
+                        RSTVTab.SPORTS -> derivedCollections.sportsChannels
                                 RSTVTab.SOURCES -> visibleSourceLibraryChannels.distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
@@ -1391,6 +1404,7 @@ private fun RSTVHome() {
                             onShowSourceLibrary = ::showSourceLibrary,
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
+                        RSTVTab.SPORTS -> derivedCollections.sportsChannels
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
                                     .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
                                 RSTVTab.HOME -> (cloudRamiChannels + visibleChannels + visibleSourceLibraryChannels).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
@@ -1590,6 +1604,14 @@ private fun ScreenBody(
             onShowLibrary = onShowSourceLibrary,
             channels = channels,
             onPlay = onPlay,
+            modifier = modifier
+        )
+        RSTVTab.SPORTS -> SportsContent(
+            channels = channels,
+            selectedChannel = selectedChannel,
+            onPlay = onPlay,
+            onToggleFavorite = onToggleFavorite,
+            isFavorite = isFavorite,
             modifier = modifier
         )
         RSTVTab.MOVIES -> MoviesLibraryContent(
@@ -3451,6 +3473,56 @@ private fun SourcePackageCard(
                         Spacer(Modifier.width(4.dp))
                         Text("البث المباشر")
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SportsContent(
+    channels: List<RSTVChannel>,
+    selectedChannel: RSTVChannel?,
+    onPlay: (RSTVChannel) -> Unit,
+    onToggleFavorite: (RSTVChannel) -> Unit,
+    isFavorite: (RSTVChannel) -> Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(Icons.Outlined.Equalizer, contentDescription = null, tint = AccentRed, modifier = Modifier.size(26.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text("SPORTS", color = SoftWhite, fontSize = 22.sp, fontWeight = FontWeight.Black, letterSpacing = 1.5.sp)
+                Text("القنوات الرياضية المحمّلة والمستوردة", color = MutedText, fontSize = 11.sp)
+            }
+            Text("${channels.size} قناة", color = Silver, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        }
+        if (channels.isEmpty()) {
+            EmptyState("لا توجد قنوات رياضية بعد", "حمّل باقة القنوات الرياضية من مصادر IPTV أو استورد ملف M3U الرياضي.")
+        } else {
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 245.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(9.dp),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                contentPadding = PaddingValues(bottom = 12.dp)
+            ) {
+                items(channels, key = { channelLazyItemKey(it) }) { channel ->
+                    val active = selectedChannel?.let {
+                        RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) ==
+                            RemotePlaylistMerger.canonicalStreamKey(channel.streamUrl, channel.httpHeaders)
+                    } == true
+                    ChannelCard(
+                        channel = channel,
+                        active = active,
+                        favorite = isFavorite(channel),
+                        onPlay = { onPlay(channel) },
+                        onToggleFavorite = { onToggleFavorite(channel) }
+                    )
                 }
             }
         }
