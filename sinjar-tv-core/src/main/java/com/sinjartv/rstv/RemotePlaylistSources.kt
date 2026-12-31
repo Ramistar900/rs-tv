@@ -903,6 +903,8 @@ object RemotePlaylistSources {
         val countryCode = when {
             id.startsWith("iptv-org-") -> id.removePrefix("iptv-org-").uppercase(Locale.ROOT)
             id.startsWith("doubo-country-") -> id.removePrefix("doubo-country-").uppercase(Locale.ROOT)
+            id in setOf("free-codecs-us", "free-codecs-nl", "free-codecs-jp") ->
+                id.removePrefix("free-codecs-").uppercase(Locale.ROOT)
             else -> ""
         }
         if (countryCode.matches(Regex("[A-Z]{2}"))) {
