@@ -221,4 +221,24 @@ class RemotePlaylistSourcesTest {
         assertTrue(packages.any { it.id == "satellite-hotbird-community" })
     }
 
+
+    @Test
+    fun officialArabicSportsDestinationsUseBroadcasterOwnedDomains() {
+        val destinations = RemotePlaylistSources.officialLiveDestinations.associateBy { it.id }
+        val expected = mapOf(
+            "abu-dhabi-sports-official" to "starzplay.com",
+            "alkass-sports-official" to "www.alkass.net",
+            "dubai-sports-official" to "www.dubaiplus.net",
+            "saudi-sports-official" to "www.youtube.com"
+        )
+        assertEquals(expected.keys, destinations.keys)
+        expected.forEach { (id, host) ->
+            val destination = destinations.getValue(id)
+            val uri = URI(destination.url)
+            assertEquals(OfficialDestinationCategory.SPORTS, destination.category)
+            assertTrue(uri.scheme.equals("https", ignoreCase = true))
+            assertEquals(host, uri.host)
+        }
+    }
+
 }
