@@ -3219,6 +3219,7 @@ private fun OnlineSourcesContent(
     onPlay: (RSTVChannel) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val uriHandler = LocalUriHandler.current
     val communitySources = remember(sources) {
         sources.filter { RemotePlaylistSources.isCommunitySource(it.id) }.sortedBy { it.name }
     }
@@ -3295,6 +3296,43 @@ private fun OnlineSourcesContent(
                         color = MutedText,
                         fontSize = 10.sp
                     )
+                }
+            }
+        }
+
+        item(key = "official-sports-broadcaster-links") {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = PanelBlack),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("القنوات الرياضية — المصادر الرسمية", color = SoftWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(
+                        "روابط مباشرة إلى صفحات المشاهدة الرسمية للقنوات المفتوحة. تُفتح خارج التطبيق في متصفح الجهاز؛ لا نستبدل روابط البث داخل المشغل بروابط غير مؤكدة.",
+                        color = MutedText,
+                        fontSize = 10.sp
+                    )
+                    RemotePlaylistSources.officialLiveDestinations.forEach { destination ->
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(destination.name, color = AccentGold, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(destination.description, color = MutedText, fontSize = 10.sp)
+                            Button(
+                                onClick = { uriHandler.openUri(destination.url) },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 7.dp)
+                            ) {
+                                Icon(Icons.Outlined.OpenInNew, contentDescription = null, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(7.dp))
+                                Text("فتح المصدر الرسمي", color = ScreenBlack, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                 }
             }
         }

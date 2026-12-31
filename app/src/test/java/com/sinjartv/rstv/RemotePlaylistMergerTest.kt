@@ -170,6 +170,31 @@ class RemotePlaylistMergerTest {
     }
 
     @Test
+    fun preservesEveryCommunityChannelIncludingEpisodeNamedEntries() {
+        val community = RemoteSourceSnapshot(
+            id = "free-tv",
+            name = "Community",
+            provider = "Community Provider",
+            attribution = null,
+            content = """
+                #EXTM3U
+                #EXTINF:-1 group-title="Drama",Example Series - S01E01
+                https://cdn.example/episode-1.m3u8
+                #EXTINF:-1 group-title="Sports",Example Sports Live
+                https://cdn.example/sports-live.m3u8
+            """.trimIndent()
+        )
+
+        val merged = RemotePlaylistMerger.merge(listOf(community))
+
+        assertEquals(2, merged.size)
+        assertEquals(
+            setOf("Example Series - S01E01", "Example Sports Live"),
+            merged.map { it.name }.toSet()
+        )
+    }
+
+    @Test
     fun keepsDifferentQueryTokensAsSeparateStreams() {
         val snapshots = listOf(
             RemoteSourceSnapshot(

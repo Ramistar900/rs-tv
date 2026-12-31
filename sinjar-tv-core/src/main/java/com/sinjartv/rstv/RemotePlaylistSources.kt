@@ -54,6 +54,31 @@ object RemotePlaylistSources {
 
     fun isCommunitySource(sourceId: String): Boolean = sourceId in communitySourceIds
 
+    /** Official broadcaster pages are opened externally; no third-party stream is substituted. */
+    val officialLiveDestinations = listOf(
+        OfficialLiveDestination(
+            id = "bein-free-to-air",
+            name = "beIN SPORTS المفتوحة والإخبارية",
+            description = "قناتا beIN المجانيتان الرسميتان: beIN SPORTS و beIN SPORTS NEWS عبر منصة beIN CONNECT.",
+            url = "https://connect.bein.com/",
+            category = OfficialDestinationCategory.SPORTS
+        ),
+        OfficialLiveDestination(
+            id = "iraqia-sports-official",
+            name = "العراقية الرياضية — البث الرسمي",
+            description = "صفحة البث المباشر الرسمية لشبكة الإعلام العراقي.",
+            url = "https://imn.iq/ar/channels/iraqi-sports",
+            category = OfficialDestinationCategory.SPORTS
+        ),
+        OfficialLiveDestination(
+            id = "oman-sports-official",
+            name = "عُمان الرياضية — البث الرسمي",
+            description = "صفحة البث المباشر الرسمية لوزارة الإعلام العُمانية.",
+            url = "https://www.omaninfo.om/ar/omantv/2",
+            category = OfficialDestinationCategory.SPORTS
+        )
+    )
+
     val playlists = listOf(
         RemotePlaylistSource(
             id = "doubo-world",

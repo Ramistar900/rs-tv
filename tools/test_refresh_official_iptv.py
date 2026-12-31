@@ -42,6 +42,23 @@ class OfficialIptvRefreshTests(unittest.TestCase):
         self.assertFalse(is_community_https_hls(radio, "https://cdn.example.org/live/index.m3u8"))
         self.assertFalse(is_community_https_hls(tv, "https://cdn.example.org/live/index.m3u8?token=secret"))
 
+    def test_preserves_episode_labelled_entries_in_community_feed(self):
+        series = '#EXTINF:-1 tvg-name="Example Series - S01E01" tvg-country="GB" group-title="Drama" x-tier="community" x-status="verified",Example Series - S01E01'
+        episode = '#EXTINF:-1 tvg-name="Episode 2" tvg-country="GB" group-title="Drama" x-tier="community" x-status="verified",Episode 2'
+        arabic = '#EXTINF:-1 tvg-name="الموسم 2 الحلقة 3" tvg-country="SY" group-title="Drama" x-tier="community" x-status="verified",الموسم 2 الحلقة 3'
+        content = (
+            "#EXTM3U\n"
+            + series + "\nhttps://cdn.example.org/series.m3u8\n"
+            + episode + "\nhttps://cdn.example.org/episode.m3u8\n"
+            + arabic + "\nhttps://cdn.example.org/arabic.m3u8\n"
+        )
+        selected = select_community_entries(content)
+        self.assertEqual(3, len(selected))
+        self.assertEqual(
+            {"https://cdn.example.org/series.m3u8", "https://cdn.example.org/episode.m3u8", "https://cdn.example.org/arabic.m3u8"},
+            {url for _, url in selected},
+        )
+
     def test_deduplicates_community_entries(self):
         meta = '#EXTINF:-1 tvg-name="Community TV" tvg-country="GB" group-title="United Kingdom" x-tier="community" x-status="verified",Community TV'
         content = "#EXTM3U\n" + meta + "\nhttps://cdn.example.org/live/index.m3u8\n" + meta + "\nhttps://cdn.example.org/live/index.m3u8\n"
