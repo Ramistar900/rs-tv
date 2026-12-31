@@ -117,7 +117,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     },
     {
@@ -132,7 +132,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     },
     {
@@ -147,7 +147,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     },
     {
@@ -162,7 +162,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     },
     {
@@ -177,7 +177,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     },
     {
@@ -192,7 +192,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     },
     {
@@ -207,7 +207,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     },
     {
@@ -222,7 +222,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     },
     {
@@ -237,7 +237,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     },
     {
@@ -252,7 +252,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     },
     {
@@ -267,7 +267,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     },
     {
@@ -282,7 +282,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     },
     {
@@ -297,7 +297,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     },
     {
@@ -312,7 +312,7 @@
         "free-codecs.com"
       ],
       "enabled": true,
-      "autoSync": true,
+      "autoSync": false,
       "refreshIntervalMinutes": 360
     }
   ],
