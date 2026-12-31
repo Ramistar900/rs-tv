@@ -35,6 +35,12 @@ Import filters require HTTPS HLS `.m3u8`, country and group metadata, no embedde
 
 **Important:** the upstream project explicitly says the community tier has no broadcaster-authorization basis. A working public stream is not proof of permission to redistribute, and this feed is not described as officially authorized or rights-cleared. Channel names/logos remain their owners' property; regional availability and terms may vary. RS TV links directly to third-party streams and does not host or relay video. No paywall, account login, tokenized stream or protection bypass is intentionally included. Reported rights concerns should be removed from the community feed.
 
+### Free-Codecs category and country playlists
+
+Fourteen Free-Codecs M3U sources are available as separate selectable packages: Public TV, Movies, Music, Kids, News, Entertainment, Documentary, Comedy, Travel, Animation, Series, United States, Netherlands and Japan. These are manual first-import packages (autoSync=false) so an unselected package does not add channels to Live. After a viewer downloads a package, the saved package can refresh on the normal six-hour schedule. Duplicate stream identities are merged only in the combined channel view; the original source package remains separately stored.
+
+The Free-Codecs endpoints are candidate sources. The endpoint audit checks HTTP availability and M3U structure; it does not establish rights or guarantee playback in every territory/device.
+
 ## Country-package sources
 
 ### Doubo Public Channel Directory
@@ -102,7 +108,7 @@ The file `catalog/remote-sources.json` is read by **RS TV** and the **Sinjar TV 
 ### Refresh behavior
 
 - The catalog document is checked when the app opens and every 15 minutes by default.
-- Newly added playlist sources are auto-imported by default.
+- Sources marked autoSync=true are imported automatically. The 14 Free-Codecs packages are deliberately autoSync=false: they appear as separate selectable packages and are downloaded only when the viewer chooses them. Once a package is saved, it refreshes every 6 hours by default.
 - Saved playlist sources are refreshed every 6 hours by default.
 - Direct channels in `channels` appear in the live/source list after the next catalog refresh.
 - RAMİ TV channels published through RAMİ NETWORK are fetched separately from the RAMİ NETWORK viewer endpoint.
