@@ -54,6 +54,21 @@ object RemotePlaylistSources {
 
     fun isCommunitySource(sourceId: String): Boolean = sourceId in communitySourceIds
 
+    /**
+     * Combines built-in and centrally published playlists without discarding existing sources.
+     * A catalog definition with the same stable ID refreshes that entry in place.
+     */
+    fun withCatalogSources(
+        builtInSources: List<RemotePlaylistSource>,
+        catalogSources: List<RemotePlaylistSource>
+    ): List<RemotePlaylistSource> {
+        val byId = linkedMapOf<String, RemotePlaylistSource>()
+        (builtInSources + catalogSources).forEach { source ->
+            byId[source.id] = source
+        }
+        return byId.values.toList()
+    }
+
     val playlists = listOf(
         RemotePlaylistSource(
             id = "doubo-world",
@@ -907,6 +922,8 @@ object RemotePlaylistSources {
             return countryGroupFor(countryCode)
         }
         return when {
+            // Keep all 15 Free-Codecs playlists together while preserving one card per source.
+            id.startsWith("free-codecs-") -> "مصادر Free-Codecs المتخصصة"
             id.startsWith("satellite-nilesat-") -> "نايل سات — 7°W"
             id.startsWith("satellite-arabsat-") -> "عرب سات/بدر — 26°E"
             id.startsWith("satellite-hotbird-") -> "هوت بيرد — 13°E"

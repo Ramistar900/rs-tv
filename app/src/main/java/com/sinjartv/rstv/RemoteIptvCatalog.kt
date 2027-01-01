@@ -72,7 +72,7 @@ internal object RemoteIptvCatalog {
         }
     }
 
-    private fun parse(content: String): RemoteIptvCatalogSnapshot {
+    internal fun parse(content: String): RemoteIptvCatalogSnapshot {
         val root = JSONObject(content)
         require(root.optInt("schemaVersion", 0) == 1) { "Unsupported remote catalog schema" }
 

@@ -41,7 +41,7 @@ class M3uPlaylistParserTest {
     }
 
     @Test
-    fun rejectsNonHttpsStreamUrls() {
+    fun acceptsHttpMediaButRejectsNonMediaSchemes() {
         val playlist = """
             #EXTM3U
             #EXTINF:-1,Insecure HTTP
@@ -53,8 +53,9 @@ class M3uPlaylistParserTest {
         val result = M3uPlaylistParser.parse(playlist)
 
         assertTrue(result.isValidPlaylist)
-        assertTrue(result.channels.isEmpty())
-        assertEquals(2, result.skippedUnsafeLinks)
+        assertEquals(1, result.channels.size)
+        assertEquals("http://example.com/live.m3u8", result.channels.single().streamUrl)
+        assertEquals(1, result.skippedUnsafeLinks)
     }
 
     @Test
@@ -102,8 +103,9 @@ class M3uPlaylistParserTest {
 
         val result = M3uPlaylistParser.parse(playlist)
 
-        assertEquals(1, result.channels.size)
-        assertEquals(1, result.invalidEntries)
+        assertEquals(2, result.channels.size)
+        assertEquals(setOf("First name", "Second name"), result.channels.map { it.name }.toSet())
+        assertEquals(0, result.invalidEntries)
     }
 
     @Test
@@ -116,10 +118,11 @@ class M3uPlaylistParserTest {
             https://cdn.example/shared.m3u8
         """.trimIndent()
 
-        val channel = M3uPlaylistParser.parse(playlist).channels.single()
+        val channels = M3uPlaylistParser.parse(playlist).channels
 
-        assertEquals("Restricted duplicate", channel.name)
-        assertEquals(AdultContentType.EXPLICIT, AdultContentPolicy.classify(channel))
+        assertEquals(2, channels.size)
+        val restricted = channels.single { it.name == "Restricted duplicate" }
+        assertEquals(AdultContentType.EXPLICIT, AdultContentPolicy.classify(restricted))
     }
 
     @Test

@@ -221,4 +221,30 @@ class RemotePlaylistSourcesTest {
         assertTrue(packages.any { it.id == "satellite-hotbird-community" })
     }
 
+    @Test
+    fun communityOnlyChannelsAreExcludedButCrossListedChannelsRemainEligibleForLiveTv() {
+        val communityOnly = RSTVChannel(
+            name = "Community only",
+            tvgId = null,
+            group = null,
+            logoUrl = null,
+            streamUrl = "https://community.example/live.m3u8",
+            sourceIds = setOf("free-tv")
+        )
+        val crossListed = communityOnly.copy(
+            name = "Also in Free-Codecs",
+            streamUrl = "https://shared.example/live.m3u8",
+            sourceIds = setOf("free-tv", "free-codecs-sports")
+        )
+        val regular = communityOnly.copy(
+            name = "Regular IPTV",
+            streamUrl = "https://regular.example/live.m3u8",
+            sourceIds = setOf("iptv-org-world")
+        )
+
+        assertTrue(communityOnly.isCommunityOnlySourceChannel())
+        assertFalse(crossListed.isCommunityOnlySourceChannel())
+        assertFalse(regular.isCommunityOnlySourceChannel())
+    }
+
 }

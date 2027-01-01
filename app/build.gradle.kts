@@ -74,6 +74,7 @@ android {
     sourceSets {
         getByName("main").assets.srcDir(rootProject.file("catalog/generated"))
         getByName("main").res.srcDir(generatedV16BannerResDir)
+        getByName("test").resources.srcDir(rootProject.file("catalog"))
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
