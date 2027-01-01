@@ -1,6 +1,7 @@
 package com.sinjartv.rstv
 
 import android.content.Intent
+import java.net.URI
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
@@ -121,10 +122,22 @@ class RamiTvOnePlaybackService : MediaSessionService() {
             }
             .build()
 
+    private fun isSupportedStreamUrl(value: String): Boolean = runCatching {
+        val uri = URI(value.trim())
+        val scheme = uri.scheme?.lowercase()
+        (scheme == "http" || scheme == "https") &&
+            !uri.host.isNullOrBlank() &&
+            uri.rawUserInfo == null
+    }.getOrDefault(false)
+
     private fun playIptv(args: Bundle) {
-        val streamUrl = args.getString(KEY_STREAM_URL)
-            ?.takeIf { it.startsWith("https://") }
-            ?: throw IllegalArgumentException("Invalid IPTV stream URL")
+        val streamUrl = args.getString(KEY_STREAM_URL)?.takeIf(::isSupportedStreamUrl)
+        val playlistUrls = args.getStringArrayList(KEY_STREAM_URLS).orEmpty()
+        require(
+            if (playlistUrls.isEmpty()) streamUrl != null
+            else playlistUrls.size <= 500 && playlistUrls.all(::isSupportedStreamUrl)
+        ) { "Invalid IPTV stream URL or playlist" }
+
         val headersBundle = args.getBundle(KEY_HEADERS) ?: Bundle.EMPTY
         val headers = buildMap {
             for (key in headersBundle.keySet()) {
@@ -133,14 +146,10 @@ class RamiTvOnePlaybackService : MediaSessionService() {
             }
         }
         val player = iptvPlayer ?: throw IllegalStateException("IPTV player is unavailable")
-        val playlistUrls = args.getStringArrayList(KEY_STREAM_URLS).orEmpty()
         val positionMs = args.getLong(KEY_POSITION_MS, 0L).coerceAtLeast(0L)
         val sourceFactory = createMediaSourceFactory(headers)
 
         if (playlistUrls.isNotEmpty()) {
-            require(playlistUrls.size <= 500 && playlistUrls.all { it.startsWith("https://") }) {
-                "Invalid cloud RAMI TV playlist"
-            }
             player.repeatMode = Player.REPEAT_MODE_ALL
             player.setMediaSources(
                 playlistUrls.map { sourceFactory.createMediaSource(mediaItemFor(it)) },
@@ -149,7 +158,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
             )
         } else {
             player.repeatMode = Player.REPEAT_MODE_OFF
-            player.setMediaSource(sourceFactory.createMediaSource(mediaItemFor(streamUrl)), positionMs)
+            player.setMediaSource(sourceFactory.createMediaSource(mediaItemFor(requireNotNull(streamUrl))), positionMs)
         }
 
         playbackPreferences().edit().putString(KEY_ACTIVE_TYPE, TYPE_IPTV).apply()
