@@ -6,6 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -21,7 +22,7 @@ import com.google.common.util.concurrent.ListenableFuture
 
 /**
  * Owns the single network-based IPTV playback engine.
- * RAMI TV playlists are supplied by Worker and contain HTTPS video URLs only.
+ * Supports HTTP-backed HLS and progressive streams while preserving playlist request headers.
  */
 @OptIn(UnstableApi::class)
 class RamiTvOnePlaybackService : MediaSessionService() {
@@ -71,23 +72,15 @@ class RamiTvOnePlaybackService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = iptvSession
 
-    /**
-     * Player tuned for RAMI TV cloud streams: starts after a short buffer, keeps a deeper
-     * buffer against stalls, and retries slow or dropped network reads instead of stopping.
-     */
     private fun buildPlayer(): ExoPlayer {
-        val httpFactory = DefaultHttpDataSource.Factory()
-            .setConnectTimeoutMs(10_000)
-            .setReadTimeoutMs(20_000)
-            .setAllowCrossProtocolRedirects(true)
-        val mediaSourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpFactory))
+        val mediaSourceFactory = createMediaSourceFactory(emptyMap())
             .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(8))
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                /* minBufferMs = */ 30_000,
-                /* maxBufferMs = */ 90_000,
-                /* bufferForPlaybackMs = */ 1_000,
-                /* bufferForPlaybackAfterRebufferMs = */ 3_000
+                /* minBufferMs = */ 15_000,
+                /* maxBufferMs = */ 60_000,
+                /* bufferForPlaybackMs = */ 2_500,
+                /* bufferForPlaybackAfterRebufferMs = */ 5_000
             )
             .build()
         return ExoPlayer.Builder(this)
@@ -95,6 +88,36 @@ class RamiTvOnePlaybackService : MediaSessionService() {
             .setLoadControl(loadControl)
             .build()
     }
+
+    /**
+     * A browser-like User-Agent and redirect support are important for public IPTV hosts.
+     * Keep per-channel EXTHTTP/EXTVLCOPT headers and apply them to both manifests and segments.
+     */
+    private fun createMediaSourceFactory(channelHeaders: Map<String, String>): DefaultMediaSourceFactory {
+        val requestHeaders = linkedMapOf(
+            "User-Agent" to Util.getUserAgent(this, "RS TV"),
+            "Accept" to "*/*"
+        ).apply {
+            putAll(channelHeaders)
+        }
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setUserAgent(requestHeaders.remove("User-Agent") ?: Util.getUserAgent(this, "RS TV"))
+            .setDefaultRequestProperties(requestHeaders)
+            .setConnectTimeoutMs(15_000)
+            .setReadTimeoutMs(30_000)
+            .setAllowCrossProtocolRedirects(true)
+        return DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpFactory))
+    }
+
+    private fun mediaItemFor(streamUrl: String): MediaItem =
+        MediaItem.Builder()
+            .setUri(streamUrl)
+            .apply {
+                if (CloudMediaUrlClassifier.isHlsPlaylistUrl(streamUrl)) {
+                    setMimeType(MimeTypes.APPLICATION_M3U8)
+                }
+            }
+            .build()
 
     private fun playIptv(args: Bundle) {
         val streamUrl = args.getString(KEY_STREAM_URL)
@@ -110,28 +133,21 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         val player = iptvPlayer ?: throw IllegalStateException("IPTV player is unavailable")
         val playlistUrls = args.getStringArrayList(KEY_STREAM_URLS).orEmpty()
         val positionMs = args.getLong(KEY_POSITION_MS, 0L).coerceAtLeast(0L)
+        val sourceFactory = createMediaSourceFactory(headers)
 
         if (playlistUrls.isNotEmpty()) {
             require(playlistUrls.size <= 500 && playlistUrls.all { it.startsWith("https://") }) {
                 "Invalid cloud RAMI TV playlist"
             }
             player.repeatMode = Player.REPEAT_MODE_ALL
-            player.setMediaItems(playlistUrls.map { streamUrl ->
-                MediaItem.Builder()
-                    .setUri(streamUrl)
-                    .apply {
-                        if (CloudMediaUrlClassifier.isHlsPlaylistUrl(streamUrl)) {
-                            setMimeType(MimeTypes.APPLICATION_M3U8)
-                        }
-                    }
-                    .build()
-            }, 0, positionMs)
+            player.setMediaSources(
+                playlistUrls.map { sourceFactory.createMediaSource(mediaItemFor(it)) },
+                0,
+                positionMs
+            )
         } else {
-            val httpFactory = DefaultHttpDataSource.Factory().setDefaultRequestProperties(headers)
-            val sourceFactory = DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpFactory))
-            val mediaSource = sourceFactory.createMediaSource(MediaItem.fromUri(streamUrl))
             player.repeatMode = Player.REPEAT_MODE_OFF
-            player.setMediaSource(mediaSource, positionMs)
+            player.setMediaSource(sourceFactory.createMediaSource(mediaItemFor(streamUrl)), positionMs)
         }
 
         playbackPreferences().edit().putString(KEY_ACTIVE_TYPE, TYPE_IPTV).apply()
