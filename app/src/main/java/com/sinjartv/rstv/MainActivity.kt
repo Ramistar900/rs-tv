@@ -560,7 +560,14 @@ private fun RSTVHome() {
                 }
                 override fun onPlayerError(error: PlaybackException) {
                     RoyalUiSounds.play(context, RoyalUiSound.ACTION_ERROR)
-                    status = "تعذر تشغيل القناة: ${error.errorCodeName}"
+                    val causes = generateSequence(error.cause) { it.cause }.take(6).toList()
+                    val httpError = causes.filterIsInstance<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>().firstOrNull()
+                    val causeNames = causes.map { it.javaClass.simpleName }.filter { it.isNotBlank() }.distinct()
+                    status = buildString {
+                        append("تعذر تشغيل القناة: ${error.errorCodeName}")
+                        if (httpError != null) append(" • HTTP ${httpError.responseCode}")
+                        if (causeNames.isNotEmpty()) append(" • ${causeNames.joinToString(" ← ")}")
+                    }
                 }
             }
             activePlayer.addListener(listener)
