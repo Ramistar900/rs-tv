@@ -1,5 +1,10 @@
 package com.sinjartv.rstv
 
+import com.rami.client.remote.RoyalSharedAppConfigStore
+import androidx.compose.runtime.collectAsState
+
+import com.rami.client.remote.RoyalAppGatekeeper
+
 import android.view.LayoutInflater
 import android.view.TextureView
 import androidx.compose.ui.draw.blur
@@ -342,13 +347,27 @@ class MainActivity : ComponentActivity() {
             RoyalUiSound.ACTION_ADD
         ))
         setContent {
+            val sharedThemeConfig by RoyalSharedAppConfigStore.config.collectAsState()
+            val sharedGold = remember(sharedThemeConfig.primaryGold) {
+                runCatching { Color(android.graphics.Color.parseColor(sharedThemeConfig.primaryGold)) }
+                    .getOrDefault(Color(0xFFE5B94C))
+            }
+            val sharedBackground = remember(sharedThemeConfig.backgroundDark) {
+                runCatching { Color(android.graphics.Color.parseColor(sharedThemeConfig.backgroundDark)) }
+                    .getOrDefault(Color(0xFF0A0C10))
+            }
+            RoyalAppGatekeeper(
+                appId = "sinjar",
+                currentVersion = BuildConfig.VERSION_NAME
+            ) {
+
             RoyalAdaptiveHost {
                 MaterialTheme(
                     colorScheme = darkColorScheme(
-                        primary = AccentRed,
+                        primary = sharedGold,
                         secondary = Silver,
-                        background = ScreenBlack,
-                        surface = PanelBlack,
+                        background = sharedBackground,
+                        surface = sharedBackground,
                         surfaceVariant = PanelRaised,
                         onPrimary = SoftWhite,
                         onBackground = SoftWhite,
@@ -359,7 +378,9 @@ class MainActivity : ComponentActivity() {
                     RSTVHome()
                 }
             }
-        }
+        
+            }
+}
     }
 
     override fun onDestroy() {
@@ -1577,7 +1598,24 @@ private fun ScreenBody(
     onUiSoundVolumeChange: (Float) -> Unit,
     activePlaybackType: String,
     modifier: Modifier = Modifier
-) {
+ ) {
+    val sharedConfig by RoyalSharedAppConfigStore.config.collectAsState()
+    if (!sharedConfig.featureFlags.getOrDefault("enable_live_tv", true) &&
+        tab in setOf(RSTVTab.HOME, RSTVTab.LIVE)
+    ) {
+        Box(
+            modifier = modifier.fillMaxSize().background(Color(0xFF0A0C10)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "تم إيقاف البث المباشر مؤقتاً من لوحة المطور.",
+                color = Color(0xFFE5B94C),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+        return
+    }
     val context = LocalContext.current
     when (tab) {
         RSTVTab.SOURCES -> OnlineSourcesContent(

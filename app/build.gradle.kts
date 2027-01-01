@@ -67,7 +67,10 @@ android {
         }
     }
 
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     sourceSets {
         getByName("main").assets.srcDir(rootProject.file("catalog/generated"))
         getByName("main").res.srcDir(generatedV16BannerResDir)
