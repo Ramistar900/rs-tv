@@ -5,6 +5,7 @@ import java.net.URI
 import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
@@ -13,6 +14,7 @@ import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -27,13 +29,48 @@ import com.google.common.util.concurrent.ListenableFuture
  */
 @OptIn(UnstableApi::class)
 class RamiTvOnePlaybackService : MediaSessionService() {
+    private data class ActiveIptvRequest(
+        val streamUrl: String,
+        val headers: Map<String, String>,
+        var hlsFallbackAttempted: Boolean = false
+    )
+
     private var iptvPlayer: ExoPlayer? = null
     private var iptvSession: MediaSession? = null
+    private var activeIptvRequest: ActiveIptvRequest? = null
 
     override fun onCreate() {
         super.onCreate()
         val player = buildPlayer()
         iptvPlayer = player
+        player.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                val request = activeIptvRequest ?: return
+                val unsupportedInput = generateSequence(error as Throwable?) { it.cause }
+                    .any { it is UnrecognizedInputFormatException }
+                if (!CloudMediaUrlClassifier.shouldTryHlsFallback(
+                        request.streamUrl,
+                        request.hlsFallbackAttempted,
+                        unsupportedInput
+                    )
+                ) {
+                    activeIptvRequest = null
+                    return
+                }
+
+                // Some broadcasters expose an extensionless URL that redirects to an HLS
+                // manifest. Media3 chooses the extractor from the original URL before the
+                // redirect, so retry once with an explicit HLS MIME type when progressive
+                // extraction proves that the response is not a progressive media file.
+                request.hlsFallbackAttempted = true
+                val fallbackFactory = createMediaSourceFactory(request.headers)
+                player.setMediaSource(
+                    fallbackFactory.createMediaSource(mediaItemFor(request.streamUrl, forceHls = true))
+                )
+                player.prepare()
+                player.play()
+            }
+        })
         iptvSession = MediaSession.Builder(this, player)
             .setId(IPTV_SESSION_ID)
             .setCallback(object : MediaSession.Callback {
@@ -112,11 +149,11 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         return DefaultMediaSourceFactory(DefaultDataSource.Factory(this, httpFactory))
     }
 
-    private fun mediaItemFor(streamUrl: String): MediaItem =
+    private fun mediaItemFor(streamUrl: String, forceHls: Boolean = false): MediaItem =
         MediaItem.Builder()
             .setUri(streamUrl)
             .apply {
-                if (CloudMediaUrlClassifier.isHlsPlaylistUrl(streamUrl)) {
+                if (forceHls || CloudMediaUrlClassifier.isHlsPlaylistUrl(streamUrl)) {
                     setMimeType(MimeTypes.APPLICATION_M3U8)
                 }
             }
@@ -150,6 +187,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
         val sourceFactory = createMediaSourceFactory(headers)
 
         if (playlistUrls.isNotEmpty()) {
+            activeIptvRequest = null
             player.repeatMode = Player.REPEAT_MODE_ALL
             player.setMediaSources(
                 playlistUrls.map { sourceFactory.createMediaSource(mediaItemFor(it)) },
@@ -157,8 +195,10 @@ class RamiTvOnePlaybackService : MediaSessionService() {
                 positionMs
             )
         } else {
+            val requestedUrl = requireNotNull(streamUrl)
+            activeIptvRequest = ActiveIptvRequest(requestedUrl, headers)
             player.repeatMode = Player.REPEAT_MODE_OFF
-            player.setMediaSource(sourceFactory.createMediaSource(mediaItemFor(requireNotNull(streamUrl))), positionMs)
+            player.setMediaSource(sourceFactory.createMediaSource(mediaItemFor(requestedUrl)), positionMs)
         }
 
         playbackPreferences().edit().putString(KEY_ACTIVE_TYPE, TYPE_IPTV).apply()
@@ -173,6 +213,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
             super.onTaskRemoved(rootIntent)
             return
         }
+        activeIptvRequest = null
         playbackPreferences().edit().putString(KEY_ACTIVE_TYPE, TYPE_STOPPED).apply()
         iptvPlayer?.pause()
         iptvPlayer?.stop()
@@ -182,6 +223,7 @@ class RamiTvOnePlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        activeIptvRequest = null
         iptvSession?.release()
         iptvSession = null
         iptvPlayer?.release()
