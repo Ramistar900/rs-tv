@@ -145,6 +145,10 @@
         "BNT 4",
         "Radio Norba TV"
       ],
+      "knownUnavailableCommunityNames": [
+        "ACI Sport TV",
+        "TVP Polonia"
+      ],
       "minimumOfficial": 1,
       "minimumCommunity": 1,
       "checkedAt": "2026-12-26"
