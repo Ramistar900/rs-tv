@@ -764,6 +764,7 @@ private fun RSTVHome() {
             val downloadedSources = mutableListOf<String>()
             val failedSources = mutableListOf<String>()
             var importedChannelCount = 0
+            val sourceImportSummaries = mutableListOf<String>()
 
             playlistPackage.sources.distinctBy { it.playlistUrl }.forEach { source ->
                 runCatching {
@@ -786,10 +787,11 @@ private fun RSTVHome() {
                     withContext(Dispatchers.IO) {
                         LocalLibraryStore.saveRemoteSource(context, snapshot)
                     }
-                    parsed.channels.size
-                }.onSuccess { count ->
+                    Triple(parsed.channels.size, parsed.skippedUnsafeLinks, parsed.invalidEntries)
+                }.onSuccess { (count, skippedUnsafe, invalidEntries) ->
                     importedChannelCount += count
                     downloadedSources += source.provider
+                    sourceImportSummaries += "${source.name}: ${count} قناة مقروءة، ${skippedUnsafe} روابط مستبعدة لأسباب أمان، ${invalidEntries} إدخالات غير صالحة أو مكررة"
                 }.onFailure { error ->
                     failedSources += "${source.provider}: ${error.message ?: "تعذر التنزيل"}"
                 }
@@ -815,6 +817,9 @@ private fun RSTVHome() {
                 remotePlaylistStatus = buildString {
                     append("تم جمع باقة ${playlistPackage.name}: ${downloadedSources.size} من ${playlistPackage.sources.size} مصادر، و${importedChannelCount} مدخلاً قبل إزالة التكرار. ")
                     append("أصبحت المكتبة تضم ${mergedSources.size} قناة فريدة.")
+                    if (playlistPackage.sources.size <= 15 && sourceImportSummaries.isNotEmpty()) {
+                        append(" تفاصيل القراءة: ${sourceImportSummaries.joinToString("؛ ")}.")
+                    }
                     if (failedSources.isNotEmpty()) append(" تعذر بعض المصادر: ${failedSources.joinToString("؛ ")}")
                     append(" قائمتك المحلية لم تتغير.")
                 }
