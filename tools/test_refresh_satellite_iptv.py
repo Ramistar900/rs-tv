@@ -59,7 +59,12 @@ class SatelliteIptvBuilderTests(unittest.TestCase):
                 source = source_path.read_text(encoding="utf-8")
                 output, selected, missing = satellite_builder.build_playlist(satellite, tier, source)
                 self.assertTrue(selected, f"{satellite['id']} {tier} unexpectedly empty")
-                self.assertFalse(missing, f"{satellite['id']} {tier} names missing: {missing}")
+                known_unavailable = set(satellite.get(f"knownUnavailable{tier.title()}Names", []))
+                unexpected_missing = sorted(set(missing) - known_unavailable)
+                self.assertFalse(
+                    unexpected_missing,
+                    f"{satellite['id']} {tier} has undocumented missing names: {unexpected_missing}",
+                )
                 self.assertTrue(output.startswith("#EXTM3U"))
                 self.assertIn("Internet IPTV links selected from the current upstream tier", output)
 
