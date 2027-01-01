@@ -48,7 +48,16 @@ object RemotePlaylistMerger {
             if (!parsed.isValidPlaylist) return@forEach
 
             parsed.channels.forEach { channel ->
-                val key = canonicalStreamKey(channel.streamUrl, channel.httpHeaders) + "|channel:${channel.tvgId.orEmpty().trim().lowercase()}:${channel.name.trim().lowercase()}"
+                val canonicalKey = canonicalStreamKey(channel.streamUrl, channel.httpHeaders)
+                // Keep separately named entries from one playlist, but merge the same stream
+                // when it is supplied by another source.
+                val sameSourceAlias = merged[canonicalKey]?.takeIf { snapshot.id in it.sourceIds }
+                    ?.let { it.name.trim().lowercase() != channel.name.trim().lowercase() } == true
+                val key = if (sameSourceAlias) {
+                    "$canonicalKey|alias:${channel.tvgId.orEmpty().trim().lowercase()}:${channel.name.trim().lowercase()}"
+                } else {
+                    canonicalKey
+                }
                 val incoming = channel.copy(
                     country = channel.country?.takeIf(String::isNotBlank) ?: countryBySourceId[snapshot.id] ?: countryFromPackageId(snapshot.id),
                     sourceIds = setOf(snapshot.id),
