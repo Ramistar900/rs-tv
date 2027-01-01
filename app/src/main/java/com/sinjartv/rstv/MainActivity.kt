@@ -284,7 +284,7 @@ private fun deriveChannelCollections(
         "rami-cloud-tv" in channel.sourceIds || "rami-ad-scene" in channel.sourceIds
     }
     val regularUser = (userChannels + integratedRamiChannels)
-        .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+        .distinctBy(::channelLazyItemKey)
         .filter { channel ->
             RemotePlaylistMerger.canonicalStreamKey(channel.streamUrl, channel.httpHeaders) !in adultKeys
         }
@@ -432,7 +432,7 @@ private fun RSTVHome() {
             // Only downloaded/saved IPTV playlists and RAMI cloud channels belong in Live TV.
             // The remote catalog is a source directory; it must not expose channels before download.
             (sourceLibraryChannels.toList() + cloudRamiChannels)
-                .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                .distinctBy(::channelLazyItemKey)
         }
     }
     LaunchedEffect(libraryRevision, favouriteRevision, historyRevision, searchQuery, remoteCatalogRevision, cloudRamiChannels, mergedSourceSnapshot) {
@@ -1177,13 +1177,13 @@ private fun RSTVHome() {
                     onShowSourceLibrary = ::showSourceLibrary,
                     channels = when (selectedTab) {
                         RSTVTab.FAVORITES -> favoriteChannels
-                        RSTVTab.SOURCES -> visibleSourceLibraryChannels.distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                        RSTVTab.SOURCES -> visibleSourceLibraryChannels.distinctBy(::channelLazyItemKey)
                         RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
-                            .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                        RSTVTab.HOME -> (cloudRamiChannels + visibleChannels.filterNot { it.isCommunityOnlySourceChannel() } + visibleSourceLibraryChannels.filterNot { it.isCommunityOnlySourceChannel() }).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                        RSTVTab.LIVE -> (visibleChannels.filterNot { it.isCommunityOnlySourceChannel() } + visibleSourceLibraryChannels.filterNot { it.isCommunityOnlySourceChannel() }).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                            .distinctBy(::channelLazyItemKey)
+                        RSTVTab.HOME -> (cloudRamiChannels + visibleChannels.filterNot { it.isCommunityOnlySourceChannel() } + visibleSourceLibraryChannels.filterNot { it.isCommunityOnlySourceChannel() }).distinctBy(::channelLazyItemKey)
+                        RSTVTab.LIVE -> (visibleChannels.filterNot { it.isCommunityOnlySourceChannel() } + visibleSourceLibraryChannels.filterNot { it.isCommunityOnlySourceChannel() }).distinctBy(::channelLazyItemKey)
                         else -> (visibleChannels + visibleSourceLibraryChannels)
-                            .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                            .distinctBy(::channelLazyItemKey)
                         },
                     recentChannels = recentChannels,
                     programmes = programmes.toList(),
@@ -1304,13 +1304,13 @@ private fun RSTVHome() {
                             onShowSourceLibrary = ::showSourceLibrary,
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
-                                RSTVTab.SOURCES -> visibleSourceLibraryChannels.distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                                RSTVTab.SOURCES -> visibleSourceLibraryChannels.distinctBy(::channelLazyItemKey)
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
-                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                                RSTVTab.HOME -> (cloudRamiChannels + visibleChannels.filterNot { it.isCommunityOnlySourceChannel() } + visibleSourceLibraryChannels.filterNot { it.isCommunityOnlySourceChannel() }).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                                RSTVTab.LIVE -> (visibleChannels.filterNot { it.isCommunityOnlySourceChannel() } + visibleSourceLibraryChannels.filterNot { it.isCommunityOnlySourceChannel() }).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                                    .distinctBy(::channelLazyItemKey)
+                                RSTVTab.HOME -> (cloudRamiChannels + visibleChannels.filterNot { it.isCommunityOnlySourceChannel() } + visibleSourceLibraryChannels.filterNot { it.isCommunityOnlySourceChannel() }).distinctBy(::channelLazyItemKey)
+                                RSTVTab.LIVE -> (visibleChannels.filterNot { it.isCommunityOnlySourceChannel() } + visibleSourceLibraryChannels.filterNot { it.isCommunityOnlySourceChannel() }).distinctBy(::channelLazyItemKey)
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
-                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                                    .distinctBy(::channelLazyItemKey)
                                 },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
@@ -1397,11 +1397,11 @@ private fun RSTVHome() {
                             channels = when (selectedTab) {
                                 RSTVTab.FAVORITES -> favoriteChannels
                                 RSTVTab.MOVIES -> (regularChannels + regularSourceLibraryChannels)
-                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                                RSTVTab.HOME -> (cloudRamiChannels + visibleChannels.filterNot { it.isCommunityOnlySourceChannel() } + visibleSourceLibraryChannels.filterNot { it.isCommunityOnlySourceChannel() }).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
-                                RSTVTab.LIVE -> (visibleChannels.filterNot { it.isCommunityOnlySourceChannel() } + visibleSourceLibraryChannels.filterNot { it.isCommunityOnlySourceChannel() }).distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                                    .distinctBy(::channelLazyItemKey)
+                                RSTVTab.HOME -> (cloudRamiChannels + visibleChannels.filterNot { it.isCommunityOnlySourceChannel() } + visibleSourceLibraryChannels.filterNot { it.isCommunityOnlySourceChannel() }).distinctBy(::channelLazyItemKey)
+                                RSTVTab.LIVE -> (visibleChannels.filterNot { it.isCommunityOnlySourceChannel() } + visibleSourceLibraryChannels.filterNot { it.isCommunityOnlySourceChannel() }).distinctBy(::channelLazyItemKey)
                                 else -> (visibleChannels + visibleSourceLibraryChannels)
-                                    .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+                                    .distinctBy(::channelLazyItemKey)
                                 },
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
@@ -5599,7 +5599,7 @@ private fun MoviesLibraryContent(
     var category by remember { mutableStateOf("all") }
     val allItems = remember(channels) {
         channels.filter { channelCategory(it) == "الأفلام والمسلسلات" }
-            .distinctBy { RemotePlaylistMerger.canonicalStreamKey(it.streamUrl, it.httpHeaders) }
+            .distinctBy(::channelLazyItemKey)
             .sortedBy { it.name.lowercase(Locale.ROOT) }
     }
     fun isSeries(item: RSTVChannel): Boolean {
