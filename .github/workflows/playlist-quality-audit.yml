@@ -110,43 +110,59 @@ jobs:
           PY
 
       - name: Publish audit summary
-        if: always() && (success() || failure())
+        if: always()
         run: |
           python - <<'PY'
           import json
           import os
+          from pathlib import Path
 
-          with open("quality-report.json", encoding="utf-8") as handle:
-              quality = json.load(handle)
-          with open("stream-probe-report.json", encoding="utf-8") as handle:
-              probes = json.load(handle)
+          quality_path = Path("quality-report.json")
+          probes_path = Path("stream-probe-report.json")
+          lines = ["# RS TV IPTV source audit", ""]
 
-          lines = [
-              "# RS TV IPTV source audit",
-              "",
-              f"- Sources available: **{quality['sources_available']}/{quality['sources_checked']}**",
-              f"- Raw playlist entries: **{quality.get('total_playlist_entries', 0):,}**",
-              f"- Unique eligible HTTPS stream URLs across sources: **{quality.get('unique_eligible_stream_urls_across_sources', 0):,}**",
-              f"- Duplicate stream URLs across sources: **{quality.get('duplicate_stream_urls_across_sources', 0):,}**",
-              f"- Endpoint samples: **{probes['samples_attempted']}**",
-              f"- HLS first-segment checks: **{probes['status_totals'].get('playback_segment_checked', 0)}**",
-              "",
-              "> HTTP response is not a full playback test and does not establish broadcast rights.",
-              "",
-              "| Source | Entries | Unique eligible HTTPS |",
-              "|---|---:|---:|",
-          ]
-          for source in quality["sources"]:
-              if source["status"] == "ok":
-                  lines.append(f"| {source['source_id']} | {source['entries']:,} | {source['eligible_unique_https_urls']:,} |")
-              else:
-                  lines.append(f"| {source['source_id']} | ERROR | — |")
-          lines.extend(["", "## Endpoint sample results", "", "| Source | Channel | Result |", "|---|---|---|"])
-          for source in probes["sources"]:
-              for sample in source["samples"]:
-                  lines.append(f"| {source['source_id']} | {sample.get('channel', '—')} | {sample['status']} |")
+          missing = [str(path) for path in (quality_path, probes_path) if not path.is_file()]
+          if missing:
+              lines.extend([
+                  "## Audit reports unavailable",
+                  "",
+                  "The report-generation steps did not complete, so no source totals are published.",
+                  "Missing files: " + ", ".join(missing),
+                  "",
+                  "Check the earlier audit/test step for the primary failure. This summary step will not mask that failure.",
+                  "",
+              ])
+          else:
+              with quality_path.open(encoding="utf-8") as handle:
+                  quality = json.load(handle)
+              with probes_path.open(encoding="utf-8") as handle:
+                  probes = json.load(handle)
+
+              lines.extend([
+                  f"- Sources available: **{quality['sources_available']}/{quality['sources_checked']}**",
+                  f"- Raw playlist entries: **{quality.get('total_playlist_entries', 0):,}**",
+                  f"- Unique eligible HTTPS stream URLs across sources: **{quality.get('unique_eligible_stream_urls_across_sources', 0):,}**",
+                  f"- Duplicate stream URLs across sources: **{quality.get('duplicate_stream_urls_across_sources', 0):,}**",
+                  f"- Endpoint samples: **{probes['samples_attempted']}**",
+                  f"- HLS first-segment checks: **{probes['status_totals'].get('playback_segment_checked', 0)}**",
+                  "",
+                  "> Endpoint responses are not a full device playback test and do not establish broadcast rights.",
+                  "",
+                  "| Source | Entries | Unique eligible HTTPS |",
+                  "|---|---:|---:|",
+              ])
+              for source in quality["sources"]:
+                  if source["status"] == "ok":
+                      lines.append(f"| {source['source_id']} | {source['entries']:,} | {source['eligible_unique_https_urls']:,} |")
+                  else:
+                      lines.append(f"| {source['source_id']} | ERROR | — |")
+              lines.extend(["", "## Endpoint sample results", "", "| Source | Channel | Result |", "|---|---|---|"])
+              for source in probes["sources"]:
+                  for sample in source["samples"]:
+                      lines.append(f"| {source['source_id']} | {sample.get('channel', '—')} | {sample['status']} |")
+
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
-              handle.write("\n".join(lines) + "\n")
+              handle.write("\\n".join(lines) + "\\n")
           PY
 
 
