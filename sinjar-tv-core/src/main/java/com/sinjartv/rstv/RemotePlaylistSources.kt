@@ -922,11 +922,8 @@ object RemotePlaylistSources {
             return countryGroupFor(countryCode)
         }
         return when {
-            id == "free-codecs-us" -> "أمريكا الشمالية"
-            id == "free-codecs-nl" -> "الدول الأوروبية"
-            id == "free-codecs-jp" -> "شرق آسيا"
-            id.startsWith("free-codecs-") && !id.contains("movie") &&
-                !id.contains("series") && !id.contains("sports") -> "مصادر Free-Codecs المتخصصة"
+            // Keep all 15 Free-Codecs playlists together while preserving one card per source.
+            id.startsWith("free-codecs-") -> "مصادر Free-Codecs المتخصصة"
             id.startsWith("satellite-nilesat-") -> "نايل سات — 7°W"
             id.startsWith("satellite-arabsat-") -> "عرب سات/بدر — 26°E"
             id.startsWith("satellite-hotbird-") -> "هوت بيرد — 13°E"
