@@ -65,29 +65,8 @@ class RemoteIptvCatalogTest {
         assertEquals(15, displayedIds.size)
         assertEquals(15, displayedIds.toSet().size)
         assertEquals(15, displayedIds.count { it.startsWith("free-codecs-") })
-        assertEquals(
-            "قنوات الرياضة",
-            freeCodecsPackages.single { item -> item.sources.any { it.id == "free-codecs-sports" } }.packageGroup
-        )
-        assertEquals(
-            "قنوات الأفلام",
-            freeCodecsPackages.single { item -> item.sources.any { it.id == "free-codecs-movies" } }.packageGroup
-        )
-        assertEquals(
-            "قنوات المسلسلات",
-            freeCodecsPackages.single { item -> item.sources.any { it.id == "free-codecs-series" } }.packageGroup
-        )
-        assertEquals(
-            "أمريكا الشمالية",
-            freeCodecsPackages.single { item -> item.sources.any { it.id == "free-codecs-us" } }.packageGroup
-        )
-        assertEquals(
-            "الدول الأوروبية",
-            freeCodecsPackages.single { item -> item.sources.any { it.id == "free-codecs-nl" } }.packageGroup
-        )
-        assertEquals(
-            "شرق آسيا",
-            freeCodecsPackages.single { item -> item.sources.any { it.id == "free-codecs-jp" } }.packageGroup
-        )
+        assertEquals(15, freeCodecsPackages.size)
+        assertTrue(freeCodecsPackages.all { it.sources.size == 1 })
+        assertTrue(freeCodecsPackages.all { it.packageGroup == "مصادر Free-Codecs المتخصصة" })
     }
 }
