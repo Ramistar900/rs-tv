@@ -48,7 +48,7 @@ object RemotePlaylistMerger {
             if (!parsed.isValidPlaylist) return@forEach
 
             parsed.channels.forEach { channel ->
-                val key = canonicalStreamKey(channel.streamUrl, channel.httpHeaders)
+                val key = canonicalStreamKey(channel.streamUrl, channel.httpHeaders) + "|channel:${channel.tvgId.orEmpty().trim().lowercase()}:${channel.name.trim().lowercase()}"
                 val incoming = channel.copy(
                     country = channel.country?.takeIf(String::isNotBlank) ?: countryBySourceId[snapshot.id] ?: countryFromPackageId(snapshot.id),
                     sourceIds = setOf(snapshot.id),
@@ -110,7 +110,8 @@ object RemotePlaylistMerger {
 
 /** Stable Compose identity for a channel; includes URL and HTTP header profile. */
 fun channelLazyItemKey(channel: RSTVChannel): String =
-    RemotePlaylistMerger.canonicalStreamKey(channel.streamUrl, channel.httpHeaders)
+    RemotePlaylistMerger.canonicalStreamKey(channel.streamUrl, channel.httpHeaders) +
+        "|channel:${channel.tvgId.orEmpty().trim().lowercase()}:${channel.name.trim().lowercase()}"
 
 /** Removes repeated stream identities while retaining distinct header profiles. */
 fun Iterable<RSTVChannel>.distinctByStreamIdentity(): List<RSTVChannel> =
