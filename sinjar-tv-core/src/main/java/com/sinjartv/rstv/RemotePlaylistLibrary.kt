@@ -10,6 +10,10 @@ data class RemoteSourceSnapshot(
     val content: String
 )
 
+/** Community-only imports stay available in the source directory but are excluded from Live TV. */
+fun RSTVChannel.isCommunityOnlySourceChannel(): Boolean =
+    sourceIds.isNotEmpty() && sourceIds.all(RemotePlaylistSources::isCommunitySource)
+
 object RemotePlaylistMerger {
     private val countryBySourceId = mapOf(
         "doubo-turkey" to "تركيا",
