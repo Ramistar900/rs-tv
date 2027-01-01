@@ -77,10 +77,10 @@ class RamiTvOnePlaybackService : MediaSessionService() {
             .setLoadErrorHandlingPolicy(DefaultLoadErrorHandlingPolicy(8))
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                /* minBufferMs = */ 15_000,
-                /* maxBufferMs = */ 60_000,
-                /* bufferForPlaybackMs = */ 2_500,
-                /* bufferForPlaybackAfterRebufferMs = */ 5_000
+                /* minBufferMs = */ 30_000,
+                /* maxBufferMs = */ 90_000,
+                /* bufferForPlaybackMs = */ 1_000,
+                /* bufferForPlaybackAfterRebufferMs = */ 3_000
             )
             .build()
         return ExoPlayer.Builder(this)
@@ -94,14 +94,16 @@ class RamiTvOnePlaybackService : MediaSessionService() {
      * Keep per-channel EXTHTTP/EXTVLCOPT headers and apply them to both manifests and segments.
      */
     private fun createMediaSourceFactory(channelHeaders: Map<String, String>): DefaultMediaSourceFactory {
-        val requestHeaders = linkedMapOf(
-            "User-Agent" to Util.getUserAgent(this, "RS TV"),
-            "Accept" to "*/*"
-        ).apply {
-            putAll(channelHeaders)
+        val userAgent = channelHeaders.entries
+            .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+            ?.value
+            ?: Util.getUserAgent(this, "RS TV")
+        val requestHeaders = linkedMapOf("Accept" to "*/*").apply {
+            channelHeaders.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
+                .forEach { (key, value) -> put(key, value) }
         }
         val httpFactory = DefaultHttpDataSource.Factory()
-            .setUserAgent(requestHeaders.remove("User-Agent") ?: Util.getUserAgent(this, "RS TV"))
+            .setUserAgent(userAgent)
             .setDefaultRequestProperties(requestHeaders)
             .setConnectTimeoutMs(15_000)
             .setReadTimeoutMs(30_000)
