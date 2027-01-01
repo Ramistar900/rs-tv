@@ -157,7 +157,7 @@ object M3uPlaylistParser {
             }
 
             val headers = channel.httpHeaders.toMap()
-            val entryKey = line + headers.toSortedMap().entries.joinToString("|") { "${it.key}=${it.value}" }
+            val entryKey = line + headers.toSortedMap().entries.joinToString("|") { "${it.key}=${it.value}" } + "|name:${channel.name.trim().lowercase()}|tvg:${channel.tvgId.orEmpty()}"
             val parsedChannel = RSTVChannel(
                 name = channel.name,
                 tvgId = channel.tvgId,
