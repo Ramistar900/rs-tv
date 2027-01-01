@@ -65,11 +65,9 @@ object M3uPlaylistParser {
         "accept" to "Accept"
     )
 
-    /** Entries named as episodes of a series (for example "Show - S01E03") are not channels. */
-    private val episodeTitlePattern = Regex("""\bS\d{1,2}\s*E\d{1,3}\b""", RegexOption.IGNORE_CASE)
-
     fun parse(content: String): M3uParseResult {
-        val lines = content.lineSequence().map(String::trim).filter(String::isNotEmpty).iterator()
+        val normalizedContent = content.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n')
+        val lines = normalizedContent.lineSequence().map { it.trim().removePrefix("\uFEFF") }.filter(String::isNotEmpty).iterator()
         if (!lines.hasNext() || !lines.next().startsWith("#EXTM3U", ignoreCase = true)) {
             return M3uParseResult(emptyList(), 0, 0, false)
         }
@@ -140,20 +138,20 @@ object M3uPlaylistParser {
 
             val channel = pending ?: continue
             pending = null
-            if (episodeTitlePattern.containsMatchIn(channel.name)) continue
-
+            // Keep episode-style titles: they are valid playlist entries, not parser errors.
             val streamUri = runCatching { URI(line) }.getOrNull()
             val host = streamUri?.host?.lowercase().orEmpty()
             val isPageOnlyPlatform = pageOnlyPlatformHosts.any { blockedHost ->
                 host == blockedHost || host.endsWith(".$blockedHost")
             }
-            val isSecureHttps = streamUri != null &&
-                streamUri.scheme.equals("https", ignoreCase = true) &&
+            val isHttpMediaUrl = streamUri != null &&
+                (streamUri.scheme.equals("https", ignoreCase = true) ||
+                    streamUri.scheme.equals("http", ignoreCase = true)) &&
                 host.isNotBlank() &&
                 streamUri.userInfo == null &&
                 !isPageOnlyPlatform
 
-            if (!isSecureHttps) {
+            if (!isHttpMediaUrl) {
                 skippedUnsafeLinks++
                 continue
             }
