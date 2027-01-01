@@ -404,10 +404,10 @@ private fun RSTVHome() {
     var remoteCatalogRevision by remember { mutableIntStateOf(0) }
     var remoteCatalogRefreshMinutes by remember { mutableIntStateOf(15) }
     val availablePlaylistSources = remember(countryPackageSources, remoteCatalogSources) {
-        val byId = linkedMapOf<String, RemotePlaylistSource>()
-        (RemotePlaylistSources.playlists + countryPackageSources + remoteCatalogSources.map { it.source })
-            .forEach { byId[it.id] = it }
-        byId.values.toList()
+        RemotePlaylistSources.withCatalogSources(
+            builtInSources = RemotePlaylistSources.playlists + countryPackageSources,
+            catalogSources = remoteCatalogSources.map { it.source }
+        )
     }
     var remotePlaylistStatus by remember { mutableStateOf("اختر قائمة من المصادر لتنزيل قنواتها إلى التطبيق.") }
     val programmes = remember { mutableStateListOf<GuideProgramme>() }
@@ -3241,7 +3241,7 @@ private fun OnlineSourcesContent(
         "الدول العربية", "باقات عربية مجمعة", "باقات تركيا", "الدول الأوروبية", "أمريكا الشمالية",
         "أمريكا الجنوبية واللاتينية", "شرق آسيا", "آسيا وبقية العالم",
         "الدول الإفريقية", "أوقيانوسيا", "أوروبا", "أمريكا الجنوبية",
-        "قنوات الأفلام", "قنوات المسلسلات", "قنوات الرياضة", "فهارس IPTV الإضافية"
+        "قنوات الأفلام", "قنوات المسلسلات", "قنوات الرياضة", "مصادر Free-Codecs المتخصصة", "فهارس IPTV الإضافية"
     )
     val packages = remember(sources) {
         RemotePlaylistSources.displayPackages(sources.filterNot { RemotePlaylistSources.isCommunitySource(it.id) })
