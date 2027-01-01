@@ -263,10 +263,6 @@ private data class DerivedChannelCollections(
     val visibleSourceLibraryChannels: List<RSTVChannel> = emptyList()
 )
 
-/** Community-only imports remain available in the Sources screen but do not leak into Live TV. */
-private fun RSTVChannel.isCommunityOnlySourceChannel(): Boolean =
-    sourceIds.isNotEmpty() && sourceIds.all(RemotePlaylistSources::isCommunitySource)
-
 private fun deriveChannelCollections(
     userChannels: List<RSTVChannel>,
     sourceChannels: List<RSTVChannel>,
