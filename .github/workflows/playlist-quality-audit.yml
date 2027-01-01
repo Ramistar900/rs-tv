@@ -162,7 +162,7 @@ jobs:
                       lines.append(f"| {source['source_id']} | {sample.get('channel', '—')} | {sample['status']} |")
 
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
-              handle.write("\\n".join(lines) + "\\n")
+              handle.write("\n".join(lines) + "\n")
           PY
 
 
