@@ -775,7 +775,7 @@ private fun RSTVHome() {
                         M3uPlaylistParser.parse(content)
                     }
                     require(parsed.isValidPlaylist) { "المصدر لم يُرجع قائمة M3U صالحة" }
-                    require(parsed.channels.isNotEmpty()) { "لم نجد روابط HTTPS صالحة في هذه القائمة" }
+                    require(parsed.channels.isNotEmpty()) { "لم نجد روابط HTTP أو HTTPS صالحة في هذه القائمة" }
 
                     val snapshot = RemoteSourceSnapshot(
                         id = source.id,
