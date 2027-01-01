@@ -29,4 +29,36 @@ class CloudMediaUrlClassifierTest {
         assertFalse(CloudMediaUrlClassifier.isHlsPlaylistUrl("https://user:pass@archive.org/live.m3u8"))
         assertFalse(CloudMediaUrlClassifier.isHlsPlaylistUrl("not a url"))
     }
+
+    @Test
+    fun retriesExtensionlessRedirectAsHlsOnlyAfterUnsupportedProgressiveInput() {
+        assertTrue(
+            CloudMediaUrlClassifier.shouldTryHlsFallback(
+                "https://broadcaster.example/live/channel",
+                fallbackAlreadyAttempted = false,
+                unsupportedProgressiveInput = true
+            )
+        )
+        assertFalse(
+            CloudMediaUrlClassifier.shouldTryHlsFallback(
+                "https://broadcaster.example/live/channel",
+                fallbackAlreadyAttempted = true,
+                unsupportedProgressiveInput = true
+            )
+        )
+        assertFalse(
+            CloudMediaUrlClassifier.shouldTryHlsFallback(
+                "https://broadcaster.example/live/channel",
+                fallbackAlreadyAttempted = false,
+                unsupportedProgressiveInput = false
+            )
+        )
+        assertFalse(
+            CloudMediaUrlClassifier.shouldTryHlsFallback(
+                "https://broadcaster.example/live/channel.m3u8",
+                fallbackAlreadyAttempted = false,
+                unsupportedProgressiveInput = true
+            )
+        )
+    }
 }
