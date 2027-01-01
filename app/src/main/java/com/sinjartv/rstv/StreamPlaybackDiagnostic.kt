@@ -24,8 +24,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.Util
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -65,7 +67,6 @@ internal fun StreamPlaybackDiagnostic(streamUrl: String, httpHeaders: Map<String
     var result by remember(streamUrl) {
         mutableStateOf("اختبار اختياري صامت: يتحقق من جاهزية البث وظهور أول إطار فيديو.")
     }
-    var firstFrameRendered by remember(streamUrl) { mutableStateOf(false) }
 
     DisposableEffect(diagnosticPlayer) {
         val playerListener = object : Player.Listener {
@@ -88,7 +89,6 @@ internal fun StreamPlaybackDiagnostic(streamUrl: String, httpHeaders: Map<String
                 renderTimeMs: Long
             ) {
                 if (isTesting) {
-                    firstFrameRendered = true
                     isTesting = false
                     result = "نجح الاختبار: ظهر أول إطار فيديو. بقيت القناة صامتة أثناء الفحص."
                     diagnosticPlayer.pause()
@@ -125,16 +125,36 @@ internal fun StreamPlaybackDiagnostic(streamUrl: String, httpHeaders: Map<String
                 Button(
                     enabled = !isTesting,
                     onClick = {
-                        firstFrameRendered = false
                         result = "جارٍ اختبار القناة بصمت..."
                         isTesting = true
                         diagnosticPlayer.stop()
                         diagnosticPlayer.clearMediaItems()
                         diagnosticPlayer.volume = 0f
-                        val httpFactory = DefaultHttpDataSource.Factory().setDefaultRequestProperties(httpHeaders)
+                        val requestHeaders = linkedMapOf("Accept" to "*/*").apply {
+                            httpHeaders.filterKeys { !it.equals("User-Agent", ignoreCase = true) }
+                                .forEach { (key, value) -> put(key, value) }
+                        }
+                        val userAgent = httpHeaders.entries
+                            .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+                            ?.value
+                            ?: Util.getUserAgent(context, "RS TV")
+                        val httpFactory = DefaultHttpDataSource.Factory()
+                            .setUserAgent(userAgent)
+                            .setDefaultRequestProperties(requestHeaders)
+                            .setConnectTimeoutMs(15_000)
+                            .setReadTimeoutMs(30_000)
+                            .setAllowCrossProtocolRedirects(true)
                         val dataSourceFactory = DefaultDataSource.Factory(context, httpFactory)
+                        val item = MediaItem.Builder()
+                            .setUri(streamUrl)
+                            .apply {
+                                if (CloudMediaUrlClassifier.isHlsPlaylistUrl(streamUrl)) {
+                                    setMimeType(MimeTypes.APPLICATION_M3U8)
+                                }
+                            }
+                            .build()
                         val mediaSource = DefaultMediaSourceFactory(dataSourceFactory)
-                            .createMediaSource(MediaItem.fromUri(streamUrl))
+                            .createMediaSource(item)
                         diagnosticPlayer.setMediaSource(mediaSource)
                         diagnosticPlayer.prepare()
                         diagnosticPlayer.playWhenReady = true
