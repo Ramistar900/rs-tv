@@ -5,8 +5,8 @@ import java.util.Locale
 
 /**
  * Identifies HLS media URLs before Media3 chooses a media source.
- * Stable VCDN URLs intentionally have no .m3u8 suffix; their Worker endpoint
- * redirects to a signed HLS playlist, so their MIME type must be explicit.
+ * HLS playlists may be served over either HTTP or HTTPS; the URL scheme must
+ * not prevent Media3 from selecting its HLS media source.
  */
 internal object CloudMediaUrlClassifier {
     private val stableVcdnPath = Regex(
@@ -15,8 +15,13 @@ internal object CloudMediaUrlClassifier {
     )
 
     fun isHlsPlaylistUrl(value: String): Boolean {
-        val uri = runCatching { URI(value) }.getOrNull() ?: return false
-        if (!uri.scheme.equals("https", ignoreCase = true) || uri.userInfo != null) return false
+        val uri = runCatching { URI(value.trim()) }.getOrNull() ?: return false
+        val scheme = uri.scheme?.lowercase(Locale.ROOT)
+        if ((scheme != "http" && scheme != "https") ||
+            uri.host.isNullOrBlank() ||
+            uri.userInfo != null
+        ) return false
+
         val path = uri.path.orEmpty().lowercase(Locale.ROOT)
         if (path.endsWith(".m3u8")) return true
         return uri.host.equals("ramitv.taimd359.workers.dev", ignoreCase = true) &&
