@@ -24,6 +24,24 @@ https://media.example.test/live.m3u8
     }
 
     @Test
+    fun keepsDifferentChannelNamesEvenWhenTheyShareOneStream() {
+        val playlist = """#EXTM3U
+#EXTINF:-1,Channel One
+https://media.example.test/shared.m3u8
+#EXTINF:-1,Channel Two
+https://media.example.test/shared.m3u8
+"""
+        val parsed = M3uPlaylistParser.parse(playlist)
+        val merged = RemotePlaylistMerger.merge(
+            listOf(RemoteSourceSnapshot("test-source", "Test", "Test", null, playlist))
+        )
+
+        assertEquals(2, parsed.channels.size)
+        assertEquals(2, merged.size)
+        assertEquals(setOf("Channel One", "Channel Two"), merged.map { it.name }.toSet())
+    }
+
+    @Test
     fun acceptsUtf8BomAndWindowsLineEndings() {
         val playlist = "\uFEFF#EXTM3U\r\n#EXTINF:-1,News\r\nhttps://media.example.test/news.m3u8\r\n"
         val parsed = M3uPlaylistParser.parse(playlist)
