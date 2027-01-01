@@ -27,6 +27,9 @@ on:
       - "app/src/main/java/com/sinjartv/rstv/RemotePlaylistSources.kt"
       - "app/src/test/java/com/sinjartv/rstv/RemotePlaylistSourcesTest.kt"
       - "catalog/sources.json"
+      - "catalog/remote-sources.json"
+      - "tools/probe_free_codecs_sources.py"
+      - "tools/test_probe_free_codecs_sources.py"
       - "catalog/README.md"
       - ".github/workflows/playlist-quality-audit.yml"
 
@@ -58,6 +61,9 @@ jobs:
 
       - name: Audit public playlist sources
         run: python tools/check_playlist_quality.py --output quality-report.json
+
+      - name: Probe Free-Codecs playlists and live stream samples
+        run: python tools/probe_free_codecs_sources.py --output free-codecs-link-report.json
 
       - name: Probe a small sample of channel endpoints
         run: python tools/probe_channel_streams.py --output stream-probe-report.json
@@ -184,6 +190,7 @@ jobs:
             quality-report.json
             stream-probe-report.json
             channel-health-report.json
+            free-codecs-link-report.json
             catalog/generated/stream-health.json
           retention-days: 14
 

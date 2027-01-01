@@ -27,4 +27,18 @@ internal object CloudMediaUrlClassifier {
         return uri.host.equals("ramitv.taimd359.workers.dev", ignoreCase = true) &&
             stableVcdnPath.matches(uri.path.orEmpty())
     }
+
+    /**
+     * Extensionless broadcaster URLs can redirect to HLS. If Media3's progressive
+     * extractor explicitly rejects the response, retry once as HLS; never loop retries
+     * and never reinterpret a URL already identified as HLS.
+     */
+    fun shouldTryHlsFallback(
+        streamUrl: String,
+        fallbackAlreadyAttempted: Boolean,
+        unsupportedProgressiveInput: Boolean
+    ): Boolean =
+        !fallbackAlreadyAttempted &&
+            unsupportedProgressiveInput &&
+            !isHlsPlaylistUrl(streamUrl)
 }
