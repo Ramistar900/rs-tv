@@ -103,7 +103,9 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
-    // LibVLC is evaluated as the native fallback engine for streams Media3 cannot decode.\n    implementation("org.videolan.android:libvlc-all:3.7.8")\n    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    // LibVLC is evaluated as the native fallback engine for streams Media3 cannot decode.
+    implementation("org.videolan.android:libvlc-all:3.7.8")
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
     implementation("androidx.media3:media3-exoplayer-dash:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
