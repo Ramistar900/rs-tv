@@ -6,9 +6,11 @@ import org.junit.Test
 
 class CloudMediaUrlClassifierTest {
     @Test
-    fun identifiesArchiveHlsPlaylists() {
+    fun identifiesArchiveHlsPlaylistsOverHttpAndHttps() {
         assertTrue(CloudMediaUrlClassifier.isHlsPlaylistUrl("https://archive.org/download/demo/live.m3u8"))
         assertTrue(CloudMediaUrlClassifier.isHlsPlaylistUrl("https://ia601004.us.archive.org/25/items/demo/master.M3U8"))
+        assertTrue(CloudMediaUrlClassifier.isHlsPlaylistUrl("http://archive.org/download/demo/live.m3u8"))
+        assertTrue(CloudMediaUrlClassifier.isHlsPlaylistUrl("http://archive.org/download/demo/live.m3u8?token=abc"))
     }
 
     @Test
@@ -21,9 +23,10 @@ class CloudMediaUrlClassifierTest {
     }
 
     @Test
-    fun doesNotMisclassifyMp4OrUnsafeSchemesAsHls() {
+    fun doesNotMisclassifyMp4OrUnsafeUrlsAsHls() {
         assertFalse(CloudMediaUrlClassifier.isHlsPlaylistUrl("https://archive.org/download/demo/movie.mp4"))
-        assertFalse(CloudMediaUrlClassifier.isHlsPlaylistUrl("http://archive.org/download/demo/live.m3u8"))
+        assertFalse(CloudMediaUrlClassifier.isHlsPlaylistUrl("ftp://archive.org/download/demo/live.m3u8"))
+        assertFalse(CloudMediaUrlClassifier.isHlsPlaylistUrl("https://user:pass@archive.org/live.m3u8"))
         assertFalse(CloudMediaUrlClassifier.isHlsPlaylistUrl("not a url"))
     }
 }
