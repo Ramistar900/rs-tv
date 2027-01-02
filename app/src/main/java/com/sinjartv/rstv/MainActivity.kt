@@ -433,6 +433,8 @@ private fun RSTVHome() {
     var remotePlaylistStatus by remember { mutableStateOf("اختر قائمة من المصادر لتنزيل قنواتها إلى التطبيق.") }
     val programmes = remember { mutableStateListOf<GuideProgramme>() }
     var selectedChannel by remember { mutableStateOf<RSTVChannel?>(null) }
+    var useLibVlcFallback by remember { mutableStateOf(false) }
+    var failedMedia3Url by remember { mutableStateOf<String?>(null) }
     var selectedTab by remember { mutableStateOf(RSTVTab.HOME) }
     val backgroundPrefs = remember(context) { context.getSharedPreferences("sinjar_ui", Context.MODE_PRIVATE) }
     var selectedBackground by remember {
@@ -536,6 +538,57 @@ private fun RSTVHome() {
         }
     }
 
+    // A stream can stall in BUFFERING without ever emitting onPlayerError.
+    // Give Media3 its normal HLS retry window, then try LibVLC once for eligible public IPTV.
+    LaunchedEffect(selectedChannel?.streamUrl, exoPlayer, activePlaybackType) {
+        val channel = selectedChannel ?: return@LaunchedEffect
+        val streamUrl = channel.streamUrl
+        if (streamUrl.isBlank() || activePlaybackType != "iptv") return@LaunchedEffect
+        if ("rami-cloud-tv" in channel.sourceIds || "rami-ad-scene" in channel.sourceIds) {
+            return@LaunchedEffect
+        }
+        val headersSupported = channel.httpHeaders.keys.all { key ->
+            key.equals("User-Agent", ignoreCase = true) ||
+                key.equals("Referer", ignoreCase = true) ||
+                key.equals("Referrer", ignoreCase = true)
+        }
+        if (!headersSupported) return@LaunchedEffect
+        delay(18_000L)
+        val currentPlayer = exoPlayer ?: return@LaunchedEffect
+        val sameChannel = selectedChannel?.streamUrl == streamUrl
+        val stillBuffering = currentPlayer.playbackState == Player.STATE_BUFFERING ||
+            currentPlayer.playbackState == Player.STATE_IDLE
+        if (sameChannel && stillBuffering && !useLibVlcFallback) {
+            useLibVlcFallback = true
+            status = "استمر التحميل دون بدء الصورة؛ جارٍ تجربة محرك VLC البديل..."
+        }
+    }
+
+    LaunchedEffect(failedMedia3Url, selectedChannel?.streamUrl, exoPlayer) {
+        val failedUrl = failedMedia3Url ?: return@LaunchedEffect
+        if (failedUrl != selectedChannel?.streamUrl) return@LaunchedEffect
+        delay(1_800L)
+        val activeController = exoPlayer
+        val stillFailed = activeController != null &&
+            activeController.playbackState == Player.STATE_IDLE &&
+            activeController.currentMediaItem?.localConfiguration?.uri?.toString() == failedUrl
+        val failedChannel = selectedChannel
+        val isRamiManaged = failedChannel != null &&
+            ("rami-cloud-tv" in failedChannel.sourceIds || "rami-ad-scene" in failedChannel.sourceIds)
+        val vlcHeaderCompatible = failedChannel?.httpHeaders?.keys?.all { key ->
+            key.equals("User-Agent", ignoreCase = true) ||
+                key.equals("Referer", ignoreCase = true) ||
+                key.equals("Referrer", ignoreCase = true)
+        } == true
+        if (stillFailed && !isRamiManaged && vlcHeaderCompatible) {
+            useLibVlcFallback = true
+            status = "تعذر تشغيل القناة بمحرك Media3؛ جارٍ تجربة محرك VLC البديل..."
+        } else if (stillFailed && !isRamiManaged) {
+            status = "تعذر التشغيل؛ القناة تتطلب ترويسات HTTP لا يدعمها محرك VLC 3."
+        }
+        failedMedia3Url = null
+    }
+
     DisposableEffect(exoPlayer) {
         val activePlayer = exoPlayer
         if (activePlayer == null) {
@@ -551,6 +604,10 @@ private fun RSTVHome() {
                     }
                 }
                 override fun onPlaybackStateChanged(playbackState: Int) {
+                    if (playbackState == Player.STATE_READY) {
+                        useLibVlcFallback = false
+                        failedMedia3Url = null
+                    }
                     status = when (playbackState) {
                         Player.STATE_BUFFERING -> "جارٍ تحميل بث القناة..."
                         Player.STATE_READY -> "القناة جاهزة للتشغيل"
@@ -559,6 +616,7 @@ private fun RSTVHome() {
                     }
                 }
                 override fun onPlayerError(error: PlaybackException) {
+                    failedMedia3Url = selectedChannel?.streamUrl
                     RoyalUiSounds.play(context, RoyalUiSound.ACTION_ERROR)
                     val causes = generateSequence(error.cause) { it.cause }.take(6).toList()
                     val httpError = causes.filterIsInstance<androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException>().firstOrNull()
@@ -877,6 +935,8 @@ private fun RSTVHome() {
     }
 
     fun playChannel(channel: RSTVChannel) {
+        useLibVlcFallback = false
+        failedMedia3Url = null
         if ("rami-ad-scene" in channel.sourceIds) {
             val channelId = channel.tvgId?.removePrefix("rami-ad-scene-")
                 ?.toIntOrNull()?.toString()
@@ -1216,6 +1276,7 @@ private fun RSTVHome() {
                     recentChannels = recentChannels,
                     programmes = programmes.toList(),
                     selectedChannel = selectedChannel,
+                    useLibVlcFallback = useLibVlcFallback,
                     isFullscreenPlayer = isFullscreenPlayer,
                     onExitFullscreen = {
                         RoyalUiSounds.play(context, RoyalUiSound.MEDIA_FULLSCREEN_EXIT)
@@ -1343,6 +1404,7 @@ private fun RSTVHome() {
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
                             selectedChannel = selectedChannel,
+                            useLibVlcFallback = useLibVlcFallback,
                             isFullscreenPlayer = isFullscreenPlayer,
                             onExitFullscreen = {
                                 RoyalUiSounds.play(context, RoyalUiSound.MEDIA_FULLSCREEN_EXIT)
@@ -1434,6 +1496,7 @@ private fun RSTVHome() {
                             recentChannels = recentChannels,
                             programmes = programmes.toList(),
                             selectedChannel = selectedChannel,
+                            useLibVlcFallback = useLibVlcFallback,
                             isFullscreenPlayer = isFullscreenPlayer,
                             onExitFullscreen = {
                                 RoyalUiSounds.play(context, RoyalUiSound.MEDIA_FULLSCREEN_EXIT)
@@ -1587,6 +1650,7 @@ private fun ScreenBody(
     recentChannels: List<RSTVChannel>,
     programmes: List<GuideProgramme>,
     selectedChannel: RSTVChannel?,
+    useLibVlcFallback: Boolean,
     isFullscreenPlayer: Boolean,
     onExitFullscreen: () -> Unit,
     onEnterFullscreen: () -> Unit,
@@ -1657,6 +1721,7 @@ private fun ScreenBody(
             onOpenSearch = { onNavigate(RSTVTab.SEARCH) },
             channels = channels,
             selectedChannel = selectedChannel,
+            useLibVlcFallback = useLibVlcFallback,
             isFullscreenPlayer = isFullscreenPlayer,
             onExitFullscreen = onExitFullscreen,
             onEnterFullscreen = onEnterFullscreen,
@@ -1949,6 +2014,7 @@ private fun orderedChannelGroups(channels: List<RSTVChannel>): List<Pair<String,
 private fun LiveContent(
     channels: List<RSTVChannel>,
     selectedChannel: RSTVChannel?,
+    useLibVlcFallback: Boolean,
     isFullscreenPlayer: Boolean,
     onExitFullscreen: () -> Unit,
     onEnterFullscreen: () -> Unit,
@@ -2128,30 +2194,33 @@ private fun LiveContent(
                 RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
             } else {
                 // Full-frame mode: the empty sides show a blurred copy of the picture instead of black bars.
-                if (videoDisplayMode == 0) VideoBlurBackdrop(player, fullscreenPlayerView)
-                AndroidView(
-                    modifier = Modifier.fillMaxSize().graphicsLayer {
-                        scaleX = videoZoom
-                        scaleY = videoZoom
-                    },
-                    factory = { viewContext ->
-                        (LayoutInflater.from(viewContext).inflate(R.layout.player_texture_view, null) as PlayerView).apply {
-                            fullscreenPlayerView[0] = this
-                            this.player = player
-                            useController = false
-                            resizeMode = videoResizeMode(videoDisplayMode)
-                            // The gold spinner below replaces the default buffering indicator.
-                            setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
-                            keepScreenOn = true
+                if (videoDisplayMode == 0 && !useLibVlcFallback) VideoBlurBackdrop(player, fullscreenPlayerView)
+                if (useLibVlcFallback) {
+                    LibVlcFallbackView(selectedChannel.streamUrl, selectedChannel.httpHeaders, Modifier.fillMaxSize())
+                } else {
+                    AndroidView(
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            scaleX = videoZoom
+                            scaleY = videoZoom
+                        },
+                        factory = { viewContext ->
+                            (LayoutInflater.from(viewContext).inflate(R.layout.player_texture_view, null) as PlayerView).apply {
+                                fullscreenPlayerView[0] = this
+                                this.player = player
+                                useController = false
+                                resizeMode = videoResizeMode(videoDisplayMode)
+                                setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                                keepScreenOn = true
+                            }
+                        },
+                        update = { view ->
+                            view.player = player
+                            view.useController = false
+                            view.resizeMode = videoResizeMode(videoDisplayMode)
+                            view.keepScreenOn = true
                         }
-                    },
-                    update = { view ->
-                        view.player = player
-                        view.useController = false
-                        view.resizeMode = videoResizeMode(videoDisplayMode)
-                        view.keepScreenOn = true
-                    }
-                )
+                    )
+                }
             }
             if (isBuffering) {
                 CircularProgressIndicator(
@@ -2379,24 +2448,28 @@ private fun LiveContent(
                                 val adChannelId = selectedChannel.tvgId?.removePrefix("rami-ad-scene-").orEmpty()
                                 RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
                             } else {
-                                AndroidView(
-                                    modifier = Modifier.fillMaxSize(),
-                                    factory = { viewContext ->
-                                        PlayerView(viewContext).apply {
-                                            this.player = player
-                                            useController = false
-                                            resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                            setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
-                                            keepScreenOn = true
+                                if (useLibVlcFallback) {
+                                    LibVlcFallbackView(selectedChannel.streamUrl, selectedChannel.httpHeaders, Modifier.fillMaxSize())
+                                } else {
+                                    AndroidView(
+                                        modifier = Modifier.fillMaxSize(),
+                                        factory = { viewContext ->
+                                            PlayerView(viewContext).apply {
+                                                this.player = player
+                                                useController = false
+                                                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                                setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+                                                keepScreenOn = true
+                                            }
+                                        },
+                                        update = { view ->
+                                            view.player = player
+                                            view.useController = false
+                                            view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                                            view.keepScreenOn = true
                                         }
-                                    },
-                                    update = { view ->
-                                        view.player = player
-                                        view.useController = false
-                                        view.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                                        view.keepScreenOn = true
-                                    }
-                                )
+                                    )
+                                }
                             }
                             if ("rami-cloud-tv" in selectedChannel.sourceIds || "rami-ad-scene" in selectedChannel.sourceIds) {
                                 RamiCloudBroadcastOverlay(
