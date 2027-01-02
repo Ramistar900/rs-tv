@@ -542,8 +542,10 @@ private fun RSTVHome() {
         val failedUrl = failedMedia3Url ?: return@LaunchedEffect
         if (failedUrl != selectedChannel?.streamUrl) return@LaunchedEffect
         delay(1_800L)
-        val stillFailed = exoPlayer?.playbackState == Player.STATE_IDLE &&
-            exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString() == failedUrl
+        val activeController = exoPlayer
+        val stillFailed = activeController != null &&
+            activeController.playbackState == Player.STATE_IDLE &&
+            activeController.currentMediaItem?.localConfiguration?.uri?.toString() == failedUrl
         val failedChannel = selectedChannel
         val isRamiManaged = failedChannel != null &&
             ("rami-cloud-tv" in failedChannel.sourceIds || "rami-ad-scene" in failedChannel.sourceIds)
@@ -2166,7 +2168,7 @@ private fun LiveContent(
                 RamiAdSceneRenderer(adChannelId, player, Modifier.fillMaxSize())
             } else {
                 // Full-frame mode: the empty sides show a blurred copy of the picture instead of black bars.
-                if (videoDisplayMode == 0) VideoBlurBackdrop(player, fullscreenPlayerView)
+                if (videoDisplayMode == 0 && !useLibVlcFallback) VideoBlurBackdrop(player, fullscreenPlayerView)
                 if (useLibVlcFallback) {
                     LibVlcFallbackView(selectedChannel.streamUrl, selectedChannel.httpHeaders, Modifier.fillMaxSize())
                 } else {
