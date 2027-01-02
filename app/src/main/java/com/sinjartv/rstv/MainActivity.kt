@@ -2163,6 +2163,7 @@ private fun LiveContent(
             // The app's logo overlay is only for RAMİ channels; other channels already show their own logo in the picture.
             if ("rami-cloud-tv" in selectedChannel.sourceIds || "rami-ad-scene" in selectedChannel.sourceIds) {
                 RamiOverlayLogos(
+                    player = player,
                     logo1Bitmap = channelLogoBitmap,
                     logo1Position = selectedChannel.logoPosition,
                     logo1SizeDp = selectedChannel.logoSizeDp,
@@ -2404,6 +2405,7 @@ private fun LiveContent(
                                     modifier = Modifier.align(Alignment.BottomCenter)
                                 )
                                 RamiOverlayLogos(
+                                    player = player,
                                     logo1Bitmap = channelLogoBitmap,
                                     logo1Position = selectedChannel.logoPosition,
                                     logo1SizeDp = selectedChannel.logoSizeDp,

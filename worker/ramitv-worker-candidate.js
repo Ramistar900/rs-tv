@@ -1,5 +1,5 @@
 const LOGO_POSITIONS = ["top_left", "top_right", "above_clock", "above_live"];
-const LOGO_MOTIONS = ["none", "shine", "glint", "flip", "spin", "drop", "breathe", "wipe", "swing"];
+const LOGO_MOTIONS = ["none", "shine", "glint", "flip", "spin", "drop", "breathe", "wipe", "swing", "animated_brand"];
 
 /** Normalises the second logo and the transparency options. Shared by every read and write path. */
 function overlayFields(source) {
