@@ -24,7 +24,7 @@ import kotlin.math.sin
 val RAMI_LOGO_POSITIONS = listOf("top_left", "top_right", "above_clock", "above_live")
 
 /** Every logo motion the admin can choose. Must match the Worker's allow-list. */
-val RAMI_LOGO_MOTIONS = listOf("none", "shine", "glint", "flip", "spin", "drop", "breathe", "wipe", "swing")
+val RAMI_LOGO_MOTIONS = listOf("none", "shine", "glint", "flip", "spin", "drop", "breathe", "wipe", "swing", "animated_brand")
 
 val RAMI_LOGO_MOTION_LABELS = linkedMapOf(
     "none" to "بدون",
@@ -35,7 +35,8 @@ val RAMI_LOGO_MOTION_LABELS = linkedMapOf(
     "drop" to "هبوط ثم استقرار",
     "breathe" to "تنفس ناعم",
     "wipe" to "ظهور بالمسح من اليسار",
-    "swing" to "تأرجح ناعم"
+    "swing" to "تأرجح ناعم",
+    "animated_brand" to "شعار متحرك ROYAL HD و RAMİ TV"
 )
 
 fun normalizeLogoMotion(value: String?): String =
