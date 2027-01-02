@@ -544,9 +544,19 @@ private fun RSTVHome() {
         delay(1_800L)
         val stillFailed = exoPlayer?.playbackState == Player.STATE_IDLE &&
             exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString() == failedUrl
-        if (stillFailed) {
+        val failedChannel = selectedChannel
+        val isRamiManaged = failedChannel != null &&
+            ("rami-cloud-tv" in failedChannel.sourceIds || "rami-ad-scene" in failedChannel.sourceIds)
+        val vlcHeaderCompatible = failedChannel?.httpHeaders?.keys?.all { key ->
+            key.equals("User-Agent", ignoreCase = true) ||
+                key.equals("Referer", ignoreCase = true) ||
+                key.equals("Referrer", ignoreCase = true)
+        } == true
+        if (stillFailed && !isRamiManaged && vlcHeaderCompatible) {
             useLibVlcFallback = true
             status = "تعذر تشغيل القناة بمحرك Media3؛ جارٍ تجربة محرك VLC البديل..."
+        } else if (stillFailed && !isRamiManaged) {
+            status = "تعذر التشغيل؛ القناة تتطلب ترويسات HTTP لا يدعمها محرك VLC 3."
         }
         failedMedia3Url = null
     }
