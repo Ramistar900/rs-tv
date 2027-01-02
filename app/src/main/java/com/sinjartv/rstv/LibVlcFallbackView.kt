@@ -38,10 +38,12 @@ internal fun LibVlcFallbackView(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    val unsupportedHeaders = httpHeaders.keys.filterNot { key ->
-        key.equals("User-Agent", ignoreCase = true) ||
-            key.equals("Referer", ignoreCase = true) ||
-            key.equals("Referrer", ignoreCase = true)
+    val unsupportedHeaders = remember(httpHeaders) {
+        httpHeaders.keys.filterNot { key ->
+            key.equals("User-Agent", ignoreCase = true) ||
+                key.equals("Referer", ignoreCase = true) ||
+                key.equals("Referrer", ignoreCase = true)
+        }
     }
     val userAgent = httpHeaders.entries
         .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
