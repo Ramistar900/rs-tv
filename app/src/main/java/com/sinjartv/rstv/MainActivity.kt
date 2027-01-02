@@ -538,6 +538,32 @@ private fun RSTVHome() {
         }
     }
 
+    // A stream can stall in BUFFERING without ever emitting onPlayerError.
+    // Give Media3 its normal HLS retry window, then try LibVLC once for eligible public IPTV.
+    LaunchedEffect(selectedChannel?.streamUrl, exoPlayer, activePlaybackType) {
+        val channel = selectedChannel ?: return@LaunchedEffect
+        val streamUrl = channel.streamUrl
+        if (streamUrl.isBlank() || activePlaybackType != "iptv") return@LaunchedEffect
+        if ("rami-cloud-tv" in channel.sourceIds || "rami-ad-scene" in channel.sourceIds) {
+            return@LaunchedEffect
+        }
+        val headersSupported = channel.httpHeaders.keys.all { key ->
+            key.equals("User-Agent", ignoreCase = true) ||
+                key.equals("Referer", ignoreCase = true) ||
+                key.equals("Referrer", ignoreCase = true)
+        }
+        if (!headersSupported) return@LaunchedEffect
+        delay(18_000L)
+        val currentPlayer = exoPlayer ?: return@LaunchedEffect
+        val sameChannel = selectedChannel?.streamUrl == streamUrl
+        val stillBuffering = currentPlayer.playbackState == Player.STATE_BUFFERING ||
+            currentPlayer.playbackState == Player.STATE_IDLE
+        if (sameChannel && stillBuffering && !useLibVlcFallback) {
+            useLibVlcFallback = true
+            status = "استمر التحميل دون بدء الصورة؛ جارٍ تجربة محرك VLC البديل..."
+        }
+    }
+
     LaunchedEffect(failedMedia3Url, selectedChannel?.streamUrl, exoPlayer) {
         val failedUrl = failedMedia3Url ?: return@LaunchedEffect
         if (failedUrl != selectedChannel?.streamUrl) return@LaunchedEffect
